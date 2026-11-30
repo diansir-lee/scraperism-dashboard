@@ -1,0 +1,288 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   券商成交量 (broker_trading)
+
+   路線 B — 獨立 per-panel token 系統（使用者明確授權，2026-09 從路線 A
+   共用設計系統整個重建）。三個視圖（月份排行榜／券商走勢／分點分析）用
+   chip 切換，無管理分頁——抓資料走右上角狀態標籤（沿用既有的
+   check-latest／一鍵補齊邏輯，不是共用的 checkUpdateStatus）。詳見
+   panel-ui-system.md「路線 B 共同樣式」跟 sbk_trading（兩視圖 chip 切換
+   的排行類 panel）。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-broker_trading{
+  color-scheme: light;
+  --bt-bg: #F8F9FB;
+  --bt-surface:       #ffffff;
+  --bt-surface-2: #F6F7F9;
+  --bt-text-primary: #111521;
+  --bt-text-secondary:#4A5263;
+  --bt-text-muted: #646C7E;
+  --bt-border: #E9ECF0;
+  --bt-border-hair: #ECEEF2;
+  --bt-primary: #2F6BD8;
+  --bt-primary-ink:   #ffffff;
+  --bt-grid: #ECEEF2;
+  --bt-card-border: #E1E4EA;
+  --bt-card-border-hover: #2F6BD8;
+  --bt-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+  --bt-shadow-hover: 0 8px 24px rgba(12,35,85,.16);
+  --bt-up:   #e34948;
+  --bt-dn:   #16a34a;
+  /* 上市／上櫃兩組序列色（表格分組表頭、圖表都用得到） */
+  --bt-cat-1: #2a78d6;   /* 上市 */
+  --bt-cat-2: #c2790a;   /* 上櫃 */
+  /* 表頭分類文字用的加深版——亮版序列色疊在有色表頭底色上過不了 WCAG AA，
+     見 panel-ui-system.md「顏色決策要算出來」 */
+  --bt-cat-1-ink: #1d4ed8;
+  --bt-cat-2-ink: #92590a;
+  /* 經紀市占率數字用的強調色，色號與「複委託月成交統計」的月市占率一致 */
+  --bt-share-accent: #1d4ed8;
+
+  background:var(--bt-bg); color:var(--bt-text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-broker_trading{
+    color-scheme: dark;
+    --bt-bg:            #0D0D14;
+    --bt-surface:       #14161f;
+    --bt-surface-2:     #191b26;
+    --bt-text-primary:  #f2f4f8;
+    --bt-text-secondary:#a7b0c0;
+    --bt-text-muted:    #7c8494;
+    --bt-border:        #262b3a;
+    --bt-border-hair:   #262b3a;
+    --bt-primary:       #6b8fe8;
+    --bt-primary-ink:   #0b1220;
+    --bt-grid:          #262b3a;
+    --bt-card-border:       #2A3F6A;
+    --bt-card-border-hover: #3987E5;
+    --bt-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+    --bt-up:   #e66767;
+    --bt-dn:   #3fb87f;
+    --bt-cat-1: #3987e5;
+    --bt-cat-2: #e0a94a;
+    --bt-cat-1-ink: #7dade8;
+    --bt-cat-2-ink: #e0a94a;
+    --bt-share-accent: #7dade8;
+  }
+}
+html[data-theme="dark"] #panel-broker_trading{
+  color-scheme: dark;
+  --bt-bg:            #0D0D14;
+  --bt-surface:       #14161f;
+  --bt-surface-2:     #191b26;
+  --bt-text-primary:  #f2f4f8;
+  --bt-text-secondary:#a7b0c0;
+  --bt-text-muted:    #7c8494;
+  --bt-border:        #262b3a;
+  --bt-border-hair:   #262b3a;
+  --bt-primary:       #6b8fe8;
+  --bt-primary-ink:   #0b1220;
+  --bt-grid:          #262b3a;
+  --bt-card-border:       #2A3F6A;
+  --bt-card-border-hover: #3987E5;
+  --bt-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  --bt-up:   #e66767;
+  --bt-dn:   #3fb87f;
+  --bt-cat-1: #3987e5;
+  --bt-cat-2: #e0a94a;
+  --bt-cat-1-ink: #7dade8;
+  --bt-cat-2-ink: #e0a94a;
+  --bt-share-accent: #7dade8;
+}
+
+#panel-broker_trading *{box-sizing:border-box}
+#panel-broker_trading .bt-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-broker_trading .bt-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-broker_trading .bt-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-broker_trading .bt-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── View toggle + filters ── */
+#panel-broker_trading .bt-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-broker_trading .bt-fgroup{display:flex; align-items:center; gap:9px}
+#panel-broker_trading .bt-flabel{font-size:12px; color:var(--bt-text-muted); font-weight:600}
+#panel-broker_trading .bt-chip-row{display:inline-flex; border:1px solid var(--bt-border); border-radius:8px; overflow:hidden}
+#panel-broker_trading .bt-chip{
+  appearance:none; border:0; background:var(--bt-surface); color:var(--bt-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--bt-border); transition:background .15s, color .15s;
+}
+#panel-broker_trading .bt-chip:last-child{border-right:0}
+#panel-broker_trading .bt-chip:hover:not(.active){background:var(--bt-surface-2)}
+#panel-broker_trading .bt-chip.active{background:var(--bt-primary); color:var(--bt-primary-ink)}
+#panel-broker_trading .bt-chip:focus-visible{outline:2px solid var(--bt-primary); outline-offset:-2px}
+#panel-broker_trading .bt-month-select{
+  appearance:none; border:1px solid var(--bt-border); border-radius:7px; background:var(--bt-surface);
+  color:var(--bt-text-secondary); font:inherit; font-size:12.5px; font-weight:600; padding:7px 30px 7px 12px;
+  cursor:pointer; transition:border-color .15s; font-variant-numeric:tabular-nums;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 11px center;
+}
+#panel-broker_trading .bt-month-select:hover{border-color:var(--bt-primary)}
+/* 月份／券商 家族選單的浮動清單——結構在 components.css 的
+   .dropdown-select-popup，這裡只補顏色，捲軸配色比照 components.css 的
+   .sidebar／.main-area 慣例。bt-family-select 有 82 個選項，跟月份選單
+   同樣需要封頂高度，兩個 select 共用 .bt-month-select class，一份規則
+   就夠了。 */
+#panel-broker_trading .dropdown-select-popup{
+  background:var(--bt-surface); border:1px solid var(--bt-border); box-shadow:var(--bt-shadow-hover);
+  scrollbar-width:thin; scrollbar-color:var(--bt-border) transparent;
+}
+#panel-broker_trading .dropdown-select-popup::-webkit-scrollbar{width:8px}
+#panel-broker_trading .dropdown-select-popup::-webkit-scrollbar-track{background:transparent}
+#panel-broker_trading .dropdown-select-popup::-webkit-scrollbar-thumb{background:var(--bt-border); border-radius:99px; border:2px solid var(--bt-surface)}
+#panel-broker_trading .dropdown-select-popup::-webkit-scrollbar-thumb:hover{background:var(--bt-text-muted)}
+#panel-broker_trading .dropdown-select-item{color:var(--bt-text-secondary)}
+#panel-broker_trading .dropdown-select-item:hover{background:var(--bt-surface-2); color:var(--bt-text-primary)}
+#panel-broker_trading .dropdown-select-item.sel{background:var(--bt-primary); color:var(--bt-primary-ink); font-weight:700}
+#panel-broker_trading .bt-checkbox{display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--bt-text-secondary); cursor:pointer; user-select:none}
+#panel-broker_trading .bt-checkbox input{accent-color:var(--bt-primary); width:14px; height:14px; cursor:pointer}
+
+#panel-broker_trading .bt-view{display:none}
+#panel-broker_trading .bt-view.active{display:block}
+
+/* ── Summary bar ── */
+#panel-broker_trading .bt-summary{
+  background:var(--bt-surface); border:1.5px solid var(--bt-card-border); border-radius:12px;
+  box-shadow:var(--bt-shadow); padding:16px 18px; margin-bottom:32px;
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+#panel-broker_trading .bt-summary:empty{display:none}
+#panel-broker_trading .bt-summary:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
+#panel-broker_trading .bt-sum-item{font-size:12.5px; color:var(--bt-text-secondary)}
+#panel-broker_trading .bt-sum-item b{color:var(--bt-text-primary); font-variant-numeric:tabular-nums; font-weight:700}
+
+/* ── Ranking / branch table ── */
+#panel-broker_trading .bt-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 14px}
+#panel-broker_trading .bt-card-title{font-size:13.5px; font-weight:700}
+#panel-broker_trading .bt-export-btn{
+  appearance:none; border:1px solid var(--bt-border); border-radius:7px; background:var(--bt-surface);
+  color:var(--bt-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-broker_trading .bt-export-btn:hover{background:color-mix(in srgb, var(--bt-primary) 10%, var(--bt-surface)); border-color:var(--bt-primary)}
+#panel-broker_trading .bt-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-broker_trading .bt-table-card{
+  background:var(--bt-surface); border:1.5px solid var(--bt-card-border); border-radius:12px;
+  box-shadow:var(--bt-shadow); overflow:hidden;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-broker_trading .bt-table-card:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
+#panel-broker_trading .bt-table-scroll{overflow-x:auto}
+#panel-broker_trading .bt-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:920px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-broker_trading .bt-table thead th{
+  text-align:right; font-weight:700; color:var(--bt-text-secondary); font-size:10.5px;
+  padding:9px 10px; background:var(--bt-border); white-space:nowrap; letter-spacing:.04em;
+  border-bottom:1px solid var(--bt-text-muted);
+}
+/* 只有真的跨欄的群組表頭（如「上市／上櫃／合計」，靠 colspan 判斷）才置中，
+   不是「第一行」就置中——像分點明細這種只有單一行表頭的表，thead 的唯一
+   一行同時也是 tr:first-child，沒有 colspan 限定的話會被誤套用置中，
+   跟已經右對齊的 <td> 對不齊。 */
+#panel-broker_trading .bt-table thead tr:first-child th[colspan]{text-align:center; letter-spacing:.3px}
+#panel-broker_trading .bt-table thead tr:first-child th[rowspan]{vertical-align:bottom}
+/* 排行表 13 欄：欄寬以像素固定（量測自不折行的實際寬度），標題與數字都不折行；
+   表格總寬超過卡片時由 .bt-table-scroll 橫向捲動 */
+#panel-broker_trading .bt-rank-table th,
+#panel-broker_trading .bt-rank-table td{white-space:nowrap}
+/* 共用的 .td-name-val 是給 span 用的（inline-block＋省略），套在儲存格上會把欄寬壓縮，這裡還原成一般儲存格 */
+#panel-broker_trading .bt-rank-table td.td-name-val{display:table-cell; max-width:none; overflow:visible; text-overflow:clip}
+#panel-broker_trading .bt-table thead th.th-c{text-align:center}
+#panel-broker_trading .bt-table thead tr:first-child th.th-l{text-align:left; letter-spacing:0}
+#panel-broker_trading .bt-table th.grp-sep,
+#panel-broker_trading .bt-table td.grp-sep{border-left:1px solid var(--bt-text-muted)}
+#panel-broker_trading .bt-table .uc1{color:var(--bt-cat-1-ink)}
+#panel-broker_trading .bt-table .uc2{color:var(--bt-cat-2-ink)}
+#panel-broker_trading .bt-table tbody td{
+  padding:8px 10px; border-bottom:1px solid var(--bt-border-hair);
+  color:var(--bt-text-primary); text-align:right; white-space:nowrap;
+}
+#panel-broker_trading .bt-table tbody td.td-c{text-align:center; color:var(--bt-text-muted)}
+#panel-broker_trading .bt-table tbody td.td-l{text-align:left}
+#panel-broker_trading .bt-rank-num{font-size:12px; font-weight:700; color:var(--bt-text-muted)}
+#panel-broker_trading .bt-table tbody tr:last-child td{border-bottom:0}
+#panel-broker_trading .bt-table tbody tr:hover td{background:var(--bt-surface-2)}
+#panel-broker_trading .td-code-val{color:var(--bt-text-secondary); font-size:12px}
+#panel-broker_trading .td-name-val{font-weight:600; color:var(--bt-text-primary); display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom}
+#panel-broker_trading .td-pct-val{color:var(--bt-primary); font-weight:600}
+#panel-broker_trading .bt-table tbody td.td-share-accent{color:var(--bt-share-accent)}
+#panel-broker_trading .td-total-val{font-weight:700}
+
+/* ── 券商走勢 card ── */
+#panel-broker_trading .bt-card{
+  background:var(--bt-surface); border:1.5px solid var(--bt-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--bt-shadow); position:relative;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-broker_trading .bt-card:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
+#panel-broker_trading .bt-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:10px; flex-wrap:wrap}
+#panel-broker_trading .bt-ctrl-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+#panel-broker_trading .bt-chip-row-sm{display:flex; gap:2px; background:var(--bt-surface-2); border:1px solid var(--bt-border); border-radius:8px; padding:2px}
+#panel-broker_trading .bt-chip-sm{
+  appearance:none; border:0; background:transparent; color:var(--bt-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-broker_trading .bt-chip-sm:hover:not(.active){color:var(--bt-text-primary)}
+#panel-broker_trading .bt-chip-sm.active{background:var(--bt-surface); color:var(--bt-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+
+#panel-broker_trading .bt-broker-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+#panel-broker_trading .bt-broker-chip{
+  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
+  padding:3px 6px 3px 10px; border-radius:999px; border:1px solid; white-space:nowrap;
+}
+#panel-broker_trading .bt-chip-remove{appearance:none; border:0; background:transparent; font:inherit; font-size:13px; line-height:1; cursor:pointer; padding:0 2px}
+
+#panel-broker_trading .bt-search-wrap{position:relative; max-width:320px; margin-bottom:14px}
+#panel-broker_trading .bt-search-ic{position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--bt-text-muted); pointer-events:none}
+#panel-broker_trading .bt-search-input{
+  width:100%; appearance:none; border:1px solid var(--bt-border); border-radius:7px; background:var(--bt-surface);
+  color:var(--bt-text-primary); font:inherit; font-size:12.5px; padding:7px 10px 7px 30px;
+}
+#panel-broker_trading .bt-search-input:focus{outline:none; border-color:var(--bt-primary)}
+#panel-broker_trading .bt-dropdown{
+  display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; max-height:260px; overflow-y:auto;
+  background:var(--bt-surface); border:1px solid var(--bt-border); border-radius:8px; box-shadow:var(--bt-shadow-hover);
+  z-index:20;
+}
+#panel-broker_trading .bt-dropdown.open{display:block}
+#panel-broker_trading .bt-drop-item{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px;
+  font-size:12.5px; cursor:pointer; color:var(--bt-text-primary);
+}
+#panel-broker_trading .bt-drop-item:hover{background:var(--bt-surface-2)}
+#panel-broker_trading .bt-drop-item.added{opacity:.4; cursor:default}
+#panel-broker_trading .bt-drop-code{color:var(--bt-text-muted); font-size:11px}
+#panel-broker_trading .bt-chart-canvas{position:relative; flex:1 1 auto; min-height:320px; overflow:hidden}
+
+/* ── Loading / empty states ── */
+#panel-broker_trading .bt-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--bt-text-muted); font-size:13px}
+#panel-broker_trading .bt-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--bt-primary) 30%, transparent);
+  border-top-color:var(--bt-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-broker_trading *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+@media (max-width:768px){
+  #panel-broker_trading .bt-header{flex-wrap:wrap}
+  #panel-broker_trading .bt-ctrl-row{max-width:100%}
+  #panel-broker_trading .bt-chip-row-sm{max-width:100%; min-width:0; overflow-x:auto; scrollbar-width:none}
+  #panel-broker_trading .bt-chip-row-sm::-webkit-scrollbar{display:none}
+  #panel-broker_trading .bt-chip-sm{flex-shrink:0}
+  #panel-broker_trading .bt-table-scroll{-webkit-overflow-scrolling:touch}
+  #panel-broker_trading .bt-table thead tr:first-child th:nth-child(3){position:sticky; left:0; z-index:2; background:var(--bt-border)}
+  #panel-broker_trading .bt-table tbody td:nth-child(3){position:sticky; left:0; z-index:1; background:var(--bt-surface); box-shadow:1px 0 0 var(--bt-border), -1px 0 0 var(--bt-border)}
+  #panel-broker_trading .bt-table tbody tr:hover td:nth-child(3){background:var(--bt-surface-2)}
+}

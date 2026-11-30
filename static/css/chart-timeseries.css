@@ -1,0 +1,99 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   全站時序圖模板的 tooltip／圖例（static/js/chart-timeseries.js 產生的 .ts-*）
+
+   外觀照 market_amount 的 .ma-html-tooltip／.ma-legend。所有面板的 surface、
+   border-hair、text-* token 值都一樣，所以這裡直接寫三種主題狀態的值，
+   不再每個面板各抄一份。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root{
+  --ts-surface: #ffffff;
+  --ts-border:  #ECEEF2;
+  --ts-text-1:  #111521;
+  --ts-text-2:  #4A5263;
+  --ts-shadow:  0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]){
+    --ts-surface: #14161f;
+    --ts-border:  #262b3a;
+    --ts-text-1:  #f2f4f8;
+    --ts-text-2:  #a7b0c0;
+    --ts-shadow:  0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  }
+}
+html[data-theme="dark"]{
+  --ts-surface: #14161f;
+  --ts-border:  #262b3a;
+  --ts-text-1:  #f2f4f8;
+  --ts-text-2:  #a7b0c0;
+  --ts-shadow:  0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+}
+
+.ts-tt{
+  position:absolute; top:0; left:0; pointer-events:none; opacity:0; transition:opacity .08s ease-out;
+  background:var(--ts-surface); border:1px solid var(--ts-border); border-radius:8px;
+  box-shadow:var(--ts-shadow); padding:8px 12px; font-size:12px; white-space:nowrap; z-index:5;
+  font-family:system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+}
+.ts-tt.show{opacity:1}
+.ts-tt-title{font-weight:700; font-size:12px; color:var(--ts-text-1); margin-bottom:6px}
+.ts-tt-row{display:flex; align-items:center; gap:6px; line-height:1.7; color:var(--ts-text-2)}
+.ts-tt-line{width:14px; height:2px; border-radius:1px; flex-shrink:0}
+.ts-tt-sq{width:9px; height:9px; border-radius:2px; flex-shrink:0}
+.ts-tt-val{font-weight:700; color:var(--ts-text-1); font-variant-numeric:tabular-nums}
+
+.ts-legend{display:flex; gap:16px; font-size:11.5px; color:var(--ts-text-2); flex-wrap:wrap; margin-top:10px}
+.ts-lg{display:flex; align-items:center; gap:6px}
+.ts-lg-line{width:18px; height:2px; border-radius:1px; flex-shrink:0}
+.ts-lg-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
+.ts-lg-sq{width:10px; height:10px; border-radius:2px; flex-shrink:0}
+
+/* ── 比較圖（可勾選多個對象：券商、ETF、投信、複委託券商）的 10 色 ─────────
+   前 8 色＝dataviz 已驗證色盤（跟 investor_agegroup 等分類色同一組、同順序），
+   第 9、10 色是 2026/10 為了「最多比較 10 個」加的（紫、橄欖綠），一律實線
+   （使用者不要虛線）。淺色對 #FFFFFF、深色對 #14161f 都過 dataviz 驗證
+   （相鄰色盲 ΔE 9.1／8.4、一般視力 19.6／18.3）。第 9、10 色跟不相鄰的
+   第 7 色／第 4、6 色有點像（ΔE 約 11），只有 9 個以上同時比較才會碰到。
+   顏色跟著對象走：加入時拿最前面沒人用的色號，移除別人不會改到自己
+   （chart-timeseries.js 的 tsCompareFreeSlot）。 */
+:root{
+  --ts-cmp-1: #2a78d6;
+  --ts-cmp-2: #eb6834;
+  --ts-cmp-3: #1baf7a;
+  --ts-cmp-4: #eda100;
+  --ts-cmp-5: #e87ba4;
+  --ts-cmp-6: #008300;
+  --ts-cmp-7: #6250d6;
+  --ts-cmp-8: #e34948;
+  --ts-cmp-9: #8e35a1;
+  --ts-cmp-10: #848f02;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]){
+    --ts-cmp-1: #3987e5;
+    --ts-cmp-2: #d95926;
+    --ts-cmp-3: #199e70;
+    --ts-cmp-4: #c98500;
+    --ts-cmp-5: #d55181;
+    --ts-cmp-6: #008300;
+    --ts-cmp-7: #9085e9;
+    --ts-cmp-8: #e66767;
+    --ts-cmp-9: #b45bc8;
+    --ts-cmp-10: #848f02;
+  }
+}
+html[data-theme="dark"]{
+  --ts-cmp-1: #3987e5;
+  --ts-cmp-2: #d95926;
+  --ts-cmp-3: #199e70;
+  --ts-cmp-4: #c98500;
+  --ts-cmp-5: #d55181;
+  --ts-cmp-6: #008300;
+  --ts-cmp-7: #9085e9;
+  --ts-cmp-8: #e66767;
+  --ts-cmp-9: #b45bc8;
+  --ts-cmp-10: #848f02;
+}
+/* 標籤裡的色線：標籤文字一律用一般文字色（黃、粉在白底上字會看不清楚），顏色只放在這條線上 */
+.ts-cmp-sw{display:inline-block;width:12px;height:3px;border-radius:2px;flex-shrink:0;vertical-align:middle;margin-right:6px}

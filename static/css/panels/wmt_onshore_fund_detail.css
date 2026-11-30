@@ -1,0 +1,343 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   境內基金資料彙總表－明細（月） (wmt_onshore_fund_detail)
+
+   路線 B — 獨立 per-panel token 系統，token 前綴 --wofd-*，數值對應
+   --sbk-*／--iao-* 那組。兩個視圖（投信排行／逐檔明細）用 chip 切換，
+   沒有「管理」分頁，抓資料走右上角狀態標籤。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-wmt_onshore_fund_detail{
+  color-scheme: light;
+  --wofd-bg: #F8F9FB;
+  --wofd-surface:       #ffffff;
+  --wofd-surface-2: #F6F7F9;
+  --wofd-text-primary: #111521;
+  --wofd-text-secondary:#4A5263;
+  --wofd-text-muted: #646C7E;
+  --wofd-border: #E9ECF0;
+  --wofd-border-hair: #ECEEF2;
+  --wofd-primary: #2F6BD8;
+  --wofd-primary-ink:   #ffffff;
+  --wofd-grid: #ECEEF2;
+  --wofd-card-border: #E1E4EA;
+  --wofd-card-border-hover: #2F6BD8;
+  --wofd-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+  --wofd-shadow-hover: 0 8px 24px rgba(12,35,85,.16);
+  --wofd-shadow-lg:     0 16px 48px rgba(11,17,32,.22);
+  --wofd-overlay:       rgba(11,17,32,.45);
+  --wofd-warn-bg:       #FFF7ED;
+  --wofd-warn-border:   #FDE0B8;
+  --wofd-warn-text:     #9A5B12;
+
+  background:var(--wofd-bg); color:var(--wofd-text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-wmt_onshore_fund_detail{
+    color-scheme: dark;
+    --wofd-bg:            #0D0D14;
+    --wofd-surface:       #14161f;
+    --wofd-surface-2:     #191b26;
+    --wofd-text-primary:  #f2f4f8;
+    --wofd-text-secondary:#a7b0c0;
+    --wofd-text-muted:    #7c8494;
+    --wofd-border:        #262b3a;
+    --wofd-border-hair:   #262b3a;
+    --wofd-primary:       #6b8fe8;
+    --wofd-primary-ink:   #0b1220;
+    --wofd-grid:          #262b3a;
+    --wofd-card-border:       #2A3F6A;
+    --wofd-card-border-hover: #3987E5;
+    --wofd-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+    --wofd-shadow-lg:     0 20px 60px rgba(0,0,0,.55);
+    --wofd-overlay:       rgba(0,0,0,.6);
+    --wofd-warn-bg:       #241a0d;
+    --wofd-warn-border:   #4a3416;
+    --wofd-warn-text:     #e0a95c;
+  }
+}
+html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
+  color-scheme: dark;
+  --wofd-bg:            #0D0D14;
+  --wofd-surface:       #14161f;
+  --wofd-surface-2:     #191b26;
+  --wofd-text-primary:  #f2f4f8;
+  --wofd-text-secondary:#a7b0c0;
+  --wofd-text-muted:    #7c8494;
+  --wofd-border:        #262b3a;
+  --wofd-border-hair:   #262b3a;
+  --wofd-primary:       #6b8fe8;
+  --wofd-primary-ink:   #0b1220;
+  --wofd-grid:          #262b3a;
+  --wofd-card-border:       #2A3F6A;
+  --wofd-card-border-hover: #3987E5;
+  --wofd-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  --wofd-shadow-lg:     0 20px 60px rgba(0,0,0,.55);
+  --wofd-overlay:       rgba(0,0,0,.6);
+  --wofd-warn-bg:       #241a0d;
+  --wofd-warn-border:   #4a3416;
+  --wofd-warn-text:     #e0a95c;
+}
+
+#panel-wmt_onshore_fund_detail *{box-sizing:border-box}
+#panel-wmt_onshore_fund_detail .wofd-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-wmt_onshore_fund_detail .wofd-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-wmt_onshore_fund_detail .wofd-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-wmt_onshore_fund_detail .wofd-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Filters / view toggle ── */
+#panel-wmt_onshore_fund_detail .wofd-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-wmt_onshore_fund_detail .wofd-fgroup{display:flex; align-items:center; gap:9px}
+#panel-wmt_onshore_fund_detail .wofd-fgroup-grow{flex:1 1 200px; min-width:180px}
+#panel-wmt_onshore_fund_detail .wofd-flabel{font-size:12px; color:var(--wofd-text-muted); font-weight:600; white-space:nowrap}
+#panel-wmt_onshore_fund_detail .wofd-chip-row{display:inline-flex; border:1px solid var(--wofd-border); border-radius:8px; overflow:hidden}
+#panel-wmt_onshore_fund_detail .wofd-chip{
+  appearance:none; border:0; background:var(--wofd-surface); color:var(--wofd-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--wofd-border); transition:background .15s, color .15s;
+}
+#panel-wmt_onshore_fund_detail .wofd-chip:last-child{border-right:0}
+#panel-wmt_onshore_fund_detail .wofd-chip:hover:not(.active){background:var(--wofd-surface-2)}
+#panel-wmt_onshore_fund_detail .wofd-chip.active{background:var(--wofd-primary); color:var(--wofd-primary-ink)}
+#panel-wmt_onshore_fund_detail .wofd-chip:focus-visible{outline:2px solid var(--wofd-primary); outline-offset:-2px}
+
+#panel-wmt_onshore_fund_detail .wofd-month-select,
+#panel-wmt_onshore_fund_detail .wofd-filter-select{
+  appearance:none; border:1px solid var(--wofd-border); border-radius:7px; background:var(--wofd-surface);
+  color:var(--wofd-text-secondary); font:inherit; font-size:12.5px; font-weight:600; padding:7px 30px 7px 12px;
+  cursor:pointer; transition:border-color .15s; font-variant-numeric:tabular-nums;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 11px center;
+}
+#panel-wmt_onshore_fund_detail .wofd-month-select:hover,
+#panel-wmt_onshore_fund_detail .wofd-filter-select:hover{border-color:var(--wofd-primary)}
+/* 月份選單的浮動清單——結構在 components.css 的 .dropdown-select-popup，
+   這裡只補顏色，捲軸配色比照 components.css 的 .sidebar／.main-area 慣例。 */
+#panel-wmt_onshore_fund_detail .dropdown-select-popup{
+  background:var(--wofd-surface); border:1px solid var(--wofd-border); box-shadow:var(--wofd-shadow-hover);
+  scrollbar-width:thin; scrollbar-color:var(--wofd-border) transparent;
+}
+#panel-wmt_onshore_fund_detail .dropdown-select-popup::-webkit-scrollbar{width:8px}
+#panel-wmt_onshore_fund_detail .dropdown-select-popup::-webkit-scrollbar-track{background:transparent}
+#panel-wmt_onshore_fund_detail .dropdown-select-popup::-webkit-scrollbar-thumb{background:var(--wofd-border); border-radius:99px; border:2px solid var(--wofd-surface)}
+#panel-wmt_onshore_fund_detail .dropdown-select-popup::-webkit-scrollbar-thumb:hover{background:var(--wofd-text-muted)}
+#panel-wmt_onshore_fund_detail .dropdown-select-item{color:var(--wofd-text-secondary)}
+#panel-wmt_onshore_fund_detail .dropdown-select-item:hover{background:var(--wofd-surface-2); color:var(--wofd-text-primary)}
+#panel-wmt_onshore_fund_detail .dropdown-select-item.sel{background:var(--wofd-primary); color:var(--wofd-primary-ink); font-weight:700}
+#panel-wmt_onshore_fund_detail .wofd-search-input{
+  width:100%; border:1px solid var(--wofd-border); border-radius:7px; background:var(--wofd-surface);
+  color:var(--wofd-text-primary); font:inherit; font-size:12.5px; padding:7px 12px;
+  transition:border-color .15s;
+}
+#panel-wmt_onshore_fund_detail .wofd-search-input:focus{border-color:var(--wofd-primary); outline:none}
+#panel-wmt_onshore_fund_detail .wofd-search-input::placeholder{color:var(--wofd-text-muted)}
+
+#panel-wmt_onshore_fund_detail .wofd-view{display:none}
+#panel-wmt_onshore_fund_detail .wofd-view.active{display:block}
+
+/* ── Chart card ── */
+#panel-wmt_onshore_fund_detail .wofd-card{
+  background:var(--wofd-surface); border:1.5px solid var(--wofd-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--wofd-shadow); margin-bottom:32px;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-wmt_onshore_fund_detail .wofd-card:hover{border-color:var(--wofd-card-border-hover); box-shadow:var(--wofd-shadow-hover); transform:translateY(-1px)}
+
+/* ── 投信排行：市佔率走勢卡片 ── */
+#panel-wmt_onshore_fund_detail .wofd-flex-card{display:flex; flex-direction:column}
+#panel-wmt_onshore_fund_detail .wofd-chart-canvas{position:relative; flex:1 1 auto; min-height:320px; overflow:hidden}
+
+#panel-wmt_onshore_fund_detail .wofd-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:10px; flex-wrap:wrap}
+#panel-wmt_onshore_fund_detail .wofd-chip-row-sm{display:flex; gap:2px; background:var(--wofd-surface-2); border:1px solid var(--wofd-border); border-radius:8px; padding:2px}
+#panel-wmt_onshore_fund_detail .wofd-chip-sm{
+  appearance:none; border:0; background:transparent; color:var(--wofd-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-wmt_onshore_fund_detail .wofd-chip-sm:hover:not(.active){color:var(--wofd-text-primary)}
+#panel-wmt_onshore_fund_detail .wofd-chip-sm.active{background:var(--wofd-surface); color:var(--wofd-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+
+#panel-wmt_onshore_fund_detail .wofd-broker-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+#panel-wmt_onshore_fund_detail .wofd-broker-chip{
+  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
+  padding:3px 6px 3px 10px; border-radius:999px; border:1px solid; white-space:nowrap;
+}
+#panel-wmt_onshore_fund_detail .wofd-chip-remove{appearance:none; border:0; background:transparent; font:inherit; font-size:13px; line-height:1; cursor:pointer; padding:0 2px}
+
+#panel-wmt_onshore_fund_detail .wofd-search-wrap{position:relative; max-width:320px; margin-bottom:14px}
+#panel-wmt_onshore_fund_detail .wofd-search-ic{position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--wofd-text-muted); pointer-events:none}
+#panel-wmt_onshore_fund_detail .wofd-search-wrap .wofd-search-input{padding-left:30px}
+#panel-wmt_onshore_fund_detail .wofd-dropdown{
+  display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; max-height:260px; overflow-y:auto;
+  background:var(--wofd-surface); border:1px solid var(--wofd-border); border-radius:8px; box-shadow:var(--wofd-shadow-hover);
+  z-index:20;
+}
+#panel-wmt_onshore_fund_detail .wofd-dropdown.open{display:block}
+#panel-wmt_onshore_fund_detail .wofd-drop-item{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px;
+  font-size:12.5px; cursor:pointer; color:var(--wofd-text-primary);
+}
+#panel-wmt_onshore_fund_detail .wofd-drop-item:hover{background:var(--wofd-surface-2)}
+#panel-wmt_onshore_fund_detail .wofd-drop-item.added{opacity:.4; cursor:default}
+#panel-wmt_onshore_fund_detail .wofd-drop-pct{color:var(--wofd-text-muted); font-size:11px}
+
+/* ── Table head row + export button ── */
+#panel-wmt_onshore_fund_detail .wofd-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; flex-wrap:wrap}
+/* 標題自己一行、下一行是有文字標籤的篩選列：標題 → 篩選列 8px，篩選列 → 卡片 18px（見 panel-ui-system.md「垂直間距標準」） */
+#panel-wmt_onshore_fund_detail .wofd-table-head-row:has(+ .wofd-table-ctrl-row){margin-bottom:18px}  /* 標題 → 有標籤的篩選列 18px */
+#panel-wmt_onshore_fund_detail .wofd-table-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; flex-wrap:wrap}
+#panel-wmt_onshore_fund_detail .wofd-card-title-text{font-size:13.5px; font-weight:700}
+#panel-wmt_onshore_fund_detail .wofd-export-btn{
+  appearance:none; border:1px solid var(--wofd-border); border-radius:7px; background:var(--wofd-surface);
+  color:var(--wofd-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-wmt_onshore_fund_detail .wofd-export-btn:hover{background:color-mix(in srgb, var(--wofd-primary) 10%, var(--wofd-surface)); border-color:var(--wofd-primary)}
+#panel-wmt_onshore_fund_detail .wofd-export-btn svg{width:13px; height:13px; flex-shrink:0}
+
+/* ── Table ── */
+#panel-wmt_onshore_fund_detail .wofd-table-card{
+  background:var(--wofd-surface); border:1.5px solid var(--wofd-card-border); border-radius:12px;
+  box-shadow:var(--wofd-shadow); overflow:hidden;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-wmt_onshore_fund_detail .wofd-table-card:hover{border-color:var(--wofd-card-border-hover); box-shadow:var(--wofd-shadow-hover); transform:translateY(-1px)}
+#panel-wmt_onshore_fund_detail .wofd-table-scroll{overflow-x:auto}
+#panel-wmt_onshore_fund_detail .wofd-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:760px; table-layout:fixed; font-variant-numeric:tabular-nums}
+/* 欄寬是 <colgroup> 的固定 px，每欄＝max(不換行表頭, 最長的實際資料)
+   ＋padding（Playwright 量過，2026/10，明細表量的是 81 個月全部基金，不只
+   畫面上的前 300 檔）；min-width 是全部欄寬的合計，表格比容器寬時交給
+   .wofd-table-scroll 水平捲動，不要壓縮欄寬——壓縮會讓表頭溢出、數字被
+   ellipsis 截斷。容器比較寬時，多出來的寬度依比例分給各欄。明細表的基金
+   名稱欄也給固定 px（300），不要留成彈性欄——彈性欄會吃掉全部多出來的
+   寬度，其他欄維持最窄，寬螢幕上基金名稱一大片空白、其他欄擠在右邊
+   （使用者要求，2026/10）。改了表頭文字要重量，不要用估的。 */
+#panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table{min-width:1292px}
+#panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table{min-width:1230px}
+#panel-wmt_onshore_fund_detail .wofd-table thead th{
+  /* 不加 letter-spacing——跟 text-align:right + white-space:nowrap 搭在
+     一起時，瀏覽器會把最後一個字元後面那段看不見的字距也算進文字寬度，
+     導致右對齊的表頭文字實際往右溢出儲存格的 padding，跟底下資料的右
+     邊界對不齊（欄位標題字數多、欄寬窄時最明顯，例如「定時定額扣款
+     人數」）。
+     表頭不換行（使用者要求，2026/10）：欄寬改成照表頭需要的寬度給，見上方。 */
+  text-align:right; font-weight:700; color:var(--wofd-text-secondary); font-size:10.5px;
+  padding:9px 14px; background:var(--wofd-border); white-space:nowrap;
+  border-bottom:1px solid var(--wofd-text-muted);
+}
+#panel-wmt_onshore_fund_detail .wofd-table thead th.th-c{text-align:center}
+#panel-wmt_onshore_fund_detail .wofd-table thead th.th-l{text-align:left}
+#panel-wmt_onshore_fund_detail .wofd-table tbody td{
+  padding:0 14px; height:33px; border-bottom:1px solid var(--wofd-border-hair);
+  color:var(--wofd-text-primary); vertical-align:middle; text-align:right;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#panel-wmt_onshore_fund_detail .wofd-table tbody td.td-c{text-align:center}
+#panel-wmt_onshore_fund_detail .wofd-table tbody td.td-l{text-align:left}
+/* 明細載入失敗時的訊息列（月份選單保留在上方，見 wofdLoadDetail） */
+#panel-wmt_onshore_fund_detail .wofd-table tbody td.wofd-detail-msg{text-align:left; white-space:normal; color:var(--wofd-text-muted); height:auto; padding:28px 14px}
+/* 投信公司欄要完整顯示、不能被省略——公司名稱不像基金名稱那麼長（最長
+   八個字，如「富蘭克林華美投信」），沒必要犧牲可讀性用 ellipsis+title
+   hover 才看得到全名，欄位真的不夠寬就讓它換行，高度會自動撐開。 */
+#panel-wmt_onshore_fund_detail .wofd-table tbody td.td-full{white-space:normal; overflow:visible; text-overflow:clip}
+#panel-wmt_onshore_fund_detail .wofd-table tbody tr:last-child td{border-bottom:0}
+#panel-wmt_onshore_fund_detail .wofd-table tbody tr:hover td{background:var(--wofd-surface-2)}
+#panel-wmt_onshore_fund_detail .wofd-rank-num{font-size:12px; font-weight:700; color:var(--wofd-text-muted)}
+#panel-wmt_onshore_fund_detail .td-pct-val{color:var(--wofd-primary); font-weight:600}
+#panel-wmt_onshore_fund_detail .td-name-val{font-weight:600}
+#panel-wmt_onshore_fund_detail .wofd-table-footnote{font-size:11.5px; color:var(--wofd-text-muted); padding:9px 12px; border-top:1px solid var(--wofd-border-hair)}
+
+/* ── Loading / empty states ── */
+#panel-wmt_onshore_fund_detail .wofd-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--wofd-text-muted); font-size:13px}
+/* 跟右上角狀態標籤「抓取中」同一套轉圈視覺（沿用全站共用的 statusSpin
+   keyframe，見 components.css），只是放大尺寸給這種置中大版面的載入狀態用
+   ——全站目前只有這一種轉圈動畫，不要另外發明新樣式。 */
+#panel-wmt_onshore_fund_detail .wofd-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--wofd-primary) 30%, transparent);
+  border-top-color:var(--wofd-primary); animation:statusSpin .7s linear infinite;
+}
+
+/* ── 基金明細卡片（點基金名稱彈出）── */
+#panel-wmt_onshore_fund_detail .wofd-table tbody tr{cursor:pointer; transition:background .12s}
+#panel-wmt_onshore_fund_detail .wofd-table tbody tr:focus-visible{outline:2px solid var(--wofd-primary); outline-offset:-2px}
+#panel-wmt_onshore_fund_detail .wofd-fund-name-btn{
+  all:unset; cursor:pointer; font-weight:600; color:var(--wofd-primary);
+  display:inline-flex; align-items:center; gap:5px; max-width:100%;
+}
+#panel-wmt_onshore_fund_detail .wofd-fund-name-btn:hover{text-decoration:underline}
+#panel-wmt_onshore_fund_detail .wofd-fund-name-btn span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#panel-wmt_onshore_fund_detail .wofd-fund-name-btn svg{width:12px; height:12px; opacity:.6; flex-shrink:0}
+
+#panel-wmt_onshore_fund_detail .wofd-modal-overlay{
+  position:fixed; inset:0; background:var(--wofd-overlay);
+  display:flex; align-items:center; justify-content:center; padding:20px;
+  z-index:100; opacity:0; pointer-events:none; transition:opacity .15s;
+}
+#panel-wmt_onshore_fund_detail .wofd-modal-overlay.open{opacity:1; pointer-events:auto}
+#panel-wmt_onshore_fund_detail .wofd-modal{
+  background:var(--wofd-surface); border:1px solid var(--wofd-card-border); border-radius:14px;
+  box-shadow:var(--wofd-shadow-lg); max-width:560px; width:100%; max-height:94vh;
+  display:flex; flex-direction:column; overflow:hidden;
+  transform:translateY(8px) scale(.98); transition:transform .15s;
+}
+#panel-wmt_onshore_fund_detail .wofd-modal-overlay.open .wofd-modal{transform:translateY(0) scale(1)}
+#panel-wmt_onshore_fund_detail .wofd-modal-head{padding:18px 20px 14px; border-bottom:1px solid var(--wofd-border-hair); flex-shrink:0}
+#panel-wmt_onshore_fund_detail .wofd-modal-head-row{display:flex; align-items:flex-start; justify-content:space-between; gap:12px}
+#panel-wmt_onshore_fund_detail .wofd-modal-title{font-size:16px; font-weight:700; line-height:1.4; letter-spacing:-.01em}
+#panel-wmt_onshore_fund_detail .wofd-modal-close{
+  all:unset; cursor:pointer; flex-shrink:0; width:26px; height:26px; border-radius:7px;
+  display:flex; align-items:center; justify-content:center; color:var(--wofd-text-muted);
+  transition:background .12s, color .12s;
+}
+#panel-wmt_onshore_fund_detail .wofd-modal-close:hover{background:var(--wofd-surface-2); color:var(--wofd-text-primary)}
+#panel-wmt_onshore_fund_detail .wofd-modal-close svg{width:15px; height:15px}
+#panel-wmt_onshore_fund_detail .wofd-modal-body{padding:16px 20px 20px; overflow-y:auto}
+#panel-wmt_onshore_fund_detail .wofd-modal-warn{
+  display:flex; gap:8px; background:var(--wofd-warn-bg); border:1px solid var(--wofd-warn-border);
+  color:var(--wofd-warn-text); border-radius:9px; padding:10px 12px; font-size:12px; line-height:1.6;
+  margin-bottom:16px;
+}
+#panel-wmt_onshore_fund_detail .wofd-modal-warn svg{width:15px; height:15px; flex-shrink:0; margin-top:1px}
+#panel-wmt_onshore_fund_detail .wofd-section{margin-bottom:14px}
+#panel-wmt_onshore_fund_detail .wofd-section:last-child{margin-bottom:0}
+#panel-wmt_onshore_fund_detail .wofd-section-title{
+  font-size:11px; font-weight:700; color:var(--wofd-text-muted); letter-spacing:.05em;
+  text-transform:uppercase; margin-bottom:8px;
+}
+#panel-wmt_onshore_fund_detail .wofd-field-grid{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--wofd-border-hair); border:1px solid var(--wofd-border-hair); border-radius:9px; overflow:hidden}
+#panel-wmt_onshore_fund_detail .wofd-field{
+  background:var(--wofd-surface); padding:9px 12px;
+  display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+}
+#panel-wmt_onshore_fund_detail .wofd-field.span2{grid-column:1 / -1}
+#panel-wmt_onshore_fund_detail .wofd-field .lbl{font-size:12px; color:var(--wofd-text-muted); flex-shrink:0; white-space:nowrap}
+#panel-wmt_onshore_fund_detail .wofd-field .val{font-size:13.5px; font-weight:600; color:var(--wofd-text-primary); font-variant-numeric:tabular-nums; text-align:right; word-break:break-word}
+#panel-wmt_onshore_fund_detail .wofd-field .val.muted{color:var(--wofd-text-muted); font-weight:500}
+@media (max-width:600px){
+  #panel-wmt_onshore_fund_detail .wofd-field-grid{grid-template-columns:1fr}
+  #panel-wmt_onshore_fund_detail .wofd-field.span2{grid-column:auto}
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-wmt_onshore_fund_detail *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+@media (max-width:768px){
+  #panel-wmt_onshore_fund_detail .wofd-header{flex-wrap:wrap}
+  #panel-wmt_onshore_fund_detail .wofd-table-scroll{-webkit-overflow-scrolling:touch}
+  /* 明細表的基金名稱欄電腦版 300px，手機上固定在左邊會只剩 50px 看數字，縮成 160px（名稱照舊 ellipsis＋title） */
+  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table{min-width:1090px}
+  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table col:first-child{width:160px !important}  /* 電腦版欄寬寫在 <col style>，要 !important 才蓋得過 */
+  #panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table thead tr:first-child th:nth-child(2){position:sticky; left:0; z-index:2; background:var(--wofd-border)}
+  #panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table tbody td:nth-child(2){position:sticky; left:0; z-index:1; background:var(--wofd-surface); box-shadow:1px 0 0 var(--wofd-border), -1px 0 0 var(--wofd-border)}
+  #panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table tbody tr:hover td:nth-child(2){background:var(--wofd-surface-2)}
+  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table thead tr:first-child th:nth-child(1){position:sticky; left:0; z-index:2; background:var(--wofd-border)}
+  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table tbody td:nth-child(1){position:sticky; left:0; z-index:1; background:var(--wofd-surface); box-shadow:1px 0 0 var(--wofd-border), -1px 0 0 var(--wofd-border)}
+  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table tbody tr:hover td:nth-child(1){background:var(--wofd-surface-2)}
+}

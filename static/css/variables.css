@@ -1,0 +1,24 @@
+:root{
+  /* 淺色（2026/10 改版）：照深色模式的邏輯——中性淺灰底、白卡片、淡灰線，藍色只用在
+     選中、hover、圖表。原本整組藏青／淡藍（卡片框、表頭、header）看起來像舊式企業內網。 */
+  --navy:#111521;--blue:#2F6BD8;--blue-hover:#2459BD;
+  --blue-light:#EDF2FC;--blue-border:#C9D9F5;--blue-mid:#4A5263;
+  --page:#F8F9FB;--card:#FFFFFF;--line:#E3E6EB;--line2:#ECEEF2;
+  --tx1:#111521;--tx2:#4A5263;--tx3:#646C7E;
+  --g50:#F0FDF4;--g100:#DCFCE7;--g200:#BBF7D0;--g600:#16A34A;--g700:#15803D;
+  --a50:#FFFBEB;--a100:#FEF3C7;--a600:#D97706;
+  --r50:#FFF1F3;--rb:#F5BEC7;--r600:#DC2626;
+  --r-sm:4px;--r-md:8px;--r-lg:12px;--r-xl:16px;
+  --header-h:60px;--sidebar-w:220px;
+  /* 面板內容寬度上限——none = 跟著視窗撐滿（大螢幕、投影到電視時表格不用靠縮放才排得下）*/
+  --content-max:none
+}
+[data-theme="dark"]{
+  --navy:#E8EEF9;--blue:#3987E5;--blue-hover:#5199F0;
+  --blue-light:#1A2640;--blue-border:#2A3F6A;--blue-mid:#6080A8;
+  --page:#0D0D14;--card:#161622;--line:#252535;--line2:#1E1E2E;
+  --tx1:#E8EEF9;--tx2:#A0B0D0;--tx3:#506080;
+  --g50:#0A1F10;--g100:#0E2E18;--g200:#144022;--g600:#34D058;--g700:#22C944;
+  --a50:#1E1600;--a100:#2E2100;--a600:#FBBF24;
+  --r50:#200808;--rb:#4A1515;--r600:#F87171;
+}

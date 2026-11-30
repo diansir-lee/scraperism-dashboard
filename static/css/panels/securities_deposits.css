@@ -1,0 +1,291 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   證券劃撥存款 (securities_deposits)
+
+   跟其他共用系統模組不同：這個 panel 比照 investor_account_openings 的做法，
+   採用獨立的視覺語言（使用者明確授權），不重用 components.css 的 .card/
+   .rank-table 等共用元件。所有規則限定在 #panel-securities_deposits 底下，
+   token 前綴 --sd-*，數值直接對應 --iao-* 那組（同一套設計語言的第二個
+   實例），細節見 panel-ui-system.md「兩條設計路線」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-securities_deposits{
+  color-scheme: light;
+  --sd-bg: #F8F9FB;
+  --sd-surface:       #ffffff;
+  --sd-surface-2: #F6F7F9;
+  --sd-text-primary: #111521;
+  --sd-text-secondary:#4A5263;
+  --sd-text-muted: #646C7E;
+  --sd-border: #E9ECF0;
+  --sd-border-hair: #ECEEF2;
+  --sd-primary: #2F6BD8;
+  --sd-accent:        #d97706;
+  --sd-series-a:      #2a78d6;   /* 月底餘額 */
+  --sd-series-a-fill: rgba(42,120,214,.18);
+  /* 分類色對比度是算過的：對照新表頭底色 --sd-border(#dbeafe)，
+     淺色 4.5:1 門檻下 #2a78d6 只有 3.62:1 不合格，改用跟 --sd-primary
+     同值；#4a6650 是 5.20:1 已經合格 */
+  --sd-cat-1:         #1e40af;   /* 證券劃撥存款分類 */
+  --sd-cat-2:         #4a6650;   /* 股票市場分類 */
+  --sd-status-good:   #0ca30c;
+  --sd-grid: #ECEEF2;
+  --sd-card-border: #E1E4EA;
+  --sd-card-border-hover: #2F6BD8;
+  --sd-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+}
+
+/* 底色／字體：這個 panel 只有一個儀表板畫面（沒有「管理」分頁了），整區
+   直接套獨立色板。#sd-tab-stats 這層保留是為了負邊界出血 --sd-bg。 */
+#panel-securities_deposits #sd-tab-stats{
+  background:var(--sd-bg); color:var(--sd-text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  /* 上緣 8px padding − 4px 負邊界 = 內容比 .main-area padding 再多 4px，
+     跟 investor_account_openings 的 .iao-wrap{padding-top:4px} 對齊，
+     兩個 panel 的標題垂直位置才一致。 */
+  margin:-4px -4px 0; padding:8px 4px 1px; border-radius:12px;
+}
+/* 側邊欄收合時 .main-area 會變寬，這裡限制內容寬度上限＋置中，讓收合時是
+   「重新置中、兩側留白變多」而不是「內容跟著等比放大」——跟
+   investor_account_openings 的 .iao-wrap 同一個數值、同一個做法。標題現在
+   也在 .sd-wrap 裡面，跟資料主區同一個左緣。 */
+#panel-securities_deposits .sd-wrap{max-width:var(--content-max); margin:0 auto; padding-bottom:40px}
+
+/* ── Header ── */
+#panel-securities_deposits .sd-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-securities_deposits .sd-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-securities_deposits .sd-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Loading / empty / error states ── */
+#panel-securities_deposits .sd-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sd-text-muted); font-size:13px}
+#panel-securities_deposits .sd-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sd-primary) 30%, transparent);
+  border-top-color:var(--sd-primary); animation:statusSpin .7s linear infinite;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-securities_deposits{
+    color-scheme: dark;
+    --sd-bg:            #0D0D14;
+    --sd-surface:       #14161f;
+    --sd-surface-2:     #191b26;
+    --sd-text-primary:  #f2f4f8;
+    --sd-text-secondary:#a7b0c0;
+    --sd-text-muted:    #7c8494;
+    --sd-border:        #262b3a;
+    --sd-border-hair:   #262b3a;
+    --sd-primary:       #6b8fe8;
+    --sd-accent:        #f0a531;
+    --sd-series-a:      #3987e5;
+    --sd-series-a-fill: rgba(57,135,229,.20);
+    --sd-cat-1:         #5a9cee;
+    --sd-cat-2:         #8aab90;
+    --sd-status-good:   #16c95f;
+    --sd-grid:          #262b3a;
+    --sd-card-border:        #2A3F6A;
+    --sd-card-border-hover:  #3987E5;
+    --sd-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  }
+}
+html[data-theme="dark"] #panel-securities_deposits{
+  color-scheme: dark;
+  --sd-bg:            #0D0D14;
+  --sd-surface:       #14161f;
+  --sd-surface-2:     #191b26;
+  --sd-text-primary:  #f2f4f8;
+  --sd-text-secondary:#a7b0c0;
+  --sd-text-muted:    #7c8494;
+  --sd-border:        #262b3a;
+  --sd-border-hair:   #262b3a;
+  --sd-primary:       #6b8fe8;
+  --sd-accent:        #f0a531;
+  --sd-series-a:      #3987e5;
+  --sd-series-a-fill: rgba(57,135,229,.20);
+  --sd-cat-1:         #5a9cee;
+  --sd-cat-2:         #8aab90;
+  --sd-status-good:   #16c95f;
+  --sd-grid:          #262b3a;
+  --sd-card-border:        #2A3F6A;
+  --sd-card-border-hover:  #3987E5;
+  --sd-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+}
+
+#panel-securities_deposits *{box-sizing:border-box}
+
+/* ── Chart section ── */
+.sd-chart-section {
+  border: 1.5px solid var(--sd-card-border);
+  border-radius: 12px;
+  padding: 18px 18px 14px;
+  margin-bottom: 32px;  /* 區段間距，見 panel-ui-system.md「垂直間距標準」 */
+  background: var(--sd-surface);
+  box-shadow: var(--sd-shadow);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.sd-chart-section:hover {
+  border-color: var(--sd-card-border-hover);
+  box-shadow: 0 8px 24px rgba(12,35,85,.16);
+  transform: translateY(-1px);
+}
+
+.sd-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sd-chart-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--sd-text-primary);
+}
+
+.sd-toggle-group {
+  display: flex;
+  gap: 2px;
+  background: var(--sd-surface-2);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.sd-toggle-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--sd-text-muted);
+  font-family: inherit;
+  transition: all .12s;
+  white-space: nowrap;
+}
+.sd-toggle-btn.active {
+  background: var(--sd-surface);
+  color: var(--sd-text-primary);
+  box-shadow: 0 1px 3px rgba(12,35,85,.1);
+}
+.sd-toggle-btn:hover:not(.active) { color: var(--sd-text-secondary); }
+
+.sd-chart-canvas {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+}
+
+/* tooltip、圖例在 static/css/chart-timeseries.css（.ts-*） */
+
+/* ── Monthly table ── */
+.sd-table-section {
+  border: 1.5px solid var(--sd-card-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--sd-surface);
+  box-shadow: var(--sd-shadow);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.sd-table-section:hover {
+  border-color: var(--sd-card-border-hover);
+  box-shadow: 0 8px 24px rgba(12,35,85,.16);
+  transform: translateY(-1px);
+}
+
+.sd-table-head-row{
+  display:flex; align-items:center; justify-content:space-between;
+  margin:0 0 14px; gap:12px; flex-wrap:wrap;
+}
+.sd-table-title{font-size:13.5px; font-weight:700; color:var(--sd-text-primary)}
+
+.sd-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+.sd-table-limit-select{
+  appearance:none; border:1px solid var(--sd-border); border-radius:7px; background:var(--sd-surface);
+  color:var(--sd-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
+  cursor:pointer; transition:border-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+.sd-table-limit-select:hover{border-color:var(--sd-primary)}
+.sd-table-limit-select:focus-visible{outline:none; border-color:var(--sd-primary)}
+.sd-export-btn{
+  appearance:none; border:1px solid var(--sd-border); border-radius:7px; background:var(--sd-surface);
+  color:var(--sd-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+.sd-export-btn:hover{background:color-mix(in srgb, var(--sd-primary) 10%, var(--sd-surface)); border-color:var(--sd-primary)}
+.sd-export-btn:disabled{opacity:.5; cursor:default; pointer-events:none}
+.sd-export-btn svg{width:13px; height:13px; flex-shrink:0}
+
+.sd-table-wrap { overflow-x: auto; }
+
+table.sd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  /* table-layout:fixed + colgroup 寬度——auto 版面會依當下顯示的列重算欄寬，
+     切換筆數（12↔24）時欄寬會跳動。 */
+  min-width: 820px;
+  table-layout: fixed;
+}
+.sd-table th {
+  text-align: right;
+  font-weight: 700;
+  color: var(--sd-text-secondary);
+  font-size: 11px;
+  padding: 10px 14px;
+  background: var(--sd-border);
+  border-bottom: 1px solid var(--sd-text-muted);
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.sd-th-l { text-align: left !important; vertical-align: bottom; text-transform:none; letter-spacing:0; }
+
+.sd-th-cat {
+  text-align: center !important;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: .3px;
+}
+.sd-cat-1 { color: var(--sd-cat-1); }
+.sd-cat-2 { color: var(--sd-cat-2); }
+
+/* 直向分隔線跟表頭底線同一個格式（1px / --sd-text-muted） */
+.sd-grp-sep { border-left: 1px solid var(--sd-text-muted); }
+
+
+.sd-table td {
+  text-align: right;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--sd-border-hair);
+  color: var(--sd-text-primary);
+  white-space: nowrap;
+}
+.sd-table tr:last-child td { border-bottom: none; }
+.sd-table tr:hover td { background: var(--sd-surface-2); }
+
+/* td. 前綴——bare class (0,1,0) 贏不了同檔案裡自己的 .sd-table td
+   {text-align:right} (0,1,1)，這個坑這次是自己重寫檔案時又踩了一次 */
+td.sd-td-period {
+  text-align: left;
+  color: var(--sd-text-secondary);
+  font-weight: 600;
+}
+
+/* Balance-change colour (Chinese convention: red = up, green = down) */
+.sd-up { color: #e34948; }
+.sd-dn { color: var(--sd-series-a); }
+.sd-nc { color: var(--sd-text-muted); }
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-securities_deposits .sd-header{flex-wrap:wrap}
+  #panel-securities_deposits .sd-table-wrap{-webkit-overflow-scrolling:touch}
+  #panel-securities_deposits .sd-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--sd-border)}
+  #panel-securities_deposits .sd-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--sd-surface); box-shadow:1px 0 0 var(--sd-border)}
+  #panel-securities_deposits .sd-table tbody tr:hover td:first-child{background:var(--sd-surface-2)}
+}

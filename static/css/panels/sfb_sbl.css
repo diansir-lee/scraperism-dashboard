@@ -1,0 +1,283 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   借券交易統計 (sfb_sbl)
+
+   路線 B — 獨立 per-panel token 系統（使用者明確授權）。比照
+   investor_account_openings / securities_deposits / sfb_investor_structure
+   的儀表板視覺語言，token 前綴 --sbl-*，數值對應 --iao-* 那組。
+   詳見 panel-ui-system.md「路線 B 共同樣式」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-sfb_sbl{
+  color-scheme: light;
+  --sbl-bg: #F8F9FB;
+  --sbl-surface:       #ffffff;
+  --sbl-surface-2: #F6F7F9;
+  --sbl-text-primary: #111521;
+  --sbl-text-secondary:#4A5263;
+  --sbl-text-muted: #646C7E;
+  --sbl-axis-x: #111521;   /* 軸文字規格見 static/js/chart-axis.js */
+  --sbl-axis-y: #4A5263;
+  --sbl-border: #E9ECF0;
+  --sbl-border-hair: #ECEEF2;
+  --sbl-primary: #2F6BD8;
+  --sbl-primary-ink:   #ffffff;
+  --sbl-grid: #ECEEF2;
+  --sbl-card-border: #E1E4EA;
+  --sbl-card-border-hover: #2F6BD8;
+  --sbl-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+  --sbl-shadow-hover: 0 8px 24px rgba(12,35,85,.16);
+  --sbl-status-good:  #0ca30c;
+  /* 圖表／KPI 用的亮版序列色（疊在白色卡面上） */
+  --sbl-trade: #2a78d6;   /* 借券交易 */
+  --sbl-short: #e87ba4;   /* 借券賣出 */
+  --sbl-trade-fill: rgba(42,120,214,.14);
+  --sbl-short-fill: rgba(232,123,164,.16);
+  /* 表頭分類文字用的加深版——亮版疊在表頭底色 --sbl-border(#dbeafe) 上
+     過不了 WCAG AA（見 panel-ui-system.md「顏色決策要算出來」）。這組對
+     #dbeafe 算過 ≥5:1；深色版對 #262b3a 算過 ≥5.8:1。 */
+  --sbl-trade-ink: #1d4ed8;
+  --sbl-short-ink: #a83258;
+  --sbl-bal-ink:   #42665a;
+  --sbl-up:   #e34948;
+  --sbl-down: #2a78d6;
+
+  background:var(--sbl-bg); color:var(--sbl-text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-sfb_sbl{
+    color-scheme: dark;
+    --sbl-bg:            #0D0D14;
+    --sbl-surface:       #14161f;
+    --sbl-surface-2:     #191b26;
+    --sbl-text-primary:  #f2f4f8;
+    --sbl-text-secondary:#a7b0c0;
+    --sbl-text-muted:    #7c8494;
+    --sbl-axis-x:        #e6e9ef;
+    --sbl-axis-y:        #b9c0cc;
+    --sbl-border:        #262b3a;
+    --sbl-border-hair:   #262b3a;
+    --sbl-primary:       #6b8fe8;
+    --sbl-primary-ink:   #0b1220;
+    --sbl-grid:          #262b3a;
+    --sbl-card-border:       #2A3F6A;
+    --sbl-card-border-hover: #3987E5;
+    --sbl-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+    --sbl-status-good:  #16c95f;
+    --sbl-trade: #3987e5;
+    --sbl-short: #d55181;
+    --sbl-trade-fill: rgba(57,135,229,.18);
+    --sbl-short-fill: rgba(213,81,129,.20);
+    --sbl-trade-ink: #7dade8;
+    --sbl-short-ink: #e893b5;
+    --sbl-bal-ink:   #84c9a5;
+    --sbl-up:   #e66767;
+    --sbl-down: #3987e5;
+  }
+}
+html[data-theme="dark"] #panel-sfb_sbl{
+  color-scheme: dark;
+  --sbl-bg:            #0D0D14;
+  --sbl-surface:       #14161f;
+  --sbl-surface-2:     #191b26;
+  --sbl-text-primary:  #f2f4f8;
+  --sbl-text-secondary:#a7b0c0;
+  --sbl-text-muted:    #7c8494;
+  --sbl-axis-x:        #e6e9ef;
+  --sbl-axis-y:        #b9c0cc;
+  --sbl-border:        #262b3a;
+  --sbl-border-hair:   #262b3a;
+  --sbl-primary:       #6b8fe8;
+  --sbl-primary-ink:   #0b1220;
+  --sbl-grid:          #262b3a;
+  --sbl-card-border:       #2A3F6A;
+  --sbl-card-border-hover: #3987E5;
+  --sbl-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  --sbl-status-good:  #16c95f;
+  --sbl-trade: #3987e5;
+  --sbl-short: #d55181;
+  --sbl-trade-fill: rgba(57,135,229,.18);
+  --sbl-short-fill: rgba(213,81,129,.20);
+  --sbl-trade-ink: #7dade8;
+  --sbl-short-ink: #e893b5;
+  --sbl-bal-ink:   #84c9a5;
+  --sbl-up:   #e66767;
+  --sbl-down: #3987e5;
+}
+
+#panel-sfb_sbl *{box-sizing:border-box}
+#panel-sfb_sbl .sbl-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-sfb_sbl .sbl-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-sfb_sbl .sbl-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Filter row ── */
+#panel-sfb_sbl .sbl-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-fgroup{display:flex; align-items:center; gap:9px}
+#panel-sfb_sbl .sbl-flabel{font-size:12px; color:var(--sbl-text-muted); font-weight:600}
+#panel-sfb_sbl .sbl-chip-row{display:inline-flex; border:1px solid var(--sbl-border); border-radius:8px; overflow:hidden}
+#panel-sfb_sbl .sbl-chip{
+  appearance:none; border:0; background:var(--sbl-surface); color:var(--sbl-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--sbl-border); transition:background .15s, color .15s;
+}
+#panel-sfb_sbl .sbl-chip:last-child{border-right:0}
+#panel-sfb_sbl .sbl-chip:hover:not(.active){background:var(--sbl-surface-2)}
+#panel-sfb_sbl .sbl-chip.active{background:var(--sbl-primary); color:var(--sbl-primary-ink)}
+#panel-sfb_sbl .sbl-chip:focus-visible{outline:2px solid var(--sbl-primary); outline-offset:-2px}
+
+/* ── KPI row ── */
+#panel-sfb_sbl .sbl-kpi-row{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:32px}  /* KPI 區段 → 下一個區段 32px */
+#panel-sfb_sbl .sbl-kpi{
+  background:var(--sbl-surface); border:1.5px solid var(--sbl-card-border); border-radius:10px;
+  padding:14px 16px; box-shadow:var(--sbl-shadow); display:flex; flex-direction:column; gap:7px;
+  transition:transform .15s, box-shadow .15s, border-color .15s; position:relative;
+}
+#panel-sfb_sbl .sbl-kpi:hover{
+  border-color:var(--sbl-card-border-hover); box-shadow:var(--sbl-shadow-hover);
+  transform:translateY(-1px); z-index:10;
+}
+#panel-sfb_sbl .sbl-kpi-label{font-size:12px; color:var(--sbl-text-secondary); font-weight:600; display:flex; align-items:center; gap:6px}
+#panel-sfb_sbl .sbl-kpi-label::before{content:""; width:9px; height:9px; border-radius:2.5px; background:var(--kc); flex-shrink:0}
+#panel-sfb_sbl .sbl-kpi-trade{--kc:var(--sbl-trade)}
+#panel-sfb_sbl .sbl-kpi-short{--kc:var(--sbl-short)}
+#panel-sfb_sbl .sbl-kpi-value-row{display:flex; align-items:baseline; gap:2px 8px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-kpi-value{white-space:nowrap; font-size:23px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+#panel-sfb_sbl .sbl-kpi-delta{white-space:nowrap; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:2px; font-variant-numeric:tabular-nums}
+#panel-sfb_sbl .sbl-kpi-delta.up{color:var(--sbl-up)}
+#panel-sfb_sbl .sbl-kpi-delta.down{color:var(--sbl-down)}
+#panel-sfb_sbl .sbl-kpi-delta.flat{color:var(--sbl-text-muted)}
+#panel-sfb_sbl .sbl-kpi-spark-wrap{position:relative; margin-top:1px}
+#panel-sfb_sbl .sbl-kpi-spark{width:100%; height:30px; display:block; cursor:crosshair}
+#panel-sfb_sbl .sbl-kpi-spark path.sbl-line{fill:none; stroke-width:1.5; vector-effect:non-scaling-stroke}
+#panel-sfb_sbl .sbl-kpi-spark path.sbl-fill{stroke:none}
+#panel-sfb_sbl .sbl-kpi-dot-el{
+  position:absolute; width:6px; height:6px; border-radius:50%; opacity:0; pointer-events:none;
+  transform:translate(-50%,-50%); box-shadow:0 0 0 1.5px var(--sbl-surface);
+}
+#panel-sfb_sbl .sbl-kpi-dot-end{opacity:1}
+#panel-sfb_sbl .sbl-kpi-foot{font-size:11px; color:var(--sbl-text-muted); display:flex; justify-content:space-between; font-variant-numeric:tabular-nums}
+#panel-sfb_sbl .sbl-kpi-tooltip{
+  position:absolute; pointer-events:none; background:var(--sbl-surface); border:1px solid var(--sbl-border-hair);
+  border-radius:7px; padding:5px 8px; font-size:11px; box-shadow:var(--sbl-shadow); opacity:0;
+  transition:opacity .1s; z-index:5; white-space:nowrap; top:-6px; transform:translate(-50%,-100%);
+}
+#panel-sfb_sbl .sbl-kpi-tooltip.show{opacity:1}
+#panel-sfb_sbl .sbl-kpi-tooltip .tt-m{color:var(--sbl-text-secondary); margin-right:5px}
+#panel-sfb_sbl .sbl-kpi-tooltip .tt-v{font-weight:700; font-variant-numeric:tabular-nums; color:var(--sbl-text-primary)}
+
+/* ── Chart card ── */
+#panel-sfb_sbl .sbl-card{
+  background:var(--sbl-surface); border:1.5px solid var(--sbl-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--sbl-shadow); position:relative; margin-bottom:32px;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-sfb_sbl .sbl-card:hover{
+  border-color:var(--sbl-card-border-hover); box-shadow:var(--sbl-shadow-hover); transform:translateY(-1px);
+}
+#panel-sfb_sbl .sbl-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-card-title{font-size:13.5px; font-weight:700}
+#panel-sfb_sbl .sbl-ctrl-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-toggle-group{display:flex; gap:2px; background:var(--sbl-surface-2); border:1px solid var(--sbl-border); border-radius:8px; padding:2px}
+#panel-sfb_sbl .sbl-toggle-btn{
+  appearance:none; border:0; background:transparent; color:var(--sbl-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-sfb_sbl .sbl-toggle-btn:hover:not(.active){color:var(--sbl-text-primary)}
+#panel-sfb_sbl .sbl-toggle-btn.active{background:var(--sbl-surface); color:var(--sbl-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+/* 走勢圖：線、軸、tooltip 在 static/js/chart-timeseries.js／.css */
+#panel-sfb_sbl .sbl-chart-canvas{position:relative; height:290px}
+#panel-sfb_sbl .sbl-legend{display:flex; gap:16px; font-size:11.5px; color:var(--sbl-text-secondary); flex-wrap:wrap; margin-top:10px}
+#panel-sfb_sbl .sbl-legend-item{display:flex; align-items:center; gap:6px}
+#panel-sfb_sbl .sbl-legend-line{width:18px; height:2px; border-radius:1px; flex-shrink:0}
+#panel-sfb_sbl .sbl-legend-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
+
+/* ── Table ── */
+#panel-sfb_sbl .sbl-table-head-row{display:flex; align-items:center; justify-content:space-between; margin:0 0 14px; gap:12px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-table-limit-select{
+  appearance:none; border:1px solid var(--sbl-border); border-radius:7px; background:var(--sbl-surface);
+  color:var(--sbl-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
+  cursor:pointer; transition:border-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+#panel-sfb_sbl .sbl-table-limit-select:hover{border-color:var(--sbl-primary)}
+#panel-sfb_sbl .sbl-table-limit-select:focus-visible{outline:none; border-color:var(--sbl-primary)}
+#panel-sfb_sbl .sbl-export-btn{
+  appearance:none; border:1px solid var(--sbl-border); border-radius:7px; background:var(--sbl-surface);
+  color:var(--sbl-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-sfb_sbl .sbl-export-btn:hover{background:color-mix(in srgb, var(--sbl-primary) 10%, var(--sbl-surface)); border-color:var(--sbl-primary)}
+#panel-sfb_sbl .sbl-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-sfb_sbl .sbl-table-card{
+  background:var(--sbl-surface); border:1.5px solid var(--sbl-card-border); border-radius:12px;
+  box-shadow:var(--sbl-shadow); overflow:hidden;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-sfb_sbl .sbl-table-card:hover{
+  border-color:var(--sbl-card-border-hover); box-shadow:var(--sbl-shadow-hover); transform:translateY(-1px);
+}
+#panel-sfb_sbl .sbl-table-scroll{overflow-x:auto}
+/* table-layout:fixed + colgroup 寬度——沒有這個的話 auto 版面會依「當下顯示
+   的列」重算欄寬，切換筆數（12↔24）時欄寬會跳動。 */
+#panel-sfb_sbl .sbl-table{width:100%; border-collapse:collapse; font-size:13px; min-width:1131px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-sfb_sbl .sbl-table thead th{
+  text-align:right; font-weight:700; color:var(--sbl-text-secondary); font-size:11px;
+  padding:9px 13px; background:var(--sbl-border); white-space:nowrap; letter-spacing:.04em;
+  border-bottom:1px solid var(--sbl-text-muted);
+}
+#panel-sfb_sbl .sbl-table thead tr:first-child th{text-align:center; letter-spacing:.3px}
+#panel-sfb_sbl .sbl-table thead tr:first-child th.sbl-th-l{text-align:left; vertical-align:bottom; letter-spacing:0}
+#panel-sfb_sbl .sbl-table th.sbl-grp-sep,
+#panel-sfb_sbl .sbl-table td.sbl-grp-sep{border-left:1px solid var(--sbl-text-muted)}
+#panel-sfb_sbl .sbl-table .sbl-uc-trade{color:var(--sbl-trade-ink)}
+#panel-sfb_sbl .sbl-table .sbl-uc-short{color:var(--sbl-short-ink)}
+#panel-sfb_sbl .sbl-table .sbl-uc-bal{color:var(--sbl-bal-ink)}
+#panel-sfb_sbl .sbl-table tbody td{
+  text-align:right; padding:8px 13px; border-bottom:1px solid var(--sbl-border-hair);
+  color:var(--sbl-text-primary); white-space:nowrap;
+}
+#panel-sfb_sbl .sbl-table tbody td.sbl-td-period{text-align:left; color:var(--sbl-text-secondary); font-weight:600}
+#panel-sfb_sbl .sbl-table tbody td.sbl-td-pct{color:var(--sbl-text-secondary)}
+#panel-sfb_sbl .sbl-table tbody tr:last-child td{border-bottom:0}
+#panel-sfb_sbl .sbl-table tbody tr:hover td{background:var(--sbl-surface-2)}
+
+/* ── Loading / empty states ── */
+#panel-sfb_sbl .sbl-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sbl-text-muted); font-size:13px}
+#panel-sfb_sbl .sbl-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sbl-primary) 30%, transparent);
+  border-top-color:var(--sbl-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (max-width:920px){
+  #panel-sfb_sbl .sbl-kpi-row{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion: reduce){
+  #panel-sfb_sbl *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-sfb_sbl .sbl-header{flex-wrap:wrap}
+  #panel-sfb_sbl .sbl-filters{display:grid; gap:12px}
+  #panel-sfb_sbl .sbl-fgroup{display:flex; gap:9px}
+  #panel-sfb_sbl .sbl-flabel{min-width:28px}
+  #panel-sfb_sbl .sbl-filters .sbl-chip-row, #panel-sfb_sbl .sbl-fgroup .sbl-chip-row{flex:1; display:flex}
+  #panel-sfb_sbl .sbl-filters .sbl-chip, #panel-sfb_sbl .sbl-fgroup .sbl-chip{flex:1; white-space:nowrap}
+  #panel-sfb_sbl .sbl-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+  #panel-sfb_sbl .sbl-table-scroll{-webkit-overflow-scrolling:touch}
+  #panel-sfb_sbl .sbl-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--sbl-border)}
+  #panel-sfb_sbl .sbl-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--sbl-surface); box-shadow:1px 0 0 var(--sbl-border)}
+  #panel-sfb_sbl .sbl-table tbody tr:hover td:first-child{background:var(--sbl-surface-2)}
+}
+@media (min-width:600px) and (max-width:768px){
+  #panel-sfb_sbl .sbl-kpi-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

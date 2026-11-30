@@ -1,0 +1,326 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   投資人類別成交比重 (sfb_investor_structure)
+
+   路線 B — 獨立 per-panel token 系統（使用者明確授權）。跟其他共用系統模組
+   不同：這個 panel 比照 investor_account_openings / securities_deposits 的做法，
+   採用獨立視覺語言，不重用 components.css 的 .card / .rank-table 等共用元件。
+   所有規則限定在 #panel-sfb_investor_structure 底下，token 前綴 --sis-*，
+   數值直接對應 --iao-* / --sd-* 那組（同一套設計語言的第三個實例）。
+   類別色（--sis-cat-1..4）沿用改版前的四色（色盲安全的相鄰配對）。
+   詳見 panel-ui-system.md「兩條設計路線」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-sfb_investor_structure{
+  color-scheme: light;
+  --sis-bg: #F8F9FB;
+  --sis-surface:       #ffffff;
+  --sis-surface-2: #F6F7F9;
+  --sis-text-primary: #111521;
+  --sis-text-secondary:#4A5263;
+  --sis-text-muted: #646C7E;
+  --sis-border: #E9ECF0;
+  --sis-border-hair: #ECEEF2;
+  --sis-primary: #2F6BD8;
+  --sis-primary-ink:   #ffffff;
+  --sis-grid: #ECEEF2;
+  --sis-card-border: #E1E4EA;
+  --sis-card-border-hover: #2F6BD8;
+  --sis-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+  --sis-shadow-hover: 0 8px 24px rgba(12,35,85,.16);
+  --sis-status-good:  #0ca30c;
+  /* 四類投資人分類色——沿用改版前的值，色盲安全的相鄰配對，不循環、不換位 */
+  --sis-cat-1: #2a78d6;   /* 本國法人 */
+  --sis-cat-2: #eb6834;   /* 僑外法人 */
+  --sis-cat-3: #1baf7a;   /* 本國自然人 */
+  --sis-cat-4: #eda100;   /* 外國自然人 */
+  /* 表頭分類文字用的加深版——亮色系列色（--sis-cat-*）直接當文字疊在表頭
+     底色 --sis-border(#dbeafe) 上，四色最高只有 3.62:1、最低 1.77:1，全部
+     不過 WCAG AA 4.5:1（見 panel-ui-system.md「顏色決策要算出來」）。這組
+     是對 #dbeafe 算過 ≥5.4:1 的加深版，只用在表頭文字；圖表／KPI 的色塊
+     疊在白色卡面上，仍用亮版 --sis-cat-*。 */
+  --sis-cat-1-ink: #1d4ed8;
+  --sis-cat-2-ink: #9a3412;
+  --sis-cat-3-ink: #065f46;
+  --sis-cat-4-ink: #854d0e;
+  --sis-up:   #e34948;    /* 佔比上升（台股紅漲慣例） */
+  --sis-down: #2a78d6;    /* 佔比下降 */
+
+  background:var(--sis-bg); color:var(--sis-text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-sfb_investor_structure{
+    color-scheme: dark;
+    --sis-bg:            #0D0D14;
+    --sis-surface:       #14161f;
+    --sis-surface-2:     #191b26;
+    --sis-text-primary:  #f2f4f8;
+    --sis-text-secondary:#a7b0c0;
+    --sis-text-muted:    #7c8494;
+    --sis-border:        #262b3a;
+    --sis-border-hair:   #262b3a;
+    --sis-primary:       #6b8fe8;
+    --sis-primary-ink:   #0b1220;
+    --sis-grid:          #262b3a;
+    --sis-card-border:        #2A3F6A;
+    --sis-card-border-hover:  #3987E5;
+    --sis-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+    --sis-status-good:  #16c95f;
+    --sis-cat-1: #3987e5;
+    --sis-cat-2: #d95926;
+    --sis-cat-3: #199e70;
+    --sis-cat-4: #c98500;
+    /* 深色表頭底色 --sis-border(#262b3a)：亮版四色只有 3.6–4.6:1，這組是
+       對 #262b3a 算過 ≥6:1 的提亮版 */
+    --sis-cat-1-ink: #7dade8;
+    --sis-cat-2-ink: #ef9c6e;
+    --sis-cat-3-ink: #5fd0a0;
+    --sis-cat-4-ink: #e8bd6a;
+    --sis-up:   #e66767;
+    --sis-down: #3987e5;
+  }
+}
+html[data-theme="dark"] #panel-sfb_investor_structure{
+  color-scheme: dark;
+  --sis-bg:            #0D0D14;
+  --sis-surface:       #14161f;
+  --sis-surface-2:     #191b26;
+  --sis-text-primary:  #f2f4f8;
+  --sis-text-secondary:#a7b0c0;
+  --sis-text-muted:    #7c8494;
+  --sis-border:        #262b3a;
+  --sis-border-hair:   #262b3a;
+  --sis-primary:       #6b8fe8;
+  --sis-primary-ink:   #0b1220;
+  --sis-grid:          #262b3a;
+  --sis-card-border:        #2A3F6A;
+  --sis-card-border-hover:  #3987E5;
+  --sis-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  --sis-status-good:  #16c95f;
+  --sis-cat-1: #3987e5;
+  --sis-cat-2: #d95926;
+  --sis-cat-3: #199e70;
+  --sis-cat-4: #c98500;
+  --sis-cat-1-ink: #7dade8;
+  --sis-cat-2-ink: #ef9c6e;
+  --sis-cat-3-ink: #5fd0a0;
+  --sis-cat-4-ink: #e8bd6a;
+  --sis-up:   #e66767;
+  --sis-down: #3987e5;
+}
+
+#panel-sfb_investor_structure *{box-sizing:border-box}
+/* 側邊欄收合時 .main-area 會變寬——限制寬度上限＋置中，跟 .iao-wrap 同一組
+   數值（padding-top:4px 讓標題垂直位置跟 investor_account_openings 一致）。 */
+#panel-sfb_investor_structure .sis-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-sfb_investor_structure .sis-header{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  gap:16px; margin-bottom:20px; flex-wrap:wrap;
+}
+#panel-sfb_investor_structure .sis-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-sfb_investor_structure .sis-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Filter row ── */
+#panel-sfb_investor_structure .sis-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-sfb_investor_structure .sis-fgroup{display:flex; align-items:center; gap:9px}
+#panel-sfb_investor_structure .sis-flabel{font-size:12px; color:var(--sis-text-muted); font-weight:600}
+#panel-sfb_investor_structure .sis-chip-row{display:inline-flex; border:1px solid var(--sis-border); border-radius:8px; overflow:hidden}
+#panel-sfb_investor_structure .sis-chip{
+  appearance:none; border:0; background:var(--sis-surface); color:var(--sis-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--sis-border); transition:background .15s, color .15s;
+}
+#panel-sfb_investor_structure .sis-chip:last-child{border-right:0}
+#panel-sfb_investor_structure .sis-chip:hover:not(.active){background:var(--sis-surface-2)}
+#panel-sfb_investor_structure .sis-chip.active{background:var(--sis-primary); color:var(--sis-primary-ink)}
+#panel-sfb_investor_structure .sis-chip:focus-visible{outline:2px solid var(--sis-primary); outline-offset:-2px}
+
+/* ── KPI row ── */
+#panel-sfb_investor_structure .sis-kpi-row{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:32px}  /* KPI 區段 → 下一個區段 32px */
+#panel-sfb_investor_structure .sis-kpi{
+  background:var(--sis-surface); border:1.5px solid var(--sis-card-border); border-radius:10px;
+  padding:14px 16px; box-shadow:var(--sis-shadow); display:flex; flex-direction:column; gap:7px;
+  transition:transform .15s, box-shadow .15s, border-color .15s; position:relative;
+}
+#panel-sfb_investor_structure .sis-kpi:hover{
+  border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover);
+  transform:translateY(-1px); z-index:10;
+}
+#panel-sfb_investor_structure .sis-kpi-label{font-size:12px; color:var(--sis-text-secondary); font-weight:600; display:flex; align-items:center; gap:6px}
+#panel-sfb_investor_structure .sis-kpi-label::before{content:""; width:9px; height:9px; border-radius:2.5px; background:var(--kc); flex-shrink:0}
+#panel-sfb_investor_structure .sis-kpi-k1{--kc:var(--sis-cat-1)}
+#panel-sfb_investor_structure .sis-kpi-k2{--kc:var(--sis-cat-2)}
+#panel-sfb_investor_structure .sis-kpi-k3{--kc:var(--sis-cat-3)}
+#panel-sfb_investor_structure .sis-kpi-k4{--kc:var(--sis-cat-4)}
+#panel-sfb_investor_structure .sis-kpi-value-row{display:flex; align-items:baseline; gap:2px 8px; flex-wrap:wrap}
+#panel-sfb_investor_structure .sis-kpi-value{white-space:nowrap; font-size:23px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+#panel-sfb_investor_structure .sis-kpi-delta{white-space:nowrap; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:2px; font-variant-numeric:tabular-nums}
+#panel-sfb_investor_structure .sis-kpi-delta.up{color:var(--sis-up)}
+#panel-sfb_investor_structure .sis-kpi-delta.down{color:var(--sis-down)}
+#panel-sfb_investor_structure .sis-kpi-delta.flat{color:var(--sis-text-muted)}
+#panel-sfb_investor_structure .sis-kpi-range{font-size:11px; color:var(--sis-text-muted); display:flex; justify-content:space-between; font-variant-numeric:tabular-nums}
+#panel-sfb_investor_structure .sis-kpi-spark-wrap{position:relative; margin-top:1px}
+#panel-sfb_investor_structure .sis-kpi-spark{width:100%; height:30px; display:block; cursor:crosshair}
+#panel-sfb_investor_structure .sis-kpi-spark path.sis-line{fill:none; stroke-width:1.5; vector-effect:non-scaling-stroke}
+#panel-sfb_investor_structure .sis-kpi-spark path.sis-fill{stroke:none}
+#panel-sfb_investor_structure .sis-kpi-dot-el{
+  position:absolute; width:6px; height:6px; border-radius:50%; opacity:0; pointer-events:none;
+  transform:translate(-50%,-50%); box-shadow:0 0 0 1.5px var(--sis-surface);
+}
+#panel-sfb_investor_structure .sis-kpi-dot-end{opacity:1}
+#panel-sfb_investor_structure .sis-kpi-tooltip{
+  position:absolute; pointer-events:none; background:var(--sis-surface); border:1px solid var(--sis-border-hair);
+  border-radius:7px; padding:5px 8px; font-size:11px; box-shadow:var(--sis-shadow); opacity:0;
+  transition:opacity .1s; z-index:5; white-space:nowrap; top:-6px; transform:translate(-50%,-100%);
+}
+#panel-sfb_investor_structure .sis-kpi-tooltip.show{opacity:1}
+#panel-sfb_investor_structure .sis-kpi-tooltip .tt-m{color:var(--sis-text-secondary); margin-right:5px}
+#panel-sfb_investor_structure .sis-kpi-tooltip .tt-v{font-weight:700; font-variant-numeric:tabular-nums; color:var(--sis-text-primary)}
+
+/* ── Chart cards ── */
+/* 欄寬一律 minmax(0, Nfr)：裸 fr 的最小值是內容寬度，Chart.js 會把 canvas 寬度
+   寫成固定 px，視窗變窄（或瀏覽器放大）後欄寬被舊 canvas 撐住縮不回去，整張
+   卡片溢出、隔壁的圓餅圖被擠到畫面外。 */
+#panel-sfb_investor_structure .sis-charts-grid{display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:14px; margin-bottom:32px; align-items:stretch}
+@media (max-width:920px){
+  #panel-sfb_investor_structure .sis-charts-grid{grid-template-columns:minmax(0,1fr)}
+  #panel-sfb_investor_structure .sis-kpi-row{grid-template-columns:repeat(2,1fr)}
+}
+#panel-sfb_investor_structure .sis-card{
+  background:var(--sis-surface); border:1.5px solid var(--sis-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--sis-shadow); position:relative;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-sfb_investor_structure .sis-card:hover{
+  border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover); transform:translateY(-1px);
+}
+#panel-sfb_investor_structure .sis-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:8px; flex-wrap:wrap}
+#panel-sfb_investor_structure .sis-card-title{font-size:13.5px; font-weight:700}
+#panel-sfb_investor_structure .sis-card-sub{font-size:11.5px; color:var(--sis-text-muted); font-weight:600; font-variant-numeric:tabular-nums}
+#panel-sfb_investor_structure .sis-legend{display:flex; gap:14px; font-size:11.5px; color:var(--sis-text-secondary); flex-wrap:wrap; margin-top:10px}
+#panel-sfb_investor_structure .sis-legend-item{display:flex; align-items:center; gap:5px}
+#panel-sfb_investor_structure .sis-legend-sw{width:10px; height:10px; border-radius:2.5px; flex-shrink:0}
+#panel-sfb_investor_structure .sis-chart-canvas{
+  position:relative; flex:1 1 auto; min-height:270px;
+  /* Chart.js resize 時 canvas 繪圖緩衝區會短暫落後 CSS box，clip 掉那個瞬間溢出 */
+  overflow:hidden;
+}
+#panel-sfb_investor_structure .sis-donut-canvas{position:relative; height:200px; margin:6px 0}
+#panel-sfb_investor_structure .sis-donut-legend{display:flex; flex-direction:column; gap:7px; margin-top:6px}
+#panel-sfb_investor_structure .sis-donut-legend .sis-legend-item{font-size:12px; width:100%}
+#panel-sfb_investor_structure .sis-donut-legend .sis-legend-val{margin-left:auto; font-weight:700; color:var(--sis-text-primary); font-variant-numeric:tabular-nums}
+
+/* ── Custom HTML tooltip (Chart.js external — real DOM text, crisp on Windows) ── */
+#panel-sfb_investor_structure .sis-html-tooltip{
+  position:absolute; top:0; left:0; pointer-events:none; opacity:0;
+  transition:opacity .08s ease-out;
+  background:var(--sis-surface); border:1px solid var(--sis-border-hair);
+  border-radius:8px; box-shadow:var(--sis-shadow); padding:8px 12px;
+  font-size:12px; white-space:nowrap; z-index:5;
+}
+#panel-sfb_investor_structure .sis-html-tooltip.show{opacity:1}
+#panel-sfb_investor_structure .sis-tt-title{font-weight:700; font-size:12px; color:var(--sis-text-primary); margin-bottom:6px; font-variant-numeric:tabular-nums}
+#panel-sfb_investor_structure .sis-tt-row{display:flex; align-items:center; gap:6px; line-height:1.7; color:var(--sis-text-secondary)}
+#panel-sfb_investor_structure .sis-tt-line{width:12px; height:2px; border-radius:1px; flex-shrink:0}
+#panel-sfb_investor_structure .sis-tt-val{font-weight:700; color:var(--sis-text-primary); font-variant-numeric:tabular-nums}
+#panel-sfb_investor_structure .sis-tt-amt{color:var(--sis-text-muted)}
+
+/* ── Table ── */
+#panel-sfb_investor_structure .sis-table-card{
+  background:var(--sis-surface); border:1.5px solid var(--sis-card-border); border-radius:12px;
+  box-shadow:var(--sis-shadow); overflow:hidden;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-sfb_investor_structure .sis-table-card:hover{
+  border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover); transform:translateY(-1px);
+}
+/* 標題＋控制列在卡片「外面、上方」（跟 securities_deposits / iao 一致），
+   不是包在有邊框的表格卡裡面 */
+#panel-sfb_investor_structure .sis-table-head-row{display:flex; align-items:center; margin:0 0 18px}  /* 標題 → 篩選列 = 篩選列 → 表格 = 18px */
+/* 表格自己的「期間」切換靠左、筆數／匯出靠右（比照 iag）。這一列有 flabel
+   文字標籤，算「篩選列」，下方間距照全站標準用 18px。 */
+#panel-sfb_investor_structure .sis-table-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 18px}
+#panel-sfb_investor_structure .sis-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+#panel-sfb_investor_structure .sis-table-limit-select{
+  appearance:none; border:1px solid var(--sis-border); border-radius:7px; background:var(--sis-surface);
+  color:var(--sis-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
+  cursor:pointer; transition:border-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+#panel-sfb_investor_structure .sis-table-limit-select:hover{border-color:var(--sis-primary)}
+#panel-sfb_investor_structure .sis-table-limit-select:focus-visible{outline:none; border-color:var(--sis-primary)}
+#panel-sfb_investor_structure .sis-export-btn{
+  appearance:none; border:1px solid var(--sis-border); border-radius:7px; background:var(--sis-surface);
+  color:var(--sis-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-sfb_investor_structure .sis-export-btn:hover{background:color-mix(in srgb, var(--sis-primary) 10%, var(--sis-surface)); border-color:var(--sis-primary)}
+#panel-sfb_investor_structure .sis-export-btn:disabled{opacity:.5; cursor:default; pointer-events:none}
+#panel-sfb_investor_structure .sis-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-sfb_investor_structure .sis-table-scroll{overflow-x:auto}
+/* table-layout:fixed + colgroup 寬度——auto 版面會依當下顯示的列重算欄寬，
+   切換筆數（12↔24）時欄寬會跳動。 */
+#panel-sfb_investor_structure .sis-table{width:100%; border-collapse:collapse; font-size:13px; min-width:888px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-sfb_investor_structure .sis-table thead th{
+  text-align:right; font-weight:700; color:var(--sis-text-secondary); font-size:11px;
+  padding:9px 14px; background:var(--sis-border); white-space:nowrap; letter-spacing:.04em;
+  border-bottom:1px solid var(--sis-text-muted);
+}
+#panel-sfb_investor_structure .sis-table thead tr:first-child th{text-align:center; letter-spacing:.3px; font-size:11px}
+/* 月份表頭要置左——選擇器得帶完整路徑，不然輸給上面 (1,2,3) 的
+   `thead tr:first-child th{text-align:center}`（見 panel-ui-system.md
+   「CSS 優先度：覆寫用的 class 要加上元素類型」）。 */
+#panel-sfb_investor_structure .sis-table thead tr:first-child th.sis-th-l{text-align:left; vertical-align:bottom; letter-spacing:0}
+/* 直向分組分隔線 — 跟表頭底線同一個格式（1px / --sis-text-muted）。
+   分隔線 class 同時套在 <th> 跟每列第一個 <td>（見 JS 的 render），
+   不然線會畫到一半就斷掉。 */
+#panel-sfb_investor_structure .sis-table th.sis-grp-sep,
+#panel-sfb_investor_structure .sis-table td.sis-grp-sep{border-left:1px solid var(--sis-text-muted)}
+#panel-sfb_investor_structure .sis-table .sis-uc1{color:var(--sis-cat-1-ink)}
+#panel-sfb_investor_structure .sis-table .sis-uc2{color:var(--sis-cat-2-ink)}
+#panel-sfb_investor_structure .sis-table .sis-uc3{color:var(--sis-cat-3-ink)}
+#panel-sfb_investor_structure .sis-table .sis-uc4{color:var(--sis-cat-4-ink)}
+#panel-sfb_investor_structure .sis-table tbody td{
+  text-align:right; padding:8px 14px; border-bottom:1px solid var(--sis-border-hair);
+  color:var(--sis-text-primary); white-space:nowrap;
+}
+#panel-sfb_investor_structure .sis-table tbody td.sis-td-period{text-align:left; color:var(--sis-text-secondary); font-weight:600}
+#panel-sfb_investor_structure .sis-table tbody td.sis-td-pct{color:var(--sis-text-secondary)}
+#panel-sfb_investor_structure .sis-table tbody tr:last-child td{border-bottom:0}
+#panel-sfb_investor_structure .sis-table tbody tr:hover td{background:var(--sis-surface-2)}
+
+/* ── Loading / empty states ── */
+#panel-sfb_investor_structure .sis-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sis-text-muted); font-size:13px}
+#panel-sfb_investor_structure .sis-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sis-primary) 30%, transparent);
+  border-top-color:var(--sis-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-sfb_investor_structure *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-sfb_investor_structure .sis-header{flex-wrap:wrap}
+  #panel-sfb_investor_structure .sis-filters{display:grid; gap:12px}
+  #panel-sfb_investor_structure .sis-fgroup{display:flex; gap:9px}
+  #panel-sfb_investor_structure .sis-flabel{min-width:28px}
+  #panel-sfb_investor_structure .sis-filters .sis-chip-row, #panel-sfb_investor_structure .sis-fgroup .sis-chip-row{flex:1; display:flex}
+  #panel-sfb_investor_structure .sis-filters .sis-chip, #panel-sfb_investor_structure .sis-fgroup .sis-chip{flex:1; white-space:nowrap}
+  #panel-sfb_investor_structure .sis-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+  #panel-sfb_investor_structure .sis-table-scroll{-webkit-overflow-scrolling:touch}
+  #panel-sfb_investor_structure .sis-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--sis-border)}
+  #panel-sfb_investor_structure .sis-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--sis-surface); box-shadow:1px 0 0 var(--sis-border)}
+  #panel-sfb_investor_structure .sis-table tbody tr:hover td:first-child{background:var(--sis-surface-2)}
+}
+@media (min-width:600px) and (max-width:768px){
+  #panel-sfb_investor_structure .sis-kpi-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

@@ -1,0 +1,218 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   上市上櫃成交金額 (market_amount)
+
+   路線 B 獨立視覺語言，比照 margin_balance／unrestricted_margin，
+   token 前綴 --ma-*。只有一個指標（成交金額），沒有市場範圍切換。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-market_amount{
+  color-scheme: light;
+  --ma-bg: #F8F9FB;
+  --ma-surface:       #ffffff;
+  --ma-surface-2: #F6F7F9;
+  --ma-text-primary: #111521;
+  --ma-text-secondary:#4A5263;
+  --ma-text-muted: #646C7E;
+  --ma-border: #E9ECF0;
+  --ma-border-hair: #ECEEF2;
+  --ma-primary: #2F6BD8;
+  --ma-primary-ink:   #ffffff;
+  --ma-series:        #2a78d6;
+  --ma-grid: #ECEEF2;
+  --ma-card-border: #E1E4EA;
+  --ma-card-border-hover: #2F6BD8;
+  /* 摘要卡的增減／最高最低文字色（台股紅漲慣例）；淺色版加深過，對 surface-2 ≥ 4.5:1 */
+  --ma-up:            #c62f2e;
+  --ma-down:          #1d5fb8;
+  /* 熱度格 hover 的選取框：對最淺、最深的熱度格都 ≥ 3:1（非文字元件） */
+  --ma-heat-focus:    #172554;
+  --ma-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-market_amount{
+    color-scheme: dark;
+    --ma-bg:            #0D0D14;
+    --ma-surface:       #14161f;
+    --ma-surface-2:     #191b26;
+    --ma-text-primary:  #f2f4f8;
+    --ma-text-secondary:#a7b0c0;
+    --ma-text-muted:    #7c8494;
+    --ma-border:        #262b3a;
+    --ma-border-hair:   #262b3a;
+    --ma-primary:       #6b8fe8;
+    --ma-primary-ink:   #0b1220;
+    --ma-series:        #3987e5;
+    --ma-grid:          #262b3a;
+    --ma-card-border:        #2A3F6A;
+    --ma-card-border-hover:  #3987E5;
+    --ma-up:            #e66767;
+    --ma-down:          #3987e5;
+    --ma-heat-focus:    #bfdbfe;
+    --ma-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  }
+}
+html[data-theme="dark"] #panel-market_amount{
+  color-scheme: dark;
+  --ma-bg:            #0D0D14;
+  --ma-surface:       #14161f;
+  --ma-surface-2:     #191b26;
+  --ma-text-primary:  #f2f4f8;
+  --ma-text-secondary:#a7b0c0;
+  --ma-text-muted:    #7c8494;
+  --ma-border:        #262b3a;
+  --ma-border-hair:   #262b3a;
+  --ma-primary:       #6b8fe8;
+  --ma-primary-ink:   #0b1220;
+  --ma-series:        #3987e5;
+  --ma-grid:          #262b3a;
+  --ma-card-border:        #2A3F6A;
+  --ma-card-border-hover:  #3987E5;
+  --ma-up:            #e66767;
+  --ma-down:          #3987e5;
+  --ma-heat-focus:    #bfdbfe;
+  --ma-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+}
+
+#panel-market_amount *{box-sizing:border-box}
+#panel-market_amount{
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  color:var(--ma-text-primary);
+}
+#panel-market_amount .ma-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-market_amount .ma-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-market_amount .ma-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-market_amount .ma-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Loading / empty / error states ── */
+#panel-market_amount .ma-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--ma-text-muted); font-size:13px}
+#panel-market_amount .ma-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--ma-primary) 30%, transparent);
+  border-top-color:var(--ma-primary); animation:statusSpin .7s linear infinite;
+}
+
+/* ── Chart card ── */
+#panel-market_amount .ma-card{
+  background:var(--ma-surface); border:1.5px solid var(--ma-card-border); border-radius:12px;
+  padding:18px 18px 14px; margin-bottom:20px; box-shadow:var(--ma-shadow);
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+#panel-market_amount .ma-card:hover{
+  border-color:var(--ma-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+}
+#panel-market_amount .ma-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
+#panel-market_amount .ma-card-title{font-size:13.5px; font-weight:700; color:var(--ma-text-primary)}
+#panel-market_amount .ma-ctrl-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+#panel-market_amount .ma-toggle-group{display:flex; gap:2px; background:var(--ma-surface-2); border:1px solid var(--ma-border); border-radius:8px; padding:2px}
+#panel-market_amount .ma-toggle-btn{
+  padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;
+  border:none; background:transparent; color:var(--ma-text-muted); font-family:inherit;
+  transition:all .12s; white-space:nowrap;
+}
+#panel-market_amount .ma-toggle-btn:hover:not(.active){color:var(--ma-text-secondary)}
+#panel-market_amount .ma-toggle-group .ma-toggle-btn.active{background:var(--ma-surface); color:var(--ma-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.1)}
+
+#panel-market_amount .ma-chart-canvas{position:relative; flex:1 1 auto; min-height:240px; overflow:hidden}
+
+#panel-market_amount .ma-html-tooltip{
+  position:absolute; top:0; left:0; pointer-events:none; opacity:0; transition:opacity .08s ease-out;
+  background:var(--ma-surface); border:1px solid var(--ma-border-hair); border-radius:8px;
+  box-shadow:var(--ma-shadow); padding:8px 12px; font-size:12px; white-space:nowrap; z-index:5;
+}
+#panel-market_amount .ma-html-tooltip.show{opacity:1}
+#panel-market_amount .ma-tt-title{font-weight:700; font-size:12px; color:var(--ma-text-primary); margin-bottom:6px}
+#panel-market_amount .ma-tt-row{display:flex; align-items:center; gap:6px; line-height:1.7; color:var(--ma-text-secondary)}
+#panel-market_amount .ma-tt-val{font-weight:700; color:var(--ma-text-primary)}
+
+#panel-market_amount .ma-legend{display:flex; gap:16px; font-size:11.5px; color:var(--ma-text-secondary); flex-wrap:wrap; margin-top:10px}
+#panel-market_amount .ma-legend-item{display:flex; align-items:center; gap:6px}
+#panel-market_amount .ma-legend-line{width:18px; height:2px; border-radius:1px; flex-shrink:0}
+#panel-market_amount .ma-legend-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
+
+/* ── Table head / ctrl row ── */
+#panel-market_amount .ma-table-head-row{display:flex; align-items:center; margin:0 0 18px}  /* 標題 → 有標籤的篩選列 18px */
+#panel-market_amount .ma-table-title{font-size:13.5px; font-weight:700; color:var(--ma-text-primary)}
+#panel-market_amount .ma-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+
+#panel-market_amount .ma-table-limit-select{
+  appearance:none; border:1px solid var(--ma-border); border-radius:7px; background:var(--ma-surface);
+  color:var(--ma-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
+  cursor:pointer; transition:border-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+#panel-market_amount .ma-table-limit-select:hover{border-color:var(--ma-primary)}
+#panel-market_amount .ma-table-limit-select:focus-visible{outline:none; border-color:var(--ma-primary)}
+#panel-market_amount .ma-export-btn{
+  appearance:none; border:1px solid var(--ma-border); border-radius:7px; background:var(--ma-surface);
+  color:var(--ma-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-market_amount .ma-export-btn:hover{background:color-mix(in srgb, var(--ma-primary) 10%, var(--ma-surface)); border-color:var(--ma-primary)}
+#panel-market_amount .ma-export-btn:disabled{opacity:.5; cursor:default; pointer-events:none}
+#panel-market_amount .ma-export-btn svg{width:13px; height:13px; flex-shrink:0}
+
+/* ── 成交熱度（每日月曆熱度圖）── */
+#panel-market_amount .ma-heat-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 18px}  /* 有文字標籤的篩選列 → 18px，比照 iag／sis-filters */
+/* 選單前的文字標籤，比照 sfb_investor_structure 的 sis-filters／sis-fgroup／sis-flabel */
+#panel-market_amount .ma-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+#panel-market_amount .ma-fgroup{display:flex; align-items:center; gap:9px}
+#panel-market_amount .ma-flabel{font-size:12px; color:var(--ma-text-muted); font-weight:600; white-space:nowrap}
+/* 一排放幾個月看卡片本身的寬度（container query），不看視窗——側欄收合時也對。
+   每格至少要 ~70px 才放得下「16,269.61億」：三個月一排需要內容寬 ≥ 1122px、兩個月 ≥ 742px */
+#panel-market_amount .ma-heat-card{margin-bottom:20px; container-type:inline-size}
+#panel-market_amount .ma-heat-top{
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--ma-border-hair);
+}
+#panel-market_amount .ma-heat-range{font-size:13px; font-weight:700; color:var(--ma-text-primary)}
+#panel-market_amount .ma-heat-legend{display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--ma-text-secondary)}
+#panel-market_amount .ma-heat-ramp{width:110px; height:8px; border-radius:4px; flex-shrink:0}
+#panel-market_amount .ma-heat-legend-range{color:var(--ma-text-muted); font-variant-numeric:tabular-nums}
+#panel-market_amount .ma-heat-legend-range b{color:var(--ma-text-primary)}
+
+#panel-market_amount .ma-cal-list{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:18px; row-gap:22px}
+#panel-market_amount .ma-cal-h{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px}
+#panel-market_amount .ma-cal-h b{font-size:12.5px; white-space:nowrap}
+#panel-market_amount .ma-cal-h span{font-size:11px; color:var(--ma-text-muted); white-space:nowrap}
+#panel-market_amount .ma-cal-h strong{color:var(--ma-text-secondary); font-variant-numeric:tabular-nums}
+#panel-market_amount .ma-cal-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:3px}
+#panel-market_amount .ma-cal-dow{text-align:center; font-size:10.5px; color:var(--ma-text-muted); padding-bottom:2px}
+#panel-market_amount .ma-cell{
+  height:42px; border-radius:6px; display:flex; flex-direction:column; justify-content:center; align-items:center;
+  line-height:1.15; font-variant-numeric:tabular-nums; outline:2px solid transparent; outline-offset:-2px; transition:outline-color .1s;
+}
+#panel-market_amount .ma-cell .d{font-size:9.5px; opacity:.8}
+#panel-market_amount .ma-cell .a{font-size:11.5px; font-weight:700; white-space:nowrap; letter-spacing:-.01em}
+#panel-market_amount .ma-cell .u{font-size:9.5px; font-weight:600; margin-left:2px; opacity:.85}
+#panel-market_amount .ma-cell.closed{color:var(--ma-text-muted); opacity:.5}
+#panel-market_amount .ma-cell.future{color:var(--ma-text-muted); border:1px dashed var(--ma-border); opacity:.7}
+#panel-market_amount .ma-cell.data:hover{outline-color:var(--ma-heat-focus)}
+
+/* ── 走勢圖＋摘要卡並排 ──
+   兩張卡等高（grid stretch）；走勢圖卡是 flex 直欄，canvas 吃掉剩下的高度，
+   右邊摘要卡比較高時圖表跟著長高，不會在卡片底部留空白 */
+#panel-market_amount .ma-top{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:stretch; margin-bottom:32px}  /* 區段間距 32px，見 panel-ui-system.md「垂直間距」 */
+#panel-market_amount .ma-top .ma-card{margin-bottom:0}
+#panel-market_amount .ma-chart-card{display:flex; flex-direction:column; min-width:0}
+#panel-market_amount .ma-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-market_amount .ma-stat{background:var(--ma-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-market_amount .ma-stat.wide{grid-column:1/-1}
+#panel-market_amount .ma-stat-k{font-size:11.5px; font-weight:600; color:var(--ma-text-muted)}
+#panel-market_amount .ma-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--ma-text-primary)}
+#panel-market_amount .ma-stat-v small{font-size:12px; font-weight:600; color:var(--ma-text-secondary); margin-left:3px}
+#panel-market_amount .ma-stat-n{font-size:11.5px; color:var(--ma-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-market_amount .ma-up{color:var(--ma-up)}
+#panel-market_amount .ma-down{color:var(--ma-down)}
+
+@container (max-width: 1121px){
+  #panel-market_amount .ma-cal-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width: 741px){
+  #panel-market_amount .ma-cal-list{grid-template-columns:1fr}
+}
+@media (max-width: 1100px){
+  #panel-market_amount .ma-top{grid-template-columns:minmax(0,1fr)}
+}

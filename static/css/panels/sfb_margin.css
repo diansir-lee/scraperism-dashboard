@@ -1,0 +1,278 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   信用交易統計 (sfb_margin)
+
+   路線 B — 獨立 per-panel token 系統（使用者明確授權，2026-09 從路線 A
+   共用設計系統整個重建）。比照 investor_account_openings /
+   securities_deposits / sfb_investor_structure / sfb_sbl /
+   investor_agegroup / sbk_dca 的儀表板視覺語言，token 前綴 --sfm-*，數值
+   對應 --iao- 那組。詳見 panel-ui-system.md「路線 B 共同樣式」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-sfb_margin{
+  color-scheme: light;
+  --sfm-bg: #F8F9FB;
+  --sfm-surface:       #ffffff;
+  --sfm-surface-2: #F6F7F9;
+  --sfm-text-primary: #111521;
+  --sfm-text-secondary:#4A5263;
+  --sfm-text-muted: #646C7E;
+  --sfm-border: #E9ECF0;
+  --sfm-border-hair: #ECEEF2;
+  --sfm-primary: #2F6BD8;
+  --sfm-primary-ink:   #ffffff;
+  --sfm-grid: #ECEEF2;
+  --sfm-card-border: #E1E4EA;
+  --sfm-card-border-hover: #2F6BD8;
+  --sfm-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+  --sfm-shadow-hover: 0 8px 24px rgba(12,35,85,.16);
+  --sfm-up:   #e34948;
+  --sfm-dn:   #16a34a;
+  /* 三類的亮版序列色（圖表／KPI／圖例，疊在白色卡面上）——融資／融券沿用
+     這個模組原本就在用的藍／粉紅，資券相抵是新增的第三類，比照
+     sbk_dca 的綠 */
+  --sfm-cat-1: #2a78d6;   /* 融資買進 */
+  --sfm-cat-2: #008300;   /* 資券相抵 */
+  --sfm-cat-3: #e87ba4;   /* 融券賣出 */
+  /* 表頭分類文字用的加深版——亮版序列色疊在有色表頭底色上過不了 WCAG AA，
+     見 panel-ui-system.md「顏色決策要算出來」；跟 sbk_dca 同色系，數值
+     直接沿用它算好的結果 */
+  --sfm-cat-1-ink: #1d4ed8;
+  --sfm-cat-2-ink: #046b04;
+  --sfm-cat-3-ink: #a83258;
+
+  background:var(--sfm-bg); color:var(--sfm-text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-sfb_margin{
+    color-scheme: dark;
+    --sfm-bg:            #0D0D14;
+    --sfm-surface:       #14161f;
+    --sfm-surface-2:     #191b26;
+    --sfm-text-primary:  #f2f4f8;
+    --sfm-text-secondary:#a7b0c0;
+    --sfm-text-muted:    #7c8494;
+    --sfm-border:        #262b3a;
+    --sfm-border-hair:   #262b3a;
+    --sfm-primary:       #6b8fe8;
+    --sfm-primary-ink:   #0b1220;
+    --sfm-grid:          #262b3a;
+    --sfm-card-border:       #2A3F6A;
+    --sfm-card-border-hover: #3987E5;
+    --sfm-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+    --sfm-up:   #e66767;
+    --sfm-dn:   #3fb87f;
+    --sfm-cat-1: #3987e5;
+    --sfm-cat-2: #008300;
+    --sfm-cat-3: #d55181;
+    --sfm-cat-1-ink: #7dade8;
+    --sfm-cat-2-ink: #4ac96a;
+    --sfm-cat-3-ink: #e893b5;
+  }
+}
+html[data-theme="dark"] #panel-sfb_margin{
+  color-scheme: dark;
+  --sfm-bg:            #0D0D14;
+  --sfm-surface:       #14161f;
+  --sfm-surface-2:     #191b26;
+  --sfm-text-primary:  #f2f4f8;
+  --sfm-text-secondary:#a7b0c0;
+  --sfm-text-muted:    #7c8494;
+  --sfm-border:        #262b3a;
+  --sfm-border-hair:   #262b3a;
+  --sfm-primary:       #6b8fe8;
+  --sfm-primary-ink:   #0b1220;
+  --sfm-grid:          #262b3a;
+  --sfm-card-border:       #2A3F6A;
+  --sfm-card-border-hover: #3987E5;
+  --sfm-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  --sfm-up:   #e66767;
+  --sfm-dn:   #3fb87f;
+  --sfm-cat-1: #3987e5;
+  --sfm-cat-2: #008300;
+  --sfm-cat-3: #d55181;
+  --sfm-cat-1-ink: #7dade8;
+  --sfm-cat-2-ink: #4ac96a;
+  --sfm-cat-3-ink: #e893b5;
+}
+
+#panel-sfb_margin *{box-sizing:border-box}
+#panel-sfb_margin .sfm-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-sfb_margin .sfm-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-sfb_margin .sfm-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-sfb_margin .sfm-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── KPI row ── */
+#panel-sfb_margin .sfm-kpi-row{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:32px}  /* KPI 區段 → 下一個區段 32px */
+#panel-sfb_margin .sfm-kpi{
+  background:var(--sfm-surface); border:1.5px solid var(--sfm-card-border); border-radius:10px;
+  padding:14px 16px; box-shadow:var(--sfm-shadow); display:flex; flex-direction:column; gap:7px;
+  transition:transform .15s, box-shadow .15s, border-color .15s; position:relative;
+}
+#panel-sfb_margin .sfm-kpi:hover{
+  border-color:var(--sfm-card-border-hover); box-shadow:var(--sfm-shadow-hover);
+  transform:translateY(-1px); z-index:10;
+}
+#panel-sfb_margin .sfm-kpi-label{font-size:12px; color:var(--sfm-text-secondary); font-weight:600; display:flex; align-items:center; gap:6px}
+#panel-sfb_margin .sfm-kpi-label::before{content:""; width:9px; height:9px; border-radius:2.5px; background:var(--kc); flex-shrink:0}
+#panel-sfb_margin .sfm-kpi-k1{--kc:var(--sfm-cat-1)}
+#panel-sfb_margin .sfm-kpi-k2{--kc:var(--sfm-cat-2)}
+#panel-sfb_margin .sfm-kpi-k3{--kc:var(--sfm-cat-3)}
+#panel-sfb_margin .sfm-kpi-sub{font-size:11px; color:var(--sfm-text-muted); font-weight:600}
+#panel-sfb_margin .sfm-kpi-value-row{display:flex; align-items:baseline; gap:2px 8px; flex-wrap:wrap}
+#panel-sfb_margin .sfm-kpi-value{white-space:nowrap; font-size:22px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+#panel-sfb_margin .sfm-kpi-unit{font-size:12px; color:var(--sfm-text-muted); font-weight:600}
+#panel-sfb_margin .sfm-kpi-delta{white-space:nowrap; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:2px; font-variant-numeric:tabular-nums}
+#panel-sfb_margin .sfm-kpi-delta.up{color:var(--sfm-up)}
+#panel-sfb_margin .sfm-kpi-delta.dn{color:var(--sfm-dn)}
+#panel-sfb_margin .sfm-kpi-delta.nc{color:var(--sfm-text-muted)}
+#panel-sfb_margin .sfm-kpi-range{font-size:11px; color:var(--sfm-text-muted); display:flex; justify-content:space-between; font-variant-numeric:tabular-nums}
+#panel-sfb_margin .sfm-kpi-spark-wrap{position:relative; margin-top:1px}
+#panel-sfb_margin .sfm-kpi-spark{width:100%; height:30px; display:block; cursor:crosshair}
+#panel-sfb_margin .sfm-kpi-spark path.sfm-line{fill:none; stroke-width:1.5; vector-effect:non-scaling-stroke}
+#panel-sfb_margin .sfm-kpi-spark path.sfm-fill{stroke:none}
+#panel-sfb_margin .sfm-kpi-dot-el{
+  position:absolute; width:6px; height:6px; border-radius:50%; opacity:0; pointer-events:none;
+  transform:translate(-50%,-50%); box-shadow:0 0 0 1.5px var(--sfm-surface);
+}
+#panel-sfb_margin .sfm-kpi-dot-end{opacity:1}
+#panel-sfb_margin .sfm-kpi-tooltip{
+  position:absolute; pointer-events:none; background:var(--sfm-surface); border:1px solid var(--sfm-border-hair);
+  border-radius:7px; padding:5px 8px; font-size:11px; box-shadow:var(--sfm-shadow); opacity:0;
+  transition:opacity .1s; z-index:5; white-space:nowrap; top:-6px; transform:translate(-50%,-100%);
+}
+#panel-sfb_margin .sfm-kpi-tooltip.show{opacity:1}
+#panel-sfb_margin .sfm-kpi-tooltip .tt-m{color:var(--sfm-text-secondary); margin-right:5px}
+#panel-sfb_margin .sfm-kpi-tooltip .tt-v{font-weight:700; font-variant-numeric:tabular-nums; color:var(--sfm-text-primary)}
+
+/* ── Chart card ── */
+#panel-sfb_margin .sfm-card{
+  background:var(--sfm-surface); border:1.5px solid var(--sfm-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--sfm-shadow); position:relative; margin-bottom:32px;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-sfb_margin .sfm-card:hover{
+  border-color:var(--sfm-card-border-hover); box-shadow:var(--sfm-shadow-hover); transform:translateY(-1px);
+}
+#panel-sfb_margin .sfm-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
+#panel-sfb_margin .sfm-card-title{font-size:13.5px; font-weight:700}
+#panel-sfb_margin .sfm-ctrl-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+#panel-sfb_margin .sfm-toggle-group{display:flex; gap:2px; background:var(--sfm-surface-2); border:1px solid var(--sfm-border); border-radius:8px; padding:2px}
+#panel-sfb_margin .sfm-toggle-btn{
+  appearance:none; border:0; background:transparent; color:var(--sfm-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-sfb_margin .sfm-toggle-btn:hover:not(.active){color:var(--sfm-text-primary)}
+#panel-sfb_margin .sfm-toggle-btn.active{background:var(--sfm-surface); color:var(--sfm-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+
+/* 表格的市場切換（合計／上市／上櫃）比照 broker_trading 的視圖切換
+   chip 樣式（.bt-chip-row／.bt-chip）——這是決定整張表資料集的選擇，
+   視覺份量要跟「切視圖」一樣重，不能跟金額／比率、12M/24M/36M 這種
+   單純篩選用同一套次要樣式。 */
+#panel-sfb_margin #sfm-table-mkt{
+  display:inline-flex; gap:0; background:none; padding:0; overflow:hidden;
+  border:1px solid var(--sfm-border); border-radius:8px;
+}
+#panel-sfb_margin #sfm-table-mkt .sfm-toggle-btn{
+  border-radius:0; padding:7px 14px; border-right:1px solid var(--sfm-border);
+}
+#panel-sfb_margin #sfm-table-mkt .sfm-toggle-btn:last-child{border-right:0}
+#panel-sfb_margin #sfm-table-mkt .sfm-toggle-btn:hover:not(.active){background:var(--sfm-surface-2)}
+#panel-sfb_margin #sfm-table-mkt .sfm-toggle-btn.active{
+  background:var(--sfm-primary); color:var(--sfm-primary-ink); box-shadow:none;
+}
+#panel-sfb_margin .sfm-chart-canvas{position:relative; flex:1 1 auto; min-height:290px; overflow:hidden}
+#panel-sfb_margin .sfm-legend{display:flex; gap:16px; font-size:11.5px; color:var(--sfm-text-secondary); flex-wrap:wrap; margin-top:10px}
+#panel-sfb_margin .sfm-legend-item{display:flex; align-items:center; gap:6px}
+#panel-sfb_margin .sfm-legend-swatch{width:18px; height:2px; border-radius:1px; flex-shrink:0}
+#panel-sfb_margin .sfm-legend-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
+
+/* ── Table ── */
+#panel-sfb_margin .sfm-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 14px}
+/* 市場切換靠左，筆數 select + 匯出按鈕靠右——select 上的 auto 左邊界把
+   它跟後面的匯出按鈕一起推到最右邊，兩個維持正常 flex 間距不被拆散 */
+#panel-sfb_margin .sfm-table-ctrl-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 14px}
+#panel-sfb_margin .sfm-table-ctrl-row > .sfm-table-limit-select{margin-left:auto}
+#panel-sfb_margin .sfm-table-limit-select{
+  appearance:none; border:1px solid var(--sfm-border); border-radius:7px; background:var(--sfm-surface);
+  color:var(--sfm-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
+  cursor:pointer; transition:border-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+#panel-sfb_margin .sfm-table-limit-select:hover{border-color:var(--sfm-primary)}
+#panel-sfb_margin .sfm-table-limit-select:focus-visible{outline:none; border-color:var(--sfm-primary)}
+#panel-sfb_margin .sfm-export-btn{
+  appearance:none; border:1px solid var(--sfm-border); border-radius:7px; background:var(--sfm-surface);
+  color:var(--sfm-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-sfb_margin .sfm-export-btn:hover{background:color-mix(in srgb, var(--sfm-primary) 10%, var(--sfm-surface)); border-color:var(--sfm-primary)}
+#panel-sfb_margin .sfm-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-sfb_margin .sfm-table-card{
+  background:var(--sfm-surface); border:1.5px solid var(--sfm-card-border); border-radius:12px;
+  box-shadow:var(--sfm-shadow); overflow:hidden;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-sfb_margin .sfm-table-card:hover{
+  border-color:var(--sfm-card-border-hover); box-shadow:var(--sfm-shadow-hover); transform:translateY(-1px);
+}
+#panel-sfb_margin .sfm-table-scroll{overflow-x:auto}
+#panel-sfb_margin .sfm-table{width:100%; border-collapse:collapse; font-size:13px; min-width:988px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-sfb_margin .sfm-table thead th{
+  text-align:right; font-weight:700; color:var(--sfm-text-secondary); font-size:11px;
+  padding:9px 13px; background:var(--sfm-border); white-space:nowrap; letter-spacing:.04em;
+  border-bottom:1px solid var(--sfm-text-muted);
+}
+#panel-sfb_margin .sfm-table thead tr:first-child th{text-align:center; letter-spacing:.3px}
+/* rowspan=2 的表頭（月份、總成交值）要貼齊表頭底部，跟第二列的
+   交易值/佔比/餘額 對齊在同一條基線——不然沒有 vertical-align 覆寫的
+   格子會用預設的置中，飄在兩列中間，跟月份對不齊。 */
+#panel-sfb_margin .sfm-table thead tr:first-child th[rowspan]{vertical-align:bottom}
+#panel-sfb_margin .sfm-table thead tr:first-child th.sfm-th-l{text-align:left; letter-spacing:0}
+#panel-sfb_margin .sfm-table th.sfm-th-l{text-align:left}
+#panel-sfb_margin .sfm-table th.sfm-grp-sep,
+#panel-sfb_margin .sfm-table td.sfm-grp-sep{border-left:1px solid var(--sfm-text-muted)}
+#panel-sfb_margin .sfm-table .sfm-uc1{color:var(--sfm-cat-1-ink)}
+#panel-sfb_margin .sfm-table .sfm-uc2{color:var(--sfm-cat-2-ink)}
+#panel-sfb_margin .sfm-table .sfm-uc3{color:var(--sfm-cat-3-ink)}
+#panel-sfb_margin .sfm-table tbody td{
+  text-align:right; padding:8px 13px; border-bottom:1px solid var(--sfm-border-hair);
+  color:var(--sfm-text-primary); white-space:nowrap;
+}
+#panel-sfb_margin .sfm-table tbody td.sfm-td-period{text-align:left; color:var(--sfm-text-secondary); font-weight:600}
+#panel-sfb_margin .sfm-table tbody tr:last-child td{border-bottom:0}
+#panel-sfb_margin .sfm-table tbody tr:hover td{background:var(--sfm-surface-2)}
+
+/* ── Loading / empty states ── */
+#panel-sfb_margin .sfm-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sfm-text-muted); font-size:13px}
+#panel-sfb_margin .sfm-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sfm-primary) 30%, transparent);
+  border-top-color:var(--sfm-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (max-width:920px){
+  #panel-sfb_margin .sfm-kpi-row{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  #panel-sfb_margin *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-sfb_margin .sfm-header{flex-wrap:wrap}
+  #panel-sfb_margin .sfm-table-scroll{-webkit-overflow-scrolling:touch}
+  #panel-sfb_margin .sfm-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--sfm-border)}
+  #panel-sfb_margin .sfm-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--sfm-surface); box-shadow:1px 0 0 var(--sfm-border)}
+  #panel-sfb_margin .sfm-table tbody tr:hover td:first-child{background:var(--sfm-surface-2)}
+}
+@media (min-width:600px) and (max-width:768px){
+  #panel-sfb_margin .sfm-kpi-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

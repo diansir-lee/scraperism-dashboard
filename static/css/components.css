@@ -1,0 +1,297 @@
+/* ── Reset ─────────────────────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif;
+  background:var(--page);color:var(--tx1);font-size:14px;line-height:1.5;
+  height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+/* 100dvh＝實際可見高度：手機瀏覽器的 100vh 含底部網址列／搜尋框，頁面最下面會被蓋住
+   （2026-11-27 使用者回報）。電腦瀏覽器沒有會伸縮的工具列，兩者相同；不支援 dvh 的舊瀏覽器用上一行的 100vh。 */
+
+/* ── Header ────────────────────────────────────────────────────────────────── */
+/* header 兩種主題都是深色模式那一條（使用者 2026/10 選定）：切主題時品牌區塊不變 */
+.header{background:#09090F;border-bottom:3px solid #3987E5;
+  padding:0 20px 0 10px;height:var(--header-h);flex-shrink:0;
+  display:flex;align-items:center;gap:12px;z-index:50}
+/* 品牌：跟開場畫面同一組五條長條標誌（boot.css .boot-mark）、同一款字（DM Mono），
+   開場畫面收起後同一個品牌直接出現在左上角（使用者 2026/10 選定）。header 兩種主題
+   都是深色底，長條一律用深色模式的藍 #3987E5（對 #09090F 5.5:1）。 */
+.header-mark{display:flex;align-items:flex-end;gap:3.5px;height:24px;flex-shrink:0}
+.header-mark i{display:block;width:5px;border-radius:2px;background:#3987E5}
+.header-mark i:nth-child(1){height:40%}
+.header-mark i:nth-child(2){height:70%}
+.header-mark i:nth-child(3){height:55%}
+.header-mark i:nth-child(4){height:90%}
+.header-mark i:nth-child(5){height:65%}
+.header-title{font-family:"DM Mono",ui-monospace,Consolas,monospace;font-size:20px;font-weight:500;
+  letter-spacing:.02em;color:#fff}
+
+/* ── Layout ────────────────────────────────────────────────────────────────── */
+.app-layout{display:flex;flex:1;overflow:hidden}
+
+/* ── Sidebar ───────────────────────────────────────────────────────────────── */
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--card);
+  border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+/* 模組清單的分類小標題。側欄頂端原本有「爬蟲模組」總標題，使用者
+   2026/10 拿掉了，所以第一組自己補上原本的 14px 頂部留白；後面幾組
+   用一條細線斷開（main.js 加的 inline margin-top/border-top）。 */
+.si-group-label{padding:6px 14px 6px;font-size:10px;font-weight:700;letter-spacing:.6px;
+  color:var(--tx2);text-transform:uppercase}
+#scraper-list > .si-group-label:first-child{padding-top:14px}
+
+/* 側欄只有模組名稱、沒有圖示（使用者 2026/10 決定）；可收合（2026-11-27 使用者
+   決定，見檔尾「側欄收合／手機抽屜」）。名稱
+   一律完整顯示：不用 ellipsis 截斷，放不下就換行——以後新增更長的名稱也
+   不會被藏起來（tests/e2e_boot.py 的 all_latest 會逐一檢查）。 */
+.scraper-item{margin:2px 8px;border-radius:var(--r-md);padding:7px 10px;cursor:pointer;
+  display:flex;align-items:center;gap:10px;transition:background .12s;border:1px solid transparent}
+.scraper-item:hover{background:var(--blue-light)}
+.scraper-item.active{background:var(--blue-light);border-color:var(--blue-border)}
+.si-name{flex:1;min-width:0;font-size:13px;font-weight:600;line-height:1.5;color:var(--tx1);overflow-wrap:anywhere}
+.scraper-item.active .si-name{color:var(--blue)}
+.si-loading,.si-empty{padding:16px 14px;font-size:12px;color:var(--tx3)}
+/* 側欄底部的版號（packaging/make_version.py 產生）：margin-top:auto 推到底，
+   sticky 讓模組多到側欄要捲動時也固定看得到（不用捲到最後）。用 --tx2 不用
+   --tx3——深色主題的 --tx3 在 --card 上對比不到 4.5:1，11px 小字會看不清楚。 */
+.sb-version{margin-top:auto;position:sticky;bottom:0;background:var(--card);
+  border-top:1px solid var(--line);padding:8px 14px;font-size:11px;color:var(--tx2);
+  font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+/* 捲軸樣式——sidebar／main-area 預設是瀏覽器原生捲軸（淺灰矩形），深色主題
+   下特別突兀（模組一多、sidebar 需要捲動就會看到）。細一點、用既有的
+   --line／--tx3 token（本來就跟著主題深淺色走，這裡不用另外定義顏色），
+   thumb 邊框故意用跟各自背景同色（--card／--page）而不是透明，做出「內縮
+   一圈」的視覺效果，不是畫一條真的邊框。Firefox 用 scrollbar-color，
+   WebKit/Blink（Chrome/Edge，含這個 app 實際跑的 webview）用
+   ::-webkit-scrollbar 系列，兩邊都要顧到。 */
+.sidebar,.main-area{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.sidebar::-webkit-scrollbar,.main-area::-webkit-scrollbar{width:8px}
+.sidebar::-webkit-scrollbar-track,.main-area::-webkit-scrollbar-track{background:transparent}
+.sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;border:2px solid var(--card)}
+.main-area::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;border:2px solid var(--page)}
+.sidebar::-webkit-scrollbar-thumb:hover,.main-area::-webkit-scrollbar-thumb:hover{background:var(--tx3)}
+
+/* 成長型月份選單（見 static/js/dropdown-select.js）的共用結構——原生
+   select 展開清單的高度由瀏覽器決定，沒有標準 CSS 能夠限制，選項一多
+   （歷史月份動輒 70+ 筆）就會整個攤開甚至超出畫面。這裡只放結構（定位／
+   封頂高度／捲動），顏色由各面板自己在 #panel-<id> .dropdown-select-popup
+   覆寫、跟面板自己的 --<p>-* token 走，不在這裡寫死顏色。*/
+.dropdown-select-wrap{position:relative;display:inline-block}
+.dropdown-select-wrap>button{text-align:left;margin:0}
+.dropdown-select-popup{
+  position:absolute;top:calc(100% + 6px);left:0;min-width:100%;max-height:280px;
+  overflow-y:auto;border-radius:9px;padding:4px;z-index:30;display:none;
+}
+.dropdown-select-popup.open{display:block}
+.dropdown-select-item{padding:7px 12px;border-radius:6px;font-size:12.5px;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+
+/* ── Main area ─────────────────────────────────────────────────────────────── */
+/* min-width:0 overrides the flex-item default of min-width:auto, which
+   otherwise refuses to shrink .main-area below its widest descendant's
+   natural content width (e.g. a chart/table with many columns) — without
+   it, that descendant can push the whole flex row wider than the viewport,
+   scrolling the entire page horizontally instead of just scrolling inside
+   .main-area where it belongs. */
+/* scrollbar-gutter:stable — 永遠保留垂直捲軸的空間，內容從「不需捲動」變成
+   「需要捲動」時（例如表格切成顯示更多列）版面寬度不會突然少掉一條捲軸的
+   寬度、害欄寬跟著跳。 */
+.main-area{flex:1;min-width:0;overflow-y:auto;padding:24px;scrollbar-gutter:stable}
+
+/* ── Update status badge ───────────────────────────────────────────────────────
+   全站統一一套（取代原本的 .bt-status-* 兩截式 + investor_account_openings
+   獨立的 .iao-badge），圓點＋單一膠囊，渲染邏輯見 static/js/status-badge.js。
+   顏色語意：藍＝需要動作（可點擊）、綠＝沒事、紅＝失敗、琥珀＝部分完成但非
+   錯誤（目前只有 broker_trading 的上市/上櫃分開判斷會用到）。 */
+.status-badge{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+  padding:4px 11px;border-radius:999px;border:1px solid var(--line);color:var(--tx2);background:var(--line2)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--g600);flex-shrink:0}
+.status-badge.muted .status-dot{background:var(--tx3)}
+.status-badge.clickable{cursor:pointer;color:var(--blue);border-color:var(--blue);
+  background:color-mix(in srgb, var(--blue) 10%, var(--line2));transition:background .15s}
+.status-badge.clickable:hover{background:color-mix(in srgb, var(--blue) 18%, var(--line2))}
+.status-badge.clickable .status-dot{background:var(--blue)}
+.status-badge.error{color:var(--r600);border-color:var(--r600)}
+.status-badge.error .status-dot{background:var(--r600)}
+.status-badge.partial{color:var(--a600);border-color:var(--a600)}
+.status-badge.partial .status-dot{background:var(--a600)}
+.status-spin{width:9px;height:9px;border-radius:50%;flex-shrink:0;
+  border:1.5px solid color-mix(in srgb, var(--blue) 30%, transparent);
+  border-top-color:var(--blue);animation:statusSpin .7s linear infinite}
+@keyframes statusSpin{to{transform:rotate(360deg)}}
+
+/* ── Theme toggle ──────────────────────────────────────────────────────────── */
+/* 純滑動開關，不帶文字標籤——滑鈕本身帶太陽/月亮圖示，跟 updateToggleIcon()
+   換的是同一個 #theme-icon，JS 完全不用改。按鈕本身不畫外框/底色，只是包住
+   軌道的可點擊/可鍵盤操作區塊，hover 時給一圈淡淡的底色當作互動回饋。 */
+.theme-toggle{margin-left:auto;display:flex;align-items:center;justify-content:center;
+  border:none;background:transparent;cursor:pointer;padding:4px;border-radius:999px;
+  transition:background .15s;flex-shrink:0}
+.theme-toggle:hover{background:rgba(255,255,255,.1)}
+.theme-toggle-track{position:relative;width:54px;height:26px;border-radius:999px;
+  background:rgba(255,255,255,.15);flex-shrink:0;transition:background .2s}
+.theme-toggle-thumb{position:absolute;top:2px;left:2px;width:22px;height:22px;
+  border-radius:50%;background:#3987E5;display:flex;align-items:center;
+  justify-content:center;color:#fff;transition:transform .2s ease,background .2s}
+.theme-toggle-thumb i{font-size:13px}
+[data-theme="dark"] .theme-toggle-track{background:rgba(216,230,255,.12)}
+[data-theme="dark"] .theme-toggle-thumb{transform:translateX(28px);background:#3987E5}
+
+/* ── Toast ─────────────────────────────────────────────────────────────────── */
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-12px);
+  color:#fff;font-size:13px;font-weight:600;padding:12px 22px;
+  border-radius:10px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 4px 24px rgba(0,0,0,.18);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .22s;z-index:999;
+  white-space:nowrap;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.success{background:var(--g600)}
+.toast.error{background:var(--r600)}
+.toast i{font-size:18px;flex-shrink:0}
+
+/* ── 模組說明（module-notes.js）──────────────────────────────────────────────
+   標題區「說明」按鈕、右側抽屜。跨模組共用的外層
+   UI，所以放這裡、不放各面板 CSS；色票取自面板 token 規範（panel-ui-system.md
+   第 2 節）的淺／深色值，抽屜掛在 body 底下、讀不到 #panel-<id> 的變數。
+   全站主題一律由 <html data-theme> 決定（index.html 開頭就設好），不需要
+   prefers-color-scheme 那一段。 */
+:root{
+  --mn-surface:#ffffff; --mn-surface-2:#F6F7F9; --mn-text:#111521; --mn-text-2:#4A5263; --mn-muted:#646C7E;
+  --mn-border:#E9ECF0; --mn-hair:#ECEEF2; --mn-primary:#2F6BD8; --mn-card-border:#E1E4EA; --mn-accent:#2459BD;
+  --mn-pop-shadow:0 12px 32px rgba(12,35,85,.18); --mn-overlay:rgba(11,18,32,.28);
+}
+[data-theme="dark"]{
+  --mn-surface:#14161f; --mn-surface-2:#191b26; --mn-text:#f2f4f8; --mn-text-2:#a7b0c0; --mn-muted:#7c8494;
+  --mn-border:#262b3a; --mn-hair:#262b3a; --mn-primary:#6b8fe8; --mn-card-border:#2A3F6A; --mn-accent:#7dade8;
+  --mn-pop-shadow:0 12px 32px rgba(0,0,0,.55); --mn-overlay:rgba(0,0,0,.5);
+}
+/* 標題區：主標＋「說明」按鈕（資料來源只在抽屜裡）*/
+.mn-title-block{min-width:0}
+.mn-title-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.mn-help-btn{appearance:none; display:inline-flex; align-items:center; gap:5px; border:1px solid var(--mn-border);
+  background:var(--mn-surface); color:var(--mn-text-2); font:inherit; font-size:12px; font-weight:600;
+  padding:4px 10px 4px 8px; border-radius:999px; cursor:pointer; transition:border-color .15s, color .15s}
+.mn-help-btn:hover{border-color:var(--mn-primary); color:var(--mn-primary)}
+.mn-help-btn:focus-visible{outline:2px solid var(--mn-primary); outline-offset:2px}
+.mn-help-btn svg{width:14px; height:14px; color:var(--mn-accent)}
+/* 抽屜 */
+.mn-overlay{position:fixed; inset:0; background:var(--mn-overlay); opacity:0; pointer-events:none; transition:opacity .2s; z-index:900}
+.mn-overlay.show{opacity:1; pointer-events:auto}
+.mn-drawer{position:fixed; top:0; right:0; bottom:0; width:min(460px,100vw); z-index:901; background:var(--mn-surface);
+  border-left:1.5px solid var(--mn-card-border); box-shadow:var(--mn-pop-shadow); display:flex; flex-direction:column;
+  transform:translateX(100%); visibility:hidden; transition:transform .22s ease-out, visibility 0s linear .22s;
+  font-family:system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif; color:var(--mn-text)}
+.mn-drawer.show{transform:none; visibility:visible; transition:transform .22s ease-out, visibility 0s}  /* 關閉時等滑出動畫跑完才隱藏，隱藏後 Tab 不會跑進抽屜 */
+.mn-dr-head{display:flex; align-items:center; gap:10px; padding:18px 20px 14px; border-bottom:1px solid var(--mn-hair)}
+.mn-dr-head h2{margin:0; font-size:16px; font-weight:700}
+.mn-dr-close{margin-left:auto; appearance:none; border:1px solid var(--mn-border); background:var(--mn-surface-2); color:var(--mn-text-2);
+  width:30px; height:30px; border-radius:8px; cursor:pointer; display:grid; place-items:center}
+.mn-dr-close:hover{border-color:var(--mn-primary); color:var(--mn-primary)}
+.mn-dr-body{flex:1; overflow-y:auto; padding:18px 20px 28px; display:grid; align-content:start; gap:22px; scrollbar-width:thin}
+.mn-dr-body h3{margin:0 0 12px; font-size:13px; font-weight:700; color:var(--mn-accent); letter-spacing:.04em}
+.mn-dr-body ul{margin:0; padding-left:18px; display:grid; gap:7px}
+.mn-dr-body li{font-size:13px; line-height:1.7; color:var(--mn-text-2)}
+.mn-dr-body li b{color:var(--mn-text); font-weight:600}
+.mn-summary{margin:0 0 14px; font-size:13.5px; line-height:1.7; color:var(--mn-text)}
+.mn-about{margin:0; display:grid; grid-template-columns:64px 1fr; gap:8px 12px; font-size:13px; line-height:1.65}
+.mn-about dt{color:var(--mn-muted); font-weight:600}
+.mn-about dd{margin:0; color:var(--mn-text-2)}
+.mn-about a{color:var(--mn-text-2); font-weight:600; text-decoration:none; border-bottom:1px dotted var(--mn-muted)}
+.mn-about a:hover{color:var(--mn-primary); border-bottom-color:var(--mn-primary)}
+/* 欄位定義：依視圖分組的卡片，標題列加底色＋左側色條 */
+.mn-fgroup{border:1px solid var(--mn-border); border-radius:10px; overflow:hidden}
+.mn-fgroup + .mn-fgroup{margin-top:14px}
+.mn-grp{display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--mn-surface-2);
+  border-bottom:1px solid var(--mn-border); box-shadow:inset 3px 0 0 var(--mn-accent)}
+.mn-grp-name{font-size:14px; font-weight:700; color:var(--mn-text)}
+.mn-fgroup dl{margin:0; padding:0 14px}
+.mn-def{padding:11px 0; border-bottom:1px solid var(--mn-hair)}
+.mn-def:last-child{border-bottom:0}
+.mn-def dt{font-size:13px; font-weight:700; color:var(--mn-text); margin-bottom:4px}
+.mn-def dd{margin:0; font-size:13px; line-height:1.7; color:var(--mn-text-2)}
+.mn-def .mn-calc{margin-top:6px; font-size:12px; color:var(--mn-muted)}
+
+/* ── 伺服器連線中斷橫幅（main.js 的 presence 連線控制）──────────────────────
+   伺服器停掉時，各模組的狀態標籤會一起顯示「更新失敗」，看起來像資料
+   出問題、點重試也沒用；這條橫幅把「連不到伺服器」跟真正的抓取失敗分開。 */
+.conn-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0;
+  padding:9px 20px;background:var(--r50);border-bottom:1px solid var(--rb);
+  color:var(--r600);font-size:13px;font-weight:600}
+.conn-banner[hidden]{display:none}
+.conn-banner i{font-size:17px;flex-shrink:0}
+.conn-banner-btn{display:inline-flex;align-items:center;padding:4px 12px;border-radius:6px;
+  background:var(--r600);color:var(--card);font-size:12.5px;font-weight:700;text-decoration:none;
+  cursor:pointer;transition:filter .12s}
+.conn-banner-btn:hover{filter:brightness(1.1)}
+.conn-banner-btn:focus-visible{outline:2px solid var(--r600);outline-offset:2px}
+.conn-banner-retry{margin-left:auto;font-weight:500;opacity:.8}
+/* 斷線期間（body.conn-lost，main.js 設定）各模組的空狀態改成連線中斷說明：
+   模組第一次點進去才載資料，伺服器停掉後才點的模組載入失敗，會落到
+   「尚無本地資料」——但資料其實在，只是連不到伺服器。恢復連線後頁面會
+   整頁重新載入，所以這裡只需要換掉斷線期間的文字。 */
+body.conn-lost .scraper-panel [id$="-state-empty"] > span{display:none}
+body.conn-lost .scraper-panel [id$="-state-empty"]::after{content:'伺服器連線中斷，恢復連線後會自動載入'}
+
+/* ── 側欄收合／手機抽屜 ─────────────────────────────────────────────────────────
+   2026-11-27 使用者決定加收合（推翻 2026/10「側欄不做收合」）。側欄沒有圖示，
+   所以收合是整個收起（寬 0），不做圖示窄條；內容區直接變寬、不覆蓋。
+   header 最左邊的 ☰（#sidebar-toggle-btn）同一顆按鈕：電腦寬度收合／展開，
+   ≤768px 開關左側抽屜。狀態、Ctrl + B、彙總狀態點在 static/js/main.js。 */
+.menu-btn{position:relative;width:40px;height:40px;flex-shrink:0;border:0;border-radius:9px;background:transparent;
+  color:#e6e9ef;font-size:22px;display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.menu-btn:hover{background:#1b1e2b}
+.menu-btn:focus-visible{outline:2px solid #3987E5;outline-offset:-2px}
+/* 收合時（或手機抽屜關著時）看不到各模組的綠點／紅點，☰ 右上角補一顆彙總的：有失敗→紅，否則有新資料→綠 */
+.menu-dot{position:absolute;top:8px;right:7px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px #09090F;display:none}
+.menu-dot[data-state="unread"]{background:var(--g600)}
+.menu-dot[data-state="error"]{background:var(--r600)}
+html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
+.sidebar{transition:width .2s ease,min-width .2s ease,border-right-width .2s}
+html:not(.sb-ready) .sidebar{transition:none}   /* 載入時直接套用記住的狀態，不跑動畫 */
+html[data-sidebar="collapsed"] .sidebar{width:0;min-width:0;border-right-width:0;overflow:hidden}
+.sidebar-scrim{display:none;opacity:0}
+
+@media (max-width:768px){
+  .sidebar,html[data-sidebar="collapsed"] .sidebar{position:fixed;top:var(--header-h);bottom:0;left:0;z-index:60;
+    width:min(280px,82vw);min-width:0;border-right:1px solid var(--line);overflow-y:auto;
+    transform:translateX(-100%);transition:transform .22s ease}
+  html[data-drawer="open"] .sidebar{transform:none;box-shadow:0 12px 32px rgba(12,35,85,.18)}
+  .sidebar-scrim{display:block;position:fixed;inset:var(--header-h) 0 0 0;background:rgba(9,9,15,.45);
+    pointer-events:none;transition:opacity .2s;z-index:59}
+  html[data-drawer="open"] .sidebar-scrim{opacity:1;pointer-events:auto}
+  html:not([data-drawer="open"]) .menu-dot[data-state]{display:block}
+  .main-area{padding:16px 16px calc(24px + env(safe-area-inset-bottom, 0px))}   /* 底部再留一點，最後一張卡不貼齊瀏覽器邊緣 */
+  .sb-version{padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px))}
+  .scraper-item{padding:11px 10px}
+  .si-name{font-size:14px}
+
+  /* 面板標題區（<h1>＋說明）自己一行，狀態標籤換到下一行 */
+  .scraper-panel :has(> .mn-title-block){flex-wrap:wrap;row-gap:8px}
+  .scraper-panel .mn-title-block{flex-basis:100%}
+  .scraper-panel .status-badge{margin-left:0}
+
+  /* 說明：從底部滑上來的面板（使用者 2026-11-27 選定，不蓋滿整個畫面）。高度依內容，
+     最高 85%，上方留一段看得到面板（暗色遮罩，點了關閉）；標題列往下拉也會關閉
+     （module-notes.js）。關閉鍵在右上 44px。 */
+  .mn-drawer{top:auto;left:0;right:0;bottom:0;width:100%;max-height:85vh;max-height:85dvh;
+    border-left:0;border-top:1.5px solid var(--mn-card-border);border-radius:16px 16px 0 0;
+    transform:translateY(100%);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .mn-drawer.show{transform:none}
+  .mn-dr-head{position:relative;padding:18px 8px 10px 16px;min-height:56px;touch-action:none}
+  .mn-dr-head::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;
+    border-radius:2px;background:var(--mn-border)}
+  .mn-dr-close{width:44px;height:44px;border:0;background:transparent;color:var(--mn-text-2)}
+  .mn-dr-body{padding:16px 16px 28px}
+  .mn-dr-body li,.mn-summary,.mn-about,.mn-def dt,.mn-def dd{font-size:14px}
+
+  /* 圖表高 220px（設計稿）：電腦版各面板 240–320px，手機上會吃掉大半個第一屏。
+     直接包住 canvas 的那層就是 Chart.js 量高度的容器；各面板的高度規則帶
+     #panel-<id>，這裡用 !important 一次統一，不用 15 個面板各寫一次。 */
+  .scraper-panel :has(> canvas){height:220px !important;min-height:0 !important;flex:none !important}
+}
+
+/* 觸控裝置沒有 hover：點一下卡片會卡在「浮起」狀態。各面板的 hover 規則帶
+   #panel-<id>，優先度比這裡高，所以用 !important 一次關掉全部面板的上浮。 */
+@media (hover:none){
+  .scraper-panel *:hover{transform:none !important}
+}
+@media (prefers-reduced-motion:reduce){
+  .sidebar,.sidebar-scrim{transition:none}
+}

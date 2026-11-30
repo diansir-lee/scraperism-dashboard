@@ -1,0 +1,247 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   定期定額交易戶數排行 (dca_rank)
+
+   路線 B — 獨立 per-panel token 系統。這是「排行」類面板（不是時間序列
+   儀表板），所以套用家族的視覺語言（--dr-* token、22px 標題、無副標、
+   卡片樣式），但保留排行版面＋月份下拉選單：四張排行卡（上市／上櫃 ×
+   個股／ETF），兩兩並排成兩個區段，依「分組」切換類型／市場。
+   數值對應 --iao-* 那組；詳見 panel-ui-system.md「路線 B 共同樣式」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-dca_rank{
+  color-scheme: light;
+  --dr-bg: #F8F9FB;
+  --dr-surface:       #ffffff;
+  --dr-surface-2: #F6F7F9;
+  --dr-text-primary: #111521;
+  --dr-text-secondary:#4A5263;
+  --dr-text-muted: #646C7E;
+  --dr-border: #E9ECF0;
+  --dr-border-hair: #ECEEF2;
+  --dr-primary: #2F6BD8;
+  --dr-primary-ink:   #ffffff;
+  --dr-grid: #ECEEF2;
+  --dr-card-border: #E1E4EA;
+  --dr-card-border-hover: #2F6BD8;
+  --dr-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+  --dr-shadow-hover: 0 8px 24px rgba(12,35,85,.16);
+  --dr-status-good:  #0ca30c;
+  --dr-up:   #e34948;   /* 排名上升／戶數增加（台股紅漲慣例） */
+  --dr-dn:   #16a34a;
+  --dr-bond:    #0f766e;   /* 債券 ETF 標籤「債」 */
+  --dr-bond-bg: #dff5f1;
+
+  background:var(--dr-bg); color:var(--dr-text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-dca_rank{
+    color-scheme: dark;
+    --dr-bg:            #0D0D14;
+    --dr-surface:       #14161f;
+    --dr-surface-2:     #191b26;
+    --dr-text-primary:  #f2f4f8;
+    --dr-text-secondary:#a7b0c0;
+    --dr-text-muted:    #7c8494;
+    --dr-border:        #262b3a;
+    --dr-border-hair:   #262b3a;
+    --dr-primary:       #6b8fe8;
+    --dr-primary-ink:   #0b1220;
+    --dr-grid:          #262b3a;
+    --dr-card-border:       #2A3F6A;
+    --dr-card-border-hover: #3987E5;
+    --dr-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+    --dr-status-good:  #16c95f;
+    --dr-up:   #e66767;
+    --dr-dn:   #3fb87f;
+    --dr-bond:    #5fd0bd;
+    --dr-bond-bg: #123a36;
+  }
+}
+html[data-theme="dark"] #panel-dca_rank{
+  color-scheme: dark;
+  --dr-bg:            #0D0D14;
+  --dr-surface:       #14161f;
+  --dr-surface-2:     #191b26;
+  --dr-text-primary:  #f2f4f8;
+  --dr-text-secondary:#a7b0c0;
+  --dr-text-muted:    #7c8494;
+  --dr-border:        #262b3a;
+  --dr-border-hair:   #262b3a;
+  --dr-primary:       #6b8fe8;
+  --dr-primary-ink:   #0b1220;
+  --dr-grid:          #262b3a;
+  --dr-card-border:       #2A3F6A;
+  --dr-card-border-hover: #3987E5;
+  --dr-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  --dr-status-good:  #16c95f;
+  --dr-up:   #e66767;
+  --dr-dn:   #3fb87f;
+  --dr-bond:    #5fd0bd;
+  --dr-bond-bg: #123a36;
+}
+
+#panel-dca_rank *{box-sizing:border-box}
+#panel-dca_rank .dr-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-dca_rank .dr-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-dca_rank .dr-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-dca_rank .dr-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Filter row ── */
+#panel-dca_rank .dr-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-dca_rank .dr-fgroup{display:flex; align-items:center; gap:9px}
+#panel-dca_rank .dr-flabel{font-size:12px; color:var(--dr-text-muted); font-weight:600; white-space:nowrap}
+/* 分組：同一列有兩組帶標籤的篩選，照規範用範圍版 chip */
+#panel-dca_rank .dr-seg{display:inline-flex; border:1px solid var(--dr-border); border-radius:8px; overflow:hidden; background:var(--dr-surface)}
+#panel-dca_rank .dr-seg button{
+  appearance:none; border:0; border-right:1px solid var(--dr-border); background:transparent;
+  font:inherit; font-size:12.5px; font-weight:600; color:var(--dr-text-secondary);
+  padding:7px 14px; cursor:pointer; transition:background .15s, color .15s;
+}
+#panel-dca_rank .dr-seg button:last-child{border-right:0}
+#panel-dca_rank .dr-seg button:hover{color:var(--dr-text-primary); background:var(--dr-surface-2)}
+#panel-dca_rank .dr-seg button.active{background:var(--dr-primary); color:var(--dr-primary-ink); box-shadow:none}
+#panel-dca_rank .dr-month-select{
+  appearance:none; border:1px solid var(--dr-border); border-radius:7px; background:var(--dr-surface);
+  color:var(--dr-text-secondary); font:inherit; font-size:12.5px; font-weight:600; padding:7px 30px 7px 12px;
+  cursor:pointer; transition:border-color .15s; font-variant-numeric:tabular-nums;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 11px center;
+}
+#panel-dca_rank .dr-month-select:hover{border-color:var(--dr-primary)}
+#panel-dca_rank .dr-month-select:focus-visible{outline:none; border-color:var(--dr-primary)}
+/* 月份選單的浮動清單——結構在 components.css 的 .dropdown-select-popup，
+   這裡只補顏色，捲軸配色比照 components.css 的 .sidebar／.main-area 慣例。 */
+#panel-dca_rank .dropdown-select-popup{
+  background:var(--dr-surface); border:1px solid var(--dr-border); box-shadow:var(--dr-shadow-hover);
+  scrollbar-width:thin; scrollbar-color:var(--dr-border) transparent;
+}
+#panel-dca_rank .dropdown-select-popup::-webkit-scrollbar{width:8px}
+#panel-dca_rank .dropdown-select-popup::-webkit-scrollbar-track{background:transparent}
+#panel-dca_rank .dropdown-select-popup::-webkit-scrollbar-thumb{background:var(--dr-border); border-radius:99px; border:2px solid var(--dr-surface)}
+#panel-dca_rank .dropdown-select-popup::-webkit-scrollbar-thumb:hover{background:var(--dr-text-muted)}
+#panel-dca_rank .dropdown-select-item{color:var(--dr-text-secondary)}
+#panel-dca_rank .dropdown-select-item:hover{background:var(--dr-surface-2); color:var(--dr-text-primary)}
+#panel-dca_rank .dropdown-select-item.sel{background:var(--dr-primary); color:var(--dr-primary-ink); font-weight:700}
+
+/* ── 定期定額投資金額（上市／上櫃各一張小卡，自成一個區段） ── */
+#panel-dca_rank .dr-amounts{display:flex; gap:14px; flex-wrap:wrap; margin:0 0 32px}
+#panel-dca_rank .dr-market-card{
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  background:var(--dr-surface); border:1.5px solid var(--dr-card-border); border-radius:12px;
+  box-shadow:var(--dr-shadow); padding:11px 18px;
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+#panel-dca_rank .dr-market-card:hover{border-color:var(--dr-card-border-hover); box-shadow:var(--dr-shadow-hover); transform:translateY(-1px)}
+#panel-dca_rank .dr-market-label{font-size:12px; color:var(--dr-text-muted); font-weight:600}
+#panel-dca_rank .dr-market-note{font-size:12px; color:var(--dr-text-muted); font-weight:600}
+#panel-dca_rank .dr-market-value{font-size:20px; font-weight:700; color:var(--dr-text-primary); font-variant-numeric:tabular-nums}
+
+/* ── Ranking sections：區段標題 → 兩張並排的排行卡 ── */
+#panel-dca_rank .dr-section{margin:0 0 32px}
+#panel-dca_rank .dr-section:last-child{margin-bottom:0}
+/* 區段標題跟全站卡片外標題（例如「逐期資料」）同一款：純文字 13.5px 粗體，
+   分段靠區段間 32px 空白，不加色條（使用者 2026/10 選定） */
+#panel-dca_rank .dr-sec-title{margin:0 0 14px; font-size:13.5px; font-weight:700; color:var(--dr-text-primary)}
+#panel-dca_rank .dr-dual{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px}
+@media (max-width:860px){ #panel-dca_rank .dr-dual{grid-template-columns:minmax(0,1fr)} }
+#panel-dca_rank .dr-col{
+  background:var(--dr-surface); border:1.5px solid var(--dr-card-border); border-radius:12px;
+  overflow:hidden; box-shadow:var(--dr-shadow);
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+#panel-dca_rank .dr-col:hover{border-color:var(--dr-card-border-hover); box-shadow:var(--dr-shadow-hover); transform:translateY(-1px)}
+#panel-dca_rank .dr-col-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 16px 10px; min-height:54px}
+/* 卡片標題：只寫區段標題沒講的那一維（類型分組→上市／上櫃；市場分組→個股／ETF） */
+#panel-dca_rank .dr-col-title{font-size:14px; font-weight:700; color:var(--dr-text-primary)}
+/* 該市場沒有這期資料（上櫃起始月較晚、公布日較晚）：說明原因，不留白卡 */
+#panel-dca_rank .dr-col-empty{padding:56px 16px; text-align:center; font-size:13px; line-height:1.7; color:var(--dr-text-muted)}
+/* 名次不足 20 名的表尾說明 */
+#panel-dca_rank .dr-col-foot{padding:10px 16px; border-top:1px solid var(--dr-border-hair); font-size:12px; color:var(--dr-text-muted)}
+#panel-dca_rank .dr-export-btn{
+  appearance:none; border:1px solid var(--dr-border); border-radius:7px; background:var(--dr-surface);
+  color:var(--dr-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-dca_rank .dr-export-btn:hover{background:color-mix(in srgb, var(--dr-primary) 10%, var(--dr-surface)); border-color:var(--dr-primary)}
+#panel-dca_rank .dr-export-btn svg{width:13px; height:13px; flex-shrink:0}
+
+#panel-dca_rank .dr-table{width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-dca_rank .dr-table col.c-no{width:48px}
+#panel-dca_rank .dr-table col.c-dlt{width:52px}
+#panel-dca_rank .dr-table col.c-code{width:64px}
+#panel-dca_rank .dr-table col.c-cnt{width:88px}
+#panel-dca_rank .dr-table col.c-chg{width:72px}
+#panel-dca_rank .dr-table thead th{
+  text-align:left; font-weight:700; color:var(--dr-text-secondary); font-size:10.5px;
+  padding:9px 10px; background:var(--dr-border); white-space:nowrap; letter-spacing:.04em;
+  border-bottom:1px solid var(--dr-text-muted);
+}
+#panel-dca_rank .dr-table th.th-c{text-align:center}
+#panel-dca_rank .dr-table th.th-r{text-align:right}
+#panel-dca_rank .dr-table tbody td{
+  padding:8px 10px; border-bottom:1px solid var(--dr-border-hair);
+  color:var(--dr-text-primary); vertical-align:middle; text-align:left;
+}
+#panel-dca_rank .dr-table td.td-c{text-align:center}
+#panel-dca_rank .dr-table td.td-r{text-align:right}
+#panel-dca_rank .dr-table tbody tr:last-child td{border-bottom:0}
+#panel-dca_rank .dr-table tbody tr:hover td{background:var(--dr-surface-2)}
+
+/* 排名數字全站一律淡灰字、不特別標示前幾名（使用者 2026/10）：名次本身就是順序，
+   金／銅色會跟紅漲慣例混淆 */
+#panel-dca_rank .dr-rank-num{font-size:12px; font-weight:700; color:var(--dr-text-muted)}
+
+#panel-dca_rank .dlt-badge{display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; line-height:1; gap:3px}
+#panel-dca_rank .dlt-badge.up{color:var(--dr-up)}
+#panel-dca_rank .dlt-badge.dn{color:var(--dr-dn)}
+#panel-dca_rank .dlt-badge.nc{color:var(--dr-text-muted)}
+#panel-dca_rank .dlt-badge.nw{
+  background:color-mix(in srgb, var(--dr-primary) 12%, var(--dr-surface)); color:var(--dr-primary);
+  border:1px solid color-mix(in srgb, var(--dr-primary) 30%, transparent);
+  border-radius:4px; padding:1px 4px; font-size:10px; font-weight:700; letter-spacing:.3px;
+}
+#panel-dca_rank .td-code-val{color:var(--dr-text-secondary)}
+/* 名稱後面可能接「債」標籤：名稱放不下時只截名稱，標籤不被擠掉 */
+#panel-dca_rank .td-name-wrap{display:flex; align-items:center; gap:6px; min-width:0}
+#panel-dca_rank .td-name-val{
+  font-weight:600; color:var(--dr-text-primary);
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#panel-dca_rank .dr-bond{
+  flex-shrink:0; font-size:10px; font-weight:700; line-height:1; padding:2px 4px; border-radius:4px;
+  background:var(--dr-bond-bg); color:var(--dr-bond);
+}
+#panel-dca_rank .td-cnt-val{color:var(--dr-text-primary)}
+#panel-dca_rank .td-chg-val.up{color:var(--dr-up)}
+#panel-dca_rank .td-chg-val.dn{color:var(--dr-dn)}
+#panel-dca_rank .td-chg-val.nc{color:var(--dr-text-muted)}
+
+/* ── Loading / empty states ── */
+#panel-dca_rank .dr-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--dr-text-muted); font-size:13px}
+#panel-dca_rank .dr-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--dr-primary) 30%, transparent);
+  border-top-color:var(--dr-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-dca_rank *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+@media (max-width:768px){
+  #panel-dca_rank .dr-header{flex-wrap:wrap}
+  #panel-dca_rank .dr-amounts{display:grid; gap:10px}
+  /* 名稱欄是彈性欄，390px 寬只剩 22px（只看得到一個字）：給表格最小寬度，卡片內左右捲動，卡片標題列不跟著捲 */
+  #panel-dca_rank .dr-col{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  #panel-dca_rank .dr-col-head, #panel-dca_rank .dr-col-foot, #panel-dca_rank .dr-col-empty{position:sticky; left:0}
+  #panel-dca_rank .dr-table{min-width:500px}
+  #panel-dca_rank .dr-table thead tr:first-child th:nth-child(4){position:sticky; left:0; z-index:2; background:var(--dr-border)}
+  #panel-dca_rank .dr-table tbody td:nth-child(4){position:sticky; left:0; z-index:1; background:var(--dr-surface); box-shadow:1px 0 0 var(--dr-border), -1px 0 0 var(--dr-border)}
+  #panel-dca_rank .dr-table tbody tr:hover td:nth-child(4){background:var(--dr-surface-2)}
+}

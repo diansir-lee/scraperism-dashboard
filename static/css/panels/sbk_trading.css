@@ -1,0 +1,282 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   複委託月成交統計 (sbk_trading)
+
+   路線 B — 獨立 per-panel token 系統。兩個視圖（券商排行／類型市佔）用 chip
+   切換，沒有「管理」分頁，抓資料走右上角狀態標籤。token 前綴 --sbk-*，
+   數值對應 --iao-* 那組。詳見 panel-ui-system.md「路線 B 共同樣式」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-sbk_trading{
+  color-scheme: light;
+  --sbk-bg: #F8F9FB;
+  --sbk-surface:       #ffffff;
+  --sbk-surface-2: #F6F7F9;
+  --sbk-text-primary: #111521;
+  --sbk-text-secondary:#4A5263;
+  --sbk-text-muted: #646C7E;
+  --sbk-border: #E9ECF0;
+  --sbk-border-hair: #ECEEF2;
+  --sbk-primary: #2F6BD8;
+  --sbk-primary-ink:   #ffffff;
+  --sbk-grid: #ECEEF2;
+  --sbk-card-border: #E1E4EA;
+  --sbk-card-border-hover: #2F6BD8;
+  --sbk-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+  --sbk-shadow-hover: 0 8px 24px rgba(12,35,85,.16);
+  --sbk-status-good:  #0ca30c;
+  --sbk-up:   #e34948;   /* 排名上升／金額增加（台股紅漲慣例） */
+  --sbk-dn:   #16a34a;
+  --sbk-accent: #1d4ed8; /* 市佔率數字 */
+
+  background:var(--sbk-bg); color:var(--sbk-text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-sbk_trading{
+    color-scheme: dark;
+    --sbk-bg:            #0D0D14;
+    --sbk-surface:       #14161f;
+    --sbk-surface-2:     #191b26;
+    --sbk-text-primary:  #f2f4f8;
+    --sbk-text-secondary:#a7b0c0;
+    --sbk-text-muted:    #7c8494;
+    --sbk-border:        #262b3a;
+    --sbk-border-hair:   #262b3a;
+    --sbk-primary:       #6b8fe8;
+    --sbk-primary-ink:   #0b1220;
+    --sbk-grid:          #262b3a;
+    --sbk-card-border:       #2A3F6A;
+    --sbk-card-border-hover: #3987E5;
+    --sbk-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+    --sbk-status-good:  #16c95f;
+    --sbk-up:   #e66767;
+    --sbk-dn:   #3fb87f;
+    --sbk-accent: #7dade8;
+  }
+}
+html[data-theme="dark"] #panel-sbk_trading{
+  color-scheme: dark;
+  --sbk-bg:            #0D0D14;
+  --sbk-surface:       #14161f;
+  --sbk-surface-2:     #191b26;
+  --sbk-text-primary:  #f2f4f8;
+  --sbk-text-secondary:#a7b0c0;
+  --sbk-text-muted:    #7c8494;
+  --sbk-border:        #262b3a;
+  --sbk-border-hair:   #262b3a;
+  --sbk-primary:       #6b8fe8;
+  --sbk-primary-ink:   #0b1220;
+  --sbk-grid:          #262b3a;
+  --sbk-card-border:       #2A3F6A;
+  --sbk-card-border-hover: #3987E5;
+  --sbk-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  --sbk-status-good:  #16c95f;
+  --sbk-up:   #e66767;
+  --sbk-dn:   #3fb87f;
+  --sbk-accent: #7dade8;
+}
+
+#panel-sbk_trading *{box-sizing:border-box}
+#panel-sbk_trading .sbk-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-sbk_trading .sbk-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-sbk_trading .sbk-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-sbk_trading .sbk-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── View toggle + filters ── */
+#panel-sbk_trading .sbk-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-sbk_trading .sbk-fgroup{display:flex; align-items:center; gap:9px}
+#panel-sbk_trading .sbk-flabel{font-size:12px; color:var(--sbk-text-muted); font-weight:600}
+#panel-sbk_trading .sbk-chip-row{display:inline-flex; border:1px solid var(--sbk-border); border-radius:8px; overflow:hidden}
+#panel-sbk_trading .sbk-chip{
+  appearance:none; border:0; background:var(--sbk-surface); color:var(--sbk-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--sbk-border); transition:background .15s, color .15s;
+}
+#panel-sbk_trading .sbk-chip:last-child{border-right:0}
+#panel-sbk_trading .sbk-chip:hover:not(.active){background:var(--sbk-surface-2)}
+#panel-sbk_trading .sbk-chip.active{background:var(--sbk-primary); color:var(--sbk-primary-ink)}
+#panel-sbk_trading .sbk-chip:focus-visible{outline:2px solid var(--sbk-primary); outline-offset:-2px}
+#panel-sbk_trading .sbk-month-select{
+  appearance:none; border:1px solid var(--sbk-border); border-radius:7px; background:var(--sbk-surface);
+  color:var(--sbk-text-secondary); font:inherit; font-size:12.5px; font-weight:600; padding:7px 30px 7px 12px;
+  cursor:pointer; transition:border-color .15s; font-variant-numeric:tabular-nums;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 11px center;
+}
+#panel-sbk_trading .sbk-month-select:hover{border-color:var(--sbk-primary)}
+/* 月份選單的浮動清單——結構在 components.css 的 .dropdown-select-popup，
+   這裡只補顏色，捲軸配色比照 components.css 的 .sidebar／.main-area 慣例。 */
+#panel-sbk_trading .dropdown-select-popup{
+  background:var(--sbk-surface); border:1px solid var(--sbk-border); box-shadow:var(--sbk-shadow-hover);
+  scrollbar-width:thin; scrollbar-color:var(--sbk-border) transparent;
+}
+#panel-sbk_trading .dropdown-select-popup::-webkit-scrollbar{width:8px}
+#panel-sbk_trading .dropdown-select-popup::-webkit-scrollbar-track{background:transparent}
+#panel-sbk_trading .dropdown-select-popup::-webkit-scrollbar-thumb{background:var(--sbk-border); border-radius:99px; border:2px solid var(--sbk-surface)}
+#panel-sbk_trading .dropdown-select-popup::-webkit-scrollbar-thumb:hover{background:var(--sbk-text-muted)}
+#panel-sbk_trading .dropdown-select-item{color:var(--sbk-text-secondary)}
+#panel-sbk_trading .dropdown-select-item:hover{background:var(--sbk-surface-2); color:var(--sbk-text-primary)}
+#panel-sbk_trading .dropdown-select-item.sel{background:var(--sbk-primary); color:var(--sbk-primary-ink); font-weight:700}
+
+#panel-sbk_trading .sbk-view{display:none}
+#panel-sbk_trading .sbk-view.active{display:block}
+
+/* ── Summary bar ── */
+#panel-sbk_trading .sbk-summary{
+  background:var(--sbk-surface); border:1.5px solid var(--sbk-card-border); border-radius:12px;
+  box-shadow:var(--sbk-shadow); padding:16px 18px; margin-bottom:20px;
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+#panel-sbk_trading .sbk-summary:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+#panel-sbk_trading .sbk-sum-label{font-size:12px; color:var(--sbk-text-muted); font-weight:600}
+#panel-sbk_trading .sbk-sum-val{font-size:22px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums; margin-right:6px}
+#panel-sbk_trading .sbk-sum-sep{font-size:11.5px; color:var(--sbk-text-muted); font-weight:600; margin-left:8px}
+#panel-sbk_trading .sbk-summary .sbk-up{color:var(--sbk-up); font-weight:700; font-size:12.5px; font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-summary .sbk-dn{color:var(--sbk-dn); font-weight:700; font-size:12.5px; font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-summary .sbk-nc{color:var(--sbk-text-muted); font-weight:700; font-size:12.5px}
+
+/* ── Type-share row (4 cards) ── */
+#panel-sbk_trading .sbk-type-row{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:32px}
+@media (max-width:860px){ #panel-sbk_trading .sbk-type-row{grid-template-columns:repeat(2,1fr)} }
+#panel-sbk_trading .sbk-type-card{
+  background:var(--sbk-surface); border:1.5px solid var(--sbk-card-border); border-radius:10px;
+  padding:13px 15px; box-shadow:var(--sbk-shadow);
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+#panel-sbk_trading .sbk-type-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+#panel-sbk_trading .sbk-type-label{font-size:11.5px; color:var(--sbk-text-secondary); font-weight:600; margin-bottom:6px}
+#panel-sbk_trading .sbk-type-main{display:flex; align-items:baseline; gap:8px}
+#panel-sbk_trading .sbk-type-pct{font-size:20px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-type-amt{font-size:11.5px; color:var(--sbk-text-muted); font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-type-yuanta{display:flex; align-items:baseline; gap:6px; margin-top:7px; padding-top:7px; border-top:1px solid var(--sbk-border-hair); font-size:11px; font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-type-yuanta-lbl{color:var(--sbk-text-muted); font-weight:600}
+#panel-sbk_trading .sbk-type-yuanta-pct{color:var(--sbk-text-secondary); font-weight:700}
+#panel-sbk_trading .sbk-type-yuanta-amt{color:var(--sbk-text-muted); margin-left:auto}
+
+/* ── Ranking table ── */
+#panel-sbk_trading .sbk-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 14px}
+#panel-sbk_trading .sbk-card-title{font-size:13.5px; font-weight:700}
+#panel-sbk_trading .sbk-table-controls-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+#panel-sbk_trading .sbk-export-btn{
+  appearance:none; border:1px solid var(--sbk-border); border-radius:7px; background:var(--sbk-surface);
+  color:var(--sbk-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-sbk_trading .sbk-export-btn:hover{background:color-mix(in srgb, var(--sbk-primary) 10%, var(--sbk-surface)); border-color:var(--sbk-primary)}
+#panel-sbk_trading .sbk-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-sbk_trading .sbk-table-card{
+  background:var(--sbk-surface); border:1.5px solid var(--sbk-card-border); border-radius:12px;
+  box-shadow:var(--sbk-shadow); overflow:hidden;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-sbk_trading .sbk-table-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+#panel-sbk_trading .sbk-table-scroll{overflow-x:auto}
+#panel-sbk_trading .sbk-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:720px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-table col.c-no{width:54px}
+#panel-sbk_trading .sbk-table col.c-dlt{width:54px}
+#panel-sbk_trading .sbk-table col.c-code{width:62px}
+#panel-sbk_trading .sbk-table col.c-amt{width:15%}
+#panel-sbk_trading .sbk-table col.c-pct{width:10%}
+#panel-sbk_trading .sbk-table thead th{
+  text-align:right; font-weight:700; color:var(--sbk-text-secondary); font-size:10.5px;
+  padding:9px 10px; background:var(--sbk-border); white-space:nowrap; letter-spacing:.04em;
+  border-bottom:1px solid var(--sbk-text-muted);
+}
+#panel-sbk_trading .sbk-table thead th.th-c{text-align:center}
+#panel-sbk_trading .sbk-table thead th.th-l{text-align:left}
+#panel-sbk_trading .sbk-table tbody td{
+  padding:0 10px; height:33px; border-bottom:1px solid var(--sbk-border-hair);
+  color:var(--sbk-text-primary); vertical-align:middle; text-align:right; white-space:nowrap;
+}
+#panel-sbk_trading .sbk-table tbody td.td-c{text-align:center}
+#panel-sbk_trading .sbk-table tbody td.td-l{text-align:left}
+#panel-sbk_trading .sbk-table tbody tr:last-child td{border-bottom:0}
+#panel-sbk_trading .sbk-table tbody tr:hover td{background:var(--sbk-surface-2)}
+/* 排名數字全站一律淡灰字、不特別標示前幾名（使用者 2026/10）：名次本身就是順序，
+   金／銅色會跟紅漲慣例混淆 */
+#panel-sbk_trading .sbk-rank-num{font-size:12px; font-weight:700; color:var(--sbk-text-muted)}
+#panel-sbk_trading .dlt-badge{display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; line-height:1; gap:3px}
+#panel-sbk_trading .dlt-badge.up{color:var(--sbk-up)}
+#panel-sbk_trading .dlt-badge.dn{color:var(--sbk-dn)}
+#panel-sbk_trading .dlt-badge.nc{color:var(--sbk-text-muted)}
+#panel-sbk_trading .dlt-badge.nw{
+  background:color-mix(in srgb, var(--sbk-primary) 12%, var(--sbk-surface)); color:var(--sbk-primary);
+  border:1px solid color-mix(in srgb, var(--sbk-primary) 30%, transparent);
+  border-radius:4px; padding:1px 4px; font-size:10px; font-weight:700; letter-spacing:.3px;
+}
+#panel-sbk_trading .td-code-val{color:var(--sbk-text-secondary)}
+#panel-sbk_trading .td-name-val{font-weight:600; color:var(--sbk-text-primary); display:inline-block; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#panel-sbk_trading .td-pct-val{color:var(--sbk-accent); font-weight:600}
+
+/* ── Type-share chart card ── */
+#panel-sbk_trading .sbk-card{
+  background:var(--sbk-surface); border:1.5px solid var(--sbk-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--sbk-shadow); position:relative;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-sbk_trading .sbk-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+#panel-sbk_trading .sbk-broker-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+#panel-sbk_trading .sbk-broker-chip{
+  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
+  padding:3px 6px 3px 10px; border-radius:999px; border:1px solid; white-space:nowrap;
+}
+#panel-sbk_trading .sbk-chip-remove{appearance:none; border:0; background:transparent; font:inherit; font-size:13px; line-height:1; cursor:pointer; padding:0 2px}
+#panel-sbk_trading .sbk-chip-add{
+  appearance:none; border:1px dashed var(--sbk-border); background:transparent; color:var(--sbk-text-secondary);
+  font:inherit; font-size:11.5px; font-weight:600; padding:3px 10px; border-radius:999px; cursor:pointer;
+}
+#panel-sbk_trading .sbk-chip-add:hover{border-color:var(--sbk-primary); color:var(--sbk-primary)}
+#panel-sbk_trading .sbk-broker-picker{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding:10px; background:var(--sbk-surface-2); border:1px solid var(--sbk-border); border-radius:8px}
+#panel-sbk_trading .sbk-picker-item{
+  appearance:none; border:1px solid var(--sbk-border); background:var(--sbk-surface); color:var(--sbk-text-secondary);
+  font:inherit; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+}
+#panel-sbk_trading .sbk-picker-item:hover{border-color:var(--sbk-primary); color:var(--sbk-primary)}
+#panel-sbk_trading .sbk-chart-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+#panel-sbk_trading .sbk-chart-ctrl-right{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+#panel-sbk_trading .sbk-type-filter{display:flex; gap:2px; background:var(--sbk-surface-2); border:1px solid var(--sbk-border); border-radius:8px; padding:2px; flex-wrap:wrap}
+#panel-sbk_trading .sbk-type-btn{
+  appearance:none; border:0; background:transparent; color:var(--sbk-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-sbk_trading .sbk-type-btn:hover:not(.active){color:var(--sbk-text-primary)}
+#panel-sbk_trading .sbk-type-btn.active{background:var(--sbk-surface); color:var(--sbk-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+/* 12M/24M/36M 區間篩選——跟類型 chip 同一種「篩選」視覺份量，比照
+   sbk_dca 的 .sdca-toggle-group／.sdca-toggle-btn 同一套寫法。 */
+#panel-sbk_trading .sbk-toggle-group{display:flex; gap:2px; background:var(--sbk-surface-2); border:1px solid var(--sbk-border); border-radius:8px; padding:2px}
+#panel-sbk_trading .sbk-toggle-btn{
+  appearance:none; border:0; background:transparent; color:var(--sbk-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-sbk_trading .sbk-toggle-btn:hover:not(.active){color:var(--sbk-text-primary)}
+#panel-sbk_trading .sbk-toggle-btn.active{background:var(--sbk-surface); color:var(--sbk-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+#panel-sbk_trading .sbk-chart-canvas{position:relative; flex:1 1 auto; min-height:320px; overflow:hidden}
+
+/* ── Loading / empty states ── */
+#panel-sbk_trading .sbk-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sbk-text-muted); font-size:13px}
+#panel-sbk_trading .sbk-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sbk-primary) 30%, transparent);
+  border-top-color:var(--sbk-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-sbk_trading *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+@media (max-width:768px){
+  #panel-sbk_trading .sbk-header{flex-wrap:wrap}
+  #panel-sbk_trading .sbk-table-scroll{-webkit-overflow-scrolling:touch}
+  #panel-sbk_trading .sbk-table thead tr:first-child th:nth-child(4){position:sticky; left:0; z-index:2; background:var(--sbk-border)}
+  #panel-sbk_trading .sbk-table tbody td:nth-child(4){position:sticky; left:0; z-index:1; background:var(--sbk-surface); box-shadow:1px 0 0 var(--sbk-border), -1px 0 0 var(--sbk-border)}
+  #panel-sbk_trading .sbk-table tbody tr:hover td:nth-child(4){background:var(--sbk-surface-2)}
+}

@@ -1,0 +1,8 @@
+/* ── 字型 ──────────────────────────────────────────────────────────────────
+   DM Mono（SIL Open Font License 1.1）：品牌字（header、開場畫面）。原本從
+   Google Fonts 載入，斷網時退回系統字、而且外部樣式表會擋住頁面渲染——改成
+   放在本機 static/fonts/。只收拉丁字元（英文字母、數字、標點）。 */
+@font-face{font-family:"DM Mono";font-style:normal;font-weight:400;font-display:swap;
+  src:url("../fonts/dm-mono-400.woff2") format("woff2")}
+@font-face{font-family:"DM Mono";font-style:normal;font-weight:500;font-display:swap;
+  src:url("../fonts/dm-mono-500.woff2") format("woff2")}
