@@ -5,6 +5,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei
   height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 /* 100dvh＝實際可見高度：手機瀏覽器的 100vh 含底部網址列／搜尋框，頁面最下面會被蓋住
    （2026-11-27 使用者回報）。電腦瀏覽器沒有會伸縮的工具列，兩者相同；不支援 dvh 的舊瀏覽器用上一行的 100vh。 */
+/* iPhone 安全區：index.html 的 viewport 要有 viewport-fit=cover，env(safe-area-inset-*) 才會
+   回報實際值（沒有的話一律 0，側欄底部的版本號被 Home 指示條蓋住，2026-12-01 使用者回報）。
+   cover 會讓橫拿時內容延伸到瀏海那側，左右在這裡讓開；直拿、電腦都是 0，沒有影響。 */
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+/* 面板裡的水平捲動（表格、chip 列）不要彈性回彈：iPhone Safari 拉過頭時整張表（含固定的
+   名稱欄）被拖離左緣、露出後面的深色底（2026-12-01 使用者回報）。只影響捲動容器本身。 */
+.scraper-panel,.scraper-panel *{overscroll-behavior-x:none}
 
 /* ── Header ────────────────────────────────────────────────────────────────── */
 /* header 兩種主題都是深色模式那一條（使用者 2026/10 選定）：切主題時品牌區塊不變 */

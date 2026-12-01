@@ -31,7 +31,7 @@
   const FETCH_CONC      = 2
   const RECHECK_AFTER   = 10 * 60 * 1000   // 切面板時，距上次檢查超過這麼久才重查
   const SEED_POLL_MS    = 400
-  const READY_HOLD_MS   = 900              // 「檢查完成」停留多久再淡出
+  const READY_HOLD_MS   = 900              // 停在「檢查來源更新 · n / n」多久再淡出
   const CHECK_SLOW_MS   = 1500             // 檢查階段某個來源超過這麼久沒回應，才顯示它的名稱
   const LS_UNREAD = 'scraperism.unread'
   const LS_AUTO   = 'scraperism.autoFetch'
@@ -52,7 +52,8 @@
   let preDone = 0, checkDone = 0
   const preloaded = new Set()   // 預載完成的模組 id
   let checkStartedAt = 0
-  let lastPreStep = ''                               // 載入階段最後顯示的模組名稱
+  let lastStep = '', lastStepAt = 0                  // 最近完成的模組名稱、完成時間（開場畫面下方那行）
+  const checked = new Set()                          // 已經完成（讀完本機資料＋問完來源）的模組
   let seedInfo = { mode: null, done: 0, total: 0 }   // /api/boot-status 的複製進度
   const SEED_WEIGHT = 30                              // 複製來源資料佔進度條的百分比
   const queue = []
@@ -327,47 +328,23 @@
         if (seedInfo.total) ph += ` · ${seedInfo.done.toLocaleString()} / ${seedInfo.total.toLocaleString()}`
       }
     }
-    else if (phase === 'preload') {
-      // 跟檢查階段同一個規則：依側欄順序，顯示第一個還沒載入完的模組。以前顯示
-      // 「最後一個開始載入的」，同時 4 個一起開始時直接跳到第 4 個，前 3 個從沒
-      // 出現過，名稱也一直跑在進度前面，看起來沒照順序（2026/10 使用者回報）
-      ph = `載入來源資料 · ${preDone} / ${order.length}`
-      // 全部載完、還沒進檢查階段的那一下沒有「下一個」——保留最後一個名稱，
-      // 不要閃一下空白（使用者 2026/10 問「為何到最後不顯示了」）
-      const waiting = order.find(id => !preloaded.has(id))
-      if (waiting) lastPreStep = mods[waiting].name
-      step = lastPreStep
+    else if (phase === 'check' || phase === 'ready') {
+      // 下方只顯示側欄的模組名稱（使用者 2026-12-01 定案）：每完成一個就換成那個模組；
+      // CHECK_SLOW_MS 都沒有新完成的，換成側欄順序第一個還沒完成的。不寫「等待回應」
+      // 這類說明——卡住的進入平台後在背景繼續。最後停在「n / n」跟最後一個名稱直接進入
+      // 平台，不顯示「檢查完成」或摘要
+      ph = `檢查來源更新 · ${phase === 'ready' ? order.length : checkDone} / ${order.length}`
+      const waiting = order.find(id => !checked.has(id))
+      const stalled = Date.now() - (lastStepAt || checkStartedAt) >= CHECK_SLOW_MS
+      if (phase === 'check' && waiting && (!lastStep || stalled)) step = mods[waiting].name
+      else step = lastStep
     }
-    else if (phase === 'check') {
-      // 檢查是 15 個同時跑、大多一瞬間完成，不逐一列名稱——不然載入階段剛從
-      // 第一個模組走到最後，檢查階段又從第一個開始，看起來像同一個名稱出現兩次。
-      // 平常顯示固定說明；某個來源 CHECK_SLOW_MS 還沒回應時才說在等誰。文字
-      // 使用者 2026/10 定案，數字跟著模組數量走
-      ph = `檢查來源更新 · ${checkDone} / ${order.length}`
-      const waiting = order.map(id => mods[id]).find(m => m.state === 'checking' || m.state === null)
-      step = waiting && Date.now() - checkStartedAt >= CHECK_SLOW_MS
-        ? `仍在等待 ${waiting.name} 回應`
-        : `正在檢查 ${order.length} 個資料來源`
-    } else if (phase === 'ready') { ph = '檢查完成'; step = readySummary() }
     $('boot-fill').style.width = pct + '%'
     $('boot-pct').textContent = pct + '%'
     $('boot-track').setAttribute('aria-valuenow', pct)
     $('boot-phase').textContent = ph
     $('boot-step').textContent = step
     $('boot-splash').classList.toggle('ready', phase === 'ready')
-  }
-
-  function readySummary() {
-    const list = order.map(id => mods[id])
-    const missing = list.filter(m => m.state === 'missing').length
-    const waiting = list.filter(m => m.state === 'checking').length
-    const failed  = list.filter(m => m.state === 'error').length
-    const parts = []
-    // 開場畫面一律說「資料來源」，跟檢查階段的「正在檢查 N 個資料來源」同一個詞（2026/10）
-    if (missing) parts.push(autoFetch ? `${missing} 個資料來源有新資料，進入後在背景抓取` : `${missing} 個資料來源有新資料`)
-    if (waiting) parts.push(`${waiting} 個資料來源在背景繼續檢查`)
-    if (failed)  parts.push(`${failed} 個資料來源暫時無法檢查`)
-    return parts.join('；') || '所有來源已是最新資料'
   }
 
   function chipRows(list) {
@@ -521,25 +498,27 @@
     phase = 'seed'
     while (!(await seedReady())) { render(); await sleep(SEED_POLL_MS) }
 
-    phase = 'preload'; render()
+    // 「載入」跟「檢查」合成一段「檢查來源更新」（使用者 2026-12-01，電腦版、手機版網站共用）：
+    // 每個模組讀完本機資料就立刻問來源，兩件都做完才算完成一個。以前先全部載入、再全部
+    // 檢查，名稱會照側欄跑兩輪
+    phase = 'check'; checkStartedAt = Date.now(); render()
+    // 一段時間沒有模組完成時（沒有事件觸發重繪），下方要換成還在等的那個模組，定時重繪
+    const ticker = setInterval(() => { if (phase === 'check') render() }, 500)
+    const checks = []
     await pool(order, PRELOAD_CONC, async id => {
       const m = mods[id]
-      render()
       if (typeof m.preload === 'function') await withTimeout(m.preload(), PRELOAD_TIMEOUT)
       preloaded.add(id); preDone++; render()
+      checks.push(runCheck(m, true, CHECK_TIMEOUT).then(() => {
+        checked.add(id); checkDone++; lastStep = m.name; lastStepAt = Date.now(); render()
+      }))
     })
     document.body.classList.remove('boot-preloading')
     const main = $('main-area')
     if (main) main.scrollTop = 0
     if (current && typeof resizePanelCharts === 'function') resizePanelCharts(current)
-
-    phase = 'check'; checkStartedAt = Date.now(); render()
-    // 檢查期間可能沒有任何模組完成（沒有事件觸發重繪），到時間自己重繪一次
-    setTimeout(() => { if (phase === 'check') render() }, CHECK_SLOW_MS)
-    await Promise.all(order.map(async id => {
-      await runCheck(mods[id], true, CHECK_TIMEOUT)
-      checkDone++; render()
-    }))
+    await Promise.all(checks)
+    clearInterval(ticker)
 
     phase = 'ready'; render()
     await sleep(READY_HOLD_MS)
