@@ -89,16 +89,29 @@
       case 'fetching':
         m.state = 'fetching'; m.fetching = true; m.errorFrom = null
         break
-      case 'missing':
+      case 'missing': {
+        const before = m.info && m.info.count
         m.state = 'missing'; m.lastCheck = Date.now(); m.fetching = false
         m.info = { count: data.count, period: data.period, cadence: data.cadence }
-        if (wasFetching) finishFetch(m, false)
+        if (wasFetching) {
+          // 抓完還有缺，但缺漏比抓之前少＝有補到、只是一次補不完（例如一次最多補 60 個交易日，
+          // 法人買賣超金額缺好幾年）：藍點「補資料中」，不是紅點失敗（使用者 2026-12-01）。
+          // 缺漏完全沒減少才算失敗。
+          // 沒進展的以前停在橘點「有新資料」，完成提示卻寫「點側欄紅點重試」，對不起來——改成紅點
+          // 「抓取失敗」，點一下重抓（使用者看到的提示跟側欄一致）
+          const progressed = before != null && data.count != null && data.count < before
+          if (progressed) m.state = 'progress'
+          else { m.state = 'error'; m.errorFrom = 'fetch' }
+          finishFetch(m, progressed, data, progressed)
+        }
         maybeEnqueue(m)
         break
+      }
       case 'latest':
         m.lastCheck = Date.now(); m.fetching = false; m.period = data.period
         m.state = 'latest'
         if (wasFetching) finishFetch(m, true, data)
+        else refreshUnread(m.id, data.period)
         break
       case 'no-data':
         m.state = 'no-data'; m.lastCheck = Date.now(); m.fetching = false
@@ -137,6 +150,18 @@
     store.set(LS_UNREAD, unread)
   }
 
+  // 綠點的提示是抓到新資料當下記的；之後資料又被補到更新（例如背景補洞、seed 複製進來，
+  // 沒經過這個分頁），檢查回「已最新」時把提示裡的日期改成目前最新一期——不然會一直顯示
+  // 「更新至 11/26」，實際已經到 11/30（使用者 2026-12-01）
+  function refreshUnread(id, period) {
+    const u = unread[id]
+    if (!u || !period) return
+    const text = u.text.replace(/更新至 .+$/, `更新至 ${fmtP(period)}`)
+    if (text === u.text) return
+    u.text = text
+    store.set(LS_UNREAD, unread)
+  }
+
   function clearUnread(id) {
     if (!unread[id]) return
     delete unread[id]
@@ -155,7 +180,7 @@
     if (window.SCRAPERISM_STATIC === true) return   // 手機版靜態站只供瀏覽（含「全部更新」與紅點重試）
     if (queue.includes(m) || m.fetching) return
     m.autoTried = true
-    if (!batch) batch = { ids: new Set(), done: new Set(), failed: new Set() }
+    if (!batch) batch = { ids: new Set(), done: new Set(), failed: new Set(), partial: new Set() }
     batch.ids.add(m.id)
     queue.push(m)
     // 延到下一輪事件迴圈再開始：觸發這裡的是 checkUpdateStatus() 渲染標籤的
@@ -183,17 +208,20 @@
     render()
   }
 
-  function finishFetch(m, ok, data) {
+  function finishFetch(m, ok, data, partial = false) {
     if (ok) markUnread(m, data || {})
-    if (batch && batch.ids.has(m.id)) (ok ? batch.done : batch.failed).add(m.id)
+    if (batch && batch.ids.has(m.id)) {
+      (ok ? batch.done : batch.failed).add(m.id)
+      if (partial) batch.partial.add(m.id)
+    }
   }
 
   function maybeFinishBatch() {
     if (!batch || running || queue.length) return
     if (batch.done.size + batch.failed.size < batch.ids.size) return
-    const ok = batch.done.size, bad = batch.failed.size
+    const ok = batch.done.size, bad = batch.failed.size, part = batch.partial.size
     if (typeof showToast === 'function') {
-      showToast(batchSummary(ok, bad) + (bad ? '，點側欄紅點重試' : ''), bad ? 'error' : 'success')
+      showToast(batchSummary(ok, bad) + (part ? `（${part} 個還在補資料）` : '') + (bad ? '，點側欄紅點重試' : ''), bad ? 'error' : 'success')
     }
     const finished = batch
     batch = null
@@ -237,7 +265,7 @@
   // ── 畫面 ────────────────────────────────────────────────────────────────────
 
   function dotState(m) {
-    if (['checking', 'fetching', 'error', 'missing'].includes(m.state)) return m.state
+    if (['checking', 'fetching', 'error', 'missing', 'progress'].includes(m.state)) return m.state
     return unread[m.id] ? 'unread' : ''
   }
 
@@ -249,6 +277,8 @@
       case 'missing':  return `<b>有新資料${m.info && m.info.cadence !== 'daily' && m.info.count ? `（缺 ${m.info.count} 個月）` : ''}</b>` +
                               `<small>${autoFetch ? '等待抓取' : '點右上角狀態標籤抓取'}</small>`
       case 'error':    return `<b>${m.errorFrom === 'fetch' ? '抓取失敗' : '無法檢查更新'}</b><small>點擊重試</small>`
+      case 'progress': return `<b>補資料中${m.info && m.info.count ? ` · 還有 ${m.info.count} ${m.info.cadence === 'daily' ? '個月要核對' : '個月'}` : ''}</b>` +
+                              `<small>下次開啟會接著補，也可以點一下繼續</small>`
       case 'unread':   return `<b>新資料 · ${u.text}</b>`
     }
     return ''
@@ -450,8 +480,9 @@
       const item = e.target.closest('.scraper-item')
       const m = item && mods[item.dataset.id]
       tip.hidden = true
-      if (!m || m.state !== 'error' || phase !== 'done') return
-      if (m.errorFrom === 'fetch' && typeof m.fetch === 'function') { m.autoTried = false; m.state = 'missing'; enqueue(m) }
+      if (!m || !['error', 'progress'].includes(m.state) || phase !== 'done') return
+      // 藍點（補資料中）：點一下繼續補
+      if ((m.state === 'progress' || m.errorFrom === 'fetch') && typeof m.fetch === 'function') { m.autoTried = false; m.state = 'missing'; enqueue(m) }
       else runCheck(m, true)
     })
   }

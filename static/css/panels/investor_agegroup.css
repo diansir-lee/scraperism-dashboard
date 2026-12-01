@@ -273,7 +273,8 @@ html[data-theme="dark"] #panel-investor_agegroup{
 /* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
 @media (max-width:768px){
   #panel-investor_agegroup .iag-header{flex-wrap:wrap}
-  #panel-investor_agegroup .iag-filters{display:grid; gap:12px}
+  /* 篩選列：按鈕群組在手機換成下拉、並排一行（共用的 initPanelFilters，panel-ui-system「篩選列」） */
+  #panel-investor_agegroup .iag-filters{display:flex; flex-wrap:wrap; gap:10px 12px}
   #panel-investor_agegroup .iag-fgroup{display:flex; gap:9px}
   #panel-investor_agegroup .iag-flabel{min-width:28px}
   #panel-investor_agegroup .iag-filters .iag-chip-row, #panel-investor_agegroup .iag-fgroup .iag-chip-row{flex:1; display:flex}

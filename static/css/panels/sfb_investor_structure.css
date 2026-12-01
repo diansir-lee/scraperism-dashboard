@@ -310,7 +310,8 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
 /* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
 @media (max-width:768px){
   #panel-sfb_investor_structure .sis-header{flex-wrap:wrap}
-  #panel-sfb_investor_structure .sis-filters{display:grid; gap:12px}
+  /* 篩選列：按鈕群組在手機換成下拉、並排一行（共用的 initPanelFilters，panel-ui-system「篩選列」） */
+  #panel-sfb_investor_structure .sis-filters{display:flex; flex-wrap:wrap; gap:10px 12px}
   #panel-sfb_investor_structure .sis-fgroup{display:flex; gap:9px}
   #panel-sfb_investor_structure .sis-flabel{min-width:28px}
   #panel-sfb_investor_structure .sis-filters .sis-chip-row, #panel-sfb_investor_structure .sis-fgroup .sis-chip-row{flex:1; display:flex}

@@ -87,6 +87,8 @@ body.boot-preloading #empty-state{display:none!important}
 .boot-dot[data-state="unread"]{width:8px;height:8px;background:var(--g600);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--g600) 22%,transparent)}
 .boot-dot[data-state="error"]{background:var(--r600)}
+/* 補資料中：有補到、一次補不完（boot.js 的 'progress'），藍色實心點；抓取中是藍色轉圈 */
+.boot-dot[data-state="progress"]{background:var(--blue)}
 
 .boot-tip{position:fixed;z-index:60;transform:translateY(-50%);pointer-events:none;
   background:var(--card);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:0 6px 20px rgba(12,35,85,.14);

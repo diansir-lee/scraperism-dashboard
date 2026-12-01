@@ -209,7 +209,10 @@ async function btDownloadLatest(from_period, to_period) {
         source: 'both',
       }),
     }).then(r => r.json())
-    if (d.ok) {
+    // fetch-batch 來源失敗時照樣回 ok:true（見 app-lifecycle「踩過的坑」）；
+    // 每個月都抓成功才算完成，不然抓失敗也會顯示「已最新」
+    const failed = (d.results || []).filter(r => r.status !== 'ok')
+    if (d.ok && !failed.length) {
       _btCheckSeq++
       _btCheckCache = { ok: true, status: 'latest', local: to_period }
       _btCheckTime  = Date.now()
@@ -221,7 +224,7 @@ async function btDownloadLatest(from_period, to_period) {
       showToast(`資料已更新至 ${label}`)
     } else {
       renderStatusBadge('bt-update-status', 'error', {
-        text: `下載失敗：${d.error || ''} · 點擊重試`,
+        text: `下載失敗：${d.error || (failed[0] && `${failed[0].period} ${failed[0].error}`) || ''} · 點擊重試`,
         onRetry: () => btDownloadLatest(from_period, to_period),
       })
     }

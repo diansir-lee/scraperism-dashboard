@@ -197,8 +197,13 @@ html[data-theme="dark"] #panel-sfb_margin{
 #panel-sfb_margin .sfm-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 14px}
 /* 市場切換靠左，筆數 select + 匯出按鈕靠右——select 上的 auto 左邊界把
    它跟後面的匯出按鈕一起推到最右邊，兩個維持正常 flex 間距不被拆散 */
-#panel-sfb_margin .sfm-table-ctrl-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 14px}
-#panel-sfb_margin .sfm-table-ctrl-row > .sfm-table-limit-select{margin-left:auto}
+#panel-sfb_margin .sfm-table-ctrl-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 18px}
+/* 逐期資料的市場切換加上文字標籤（使用者 2026-12-01）；標籤 → 控制項 9px，有標籤的列 → 表格 18px */
+#panel-sfb_margin .sfm-fgroup{display:flex; align-items:center; gap:9px}
+#panel-sfb_margin .sfm-flabel{font-size:12px; color:var(--sfm-text-muted); font-weight:600; white-space:nowrap}
+/* 筆數選單靠右。select 會被共用的下拉元件包一層（dropdown-select.js），推的是外層 */
+#panel-sfb_margin .sfm-table-ctrl-row > .sfm-table-limit-select,
+#panel-sfb_margin .sfm-table-ctrl-row > .dropdown-select-wrap{margin-left:auto}
 #panel-sfb_margin .sfm-table-limit-select{
   appearance:none; border:1px solid var(--sfm-border); border-radius:7px; background:var(--sfm-surface);
   color:var(--sfm-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;

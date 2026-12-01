@@ -1,0 +1,248 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   法人買賣超金額 (institutional_trading)
+
+   token 前綴 --it-*，結構比照 margin_balance（同為上市／上櫃逐日資料）。
+   跟其他模組不同的一點：買超紅、賣超綠（使用者 2026-12-01 在設計稿確認；
+   全站其他模組是紅漲藍跌）。綠取自全站 8 色盤：淺 #008300 對白 4.95:1、
+   深 #199e70 對 #14161f 6.2:1；標籤小字疊在淡底上用深一階的 -ink。
+   卡片、買賣超走勢、逐期資料各有自己的市場篩選，互不影響。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-institutional_trading{
+  color-scheme: light;
+  --it-bg: #F8F9FB;
+  --it-surface: #ffffff;
+  --it-surface-2: #F6F7F9;
+  --it-text-primary: #111521;
+  --it-text-secondary: #4A5263;
+  --it-text-muted: #646C7E;
+  --it-border: #E9ECF0;
+  --it-border-hair: #ECEEF2;
+  --it-grid-major: #CDD2DA;
+  --it-primary: #2F6BD8;
+  --it-primary-ink: #ffffff;
+  --it-card-border: #E1E4EA;
+  --it-card-border-hover: #2F6BD8;
+  --it-shadow: 0 1px 2px rgba(17,21,33,.04), 0 4px 14px rgba(17,21,33,.05);
+  --it-up: #c62f2e;        /* 買超文字 */
+  --it-down: #008300;      /* 賣超文字 */
+  --it-up-bar: #e34948;    /* 買超柱／色塊 */
+  --it-down-bar: #008300;  /* 賣超柱／色塊 */
+  --it-up-fill: rgba(227,73,72,.14);
+  --it-down-fill: rgba(0,131,0,.12);
+  --it-up-ink: #b02827;    /* 疊在 fill 上的標籤小字（≥ 4.5:1） */
+  --it-down-ink: #006a00;
+  /* 合計的堆疊柱：三類法人用全站 8 色盤的藍／橘／紫，避開紅綠（這裡紅綠＝買超／賣超） */
+  --it-cat-foreign: #2a78d6;
+  --it-cat-trust: #eb6834;
+  --it-cat-dealer: #6250d6;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-institutional_trading{
+    color-scheme: dark;
+    --it-bg: #0D0D14;
+    --it-surface: #14161f;
+    --it-surface-2: #191b26;
+    --it-text-primary: #f2f4f8;
+    --it-text-secondary: #a7b0c0;
+    --it-text-muted: #7c8494;
+    --it-border: #262b3a;
+    --it-border-hair: #262b3a;
+    --it-grid-major: #3a4258;
+    --it-primary: #6b8fe8;
+    --it-primary-ink: #0b1220;
+    --it-card-border: #2A3F6A;
+    --it-card-border-hover: #3987E5;
+    --it-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+    --it-up: #e66767;
+    --it-down: #199e70;
+    --it-up-bar: #e66767;
+    --it-down-bar: #199e70;
+    --it-up-fill: rgba(230,103,103,.18);
+    --it-down-fill: rgba(25,158,112,.18);
+    --it-up-ink: #f08a8a;
+    --it-down-ink: #5fd0a0;
+    --it-cat-foreign: #3987e5;
+    --it-cat-trust: #d95926;
+    --it-cat-dealer: #9085e9;
+  }
+}
+html[data-theme="dark"] #panel-institutional_trading{
+  color-scheme: dark;
+  --it-bg: #0D0D14;
+  --it-surface: #14161f;
+  --it-surface-2: #191b26;
+  --it-text-primary: #f2f4f8;
+  --it-text-secondary: #a7b0c0;
+  --it-text-muted: #7c8494;
+  --it-border: #262b3a;
+  --it-border-hair: #262b3a;
+  --it-grid-major: #3a4258;
+  --it-primary: #6b8fe8;
+  --it-primary-ink: #0b1220;
+  --it-card-border: #2A3F6A;
+  --it-card-border-hover: #3987E5;
+  --it-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  --it-up: #e66767;
+  --it-down: #199e70;
+  --it-up-bar: #e66767;
+  --it-down-bar: #199e70;
+  --it-up-fill: rgba(230,103,103,.18);
+  --it-down-fill: rgba(25,158,112,.18);
+  --it-up-ink: #f08a8a;
+  --it-down-ink: #5fd0a0;
+  --it-cat-foreign: #3987e5;
+  --it-cat-trust: #d95926;
+  --it-cat-dealer: #9085e9;
+}
+
+#panel-institutional_trading *{box-sizing:border-box}
+#panel-institutional_trading{
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  color:var(--it-text-primary);
+}
+#panel-institutional_trading .it-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px; container:it-wrap / inline-size}
+
+/* ── Header ── */
+#panel-institutional_trading .it-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-institutional_trading .it-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-institutional_trading .it-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── 載入中／空／錯誤 ── */
+#panel-institutional_trading .it-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--it-text-muted); font-size:13px}
+#panel-institutional_trading .it-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--it-primary) 30%, transparent);
+  border-top-color:var(--it-primary); animation:statusSpin .7s linear infinite;
+}
+
+/* ── 篩選列（每組都有文字標籤 → 一律範圍版 chip，見 panel-ui-system） ── */
+#panel-institutional_trading .it-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:0 0 18px}
+#panel-institutional_trading .it-fgroup{display:flex; align-items:center; gap:9px; min-width:0}
+#panel-institutional_trading .it-flabel{font-size:12px; color:var(--it-text-muted); font-weight:600; white-space:nowrap}
+#panel-institutional_trading .it-scope{display:inline-flex; overflow:hidden; border:1px solid var(--it-border); border-radius:8px; background:var(--it-surface)}
+#panel-institutional_trading .it-scope button{
+  appearance:none; border:0; border-right:1px solid var(--it-border); background:transparent;
+  padding:7px 14px; font:inherit; font-size:12px; font-weight:600; color:var(--it-text-muted);
+  cursor:pointer; white-space:nowrap; transition:background .12s, color .12s;
+}
+#panel-institutional_trading .it-scope button:last-child{border-right:0}
+#panel-institutional_trading .it-scope button:hover:not(.active){background:var(--it-surface-2); color:var(--it-text-secondary)}
+#panel-institutional_trading .it-scope button.active{background:var(--it-primary); color:var(--it-primary-ink)}
+#panel-institutional_trading .it-scope button:focus-visible{outline:2px solid var(--it-primary); outline-offset:-2px}
+
+/* ── 卡片共用（hover 規範見 panel-ui-system 第 4 節） ── */
+#panel-institutional_trading .it-card{
+  background:var(--it-surface); border:1.5px solid var(--it-card-border); border-radius:12px; box-shadow:var(--it-shadow);
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+#panel-institutional_trading .it-card:hover{border-color:var(--it-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px)}
+
+/* ── KPI ── */
+#panel-institutional_trading .it-kpis{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; margin-bottom:32px}
+#panel-institutional_trading .it-kpi{padding:14px 16px 12px; display:flex; flex-direction:column; gap:4px; min-width:0; position:relative}
+#panel-institutional_trading .it-kpi svg rect{cursor:default}
+#panel-institutional_trading .it-kpi svg rect.on{stroke:var(--it-text-primary); stroke-width:1.5; vector-effect:non-scaling-stroke}
+#panel-institutional_trading .it-kpi-label{font-size:13px; font-weight:700; color:var(--it-text-secondary)}
+#panel-institutional_trading .it-kpi-val{font-size:24px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap}
+#panel-institutional_trading .it-kpi-val small{font-size:13px; font-weight:600; margin-left:3px}
+#panel-institutional_trading .it-kpi-sub{font-size:12px; color:var(--it-text-muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+#panel-institutional_trading .it-kpi svg{display:block; width:100%; height:34px; margin-top:4px}
+#panel-institutional_trading .it-kpi-foot{display:flex; justify-content:space-between; font-size:11.5px; color:var(--it-text-muted); font-variant-numeric:tabular-nums}
+#panel-institutional_trading .it-up{color:var(--it-up)}
+#panel-institutional_trading .it-down{color:var(--it-down)}
+
+/* ── 區段標題 ── */
+#panel-institutional_trading .it-sec-title{font-size:13.5px; font-weight:700; margin:0 0 18px}
+
+/* ── 走勢圖＋區間累計 ── */
+#panel-institutional_trading .it-top{display:grid; grid-template-columns:minmax(0,2.1fr) minmax(0,1fr); gap:14px; margin-bottom:32px; align-items:stretch}
+#panel-institutional_trading .it-chart-card{padding:14px 16px 12px; display:flex; flex-direction:column; min-width:0}
+/* 卡片標題列：寬畫面標題左、日期右同一列；手機日期換到標題正下方 */
+#panel-institutional_trading .it-card-head{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px}
+#panel-institutional_trading .it-card-title{font-size:13.5px; font-weight:700}
+#panel-institutional_trading .it-card-sub{font-size:11.5px; font-weight:600; color:var(--it-text-muted); font-variant-numeric:tabular-nums}
+#panel-institutional_trading .it-chart-canvas{position:relative; flex:1 1 auto; min-height:300px}
+#panel-institutional_trading .it-legend{margin-top:8px}
+
+#panel-institutional_trading .it-sum-card{padding:14px 16px; display:flex; flex-direction:column; min-width:0}
+#panel-institutional_trading .it-sum-list{flex:1; display:flex; flex-direction:column; justify-content:space-around}
+#panel-institutional_trading .it-sum-row{display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:4px 10px; padding:9px 0}
+#panel-institutional_trading .it-sum-name{font-size:13px; font-weight:700; color:var(--it-text-secondary)}
+#panel-institutional_trading .it-sum-track{position:relative; height:10px}
+#panel-institutional_trading .it-sum-track::before{content:""; position:absolute; left:50%; top:-3px; bottom:-3px; width:1px; background:var(--it-grid-major)}
+#panel-institutional_trading .it-sum-bar{position:absolute; top:0; height:10px; border-radius:2px}
+#panel-institutional_trading .it-sum-val{font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap}
+#panel-institutional_trading .it-sum-days{grid-column:2 / 4; font-size:11.5px; color:var(--it-text-muted); font-variant-numeric:tabular-nums}
+#panel-institutional_trading .it-sum-days b{font-weight:600; color:var(--it-text-secondary)}
+
+/* ── 逐期資料 ── */
+#panel-institutional_trading .it-table-ctrl-row{display:flex; justify-content:space-between; align-items:center; gap:12px 18px; flex-wrap:wrap; margin:0 0 18px}
+#panel-institutional_trading .it-table-ctrl-row .it-filters{margin:0}
+#panel-institutional_trading .it-table-controls-row{display:flex; gap:8px; align-items:center}
+#panel-institutional_trading .it-table-limit-select{
+  appearance:none; border:1px solid var(--it-border); border-radius:7px; background:var(--it-surface);
+  color:var(--it-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
+  cursor:pointer; transition:border-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+#panel-institutional_trading .it-table-limit-select:hover,
+#panel-institutional_trading .it-table-limit-select:focus-visible{outline:none; border-color:var(--it-primary)}
+#panel-institutional_trading .it-export-btn{
+  appearance:none; border:1px solid var(--it-border); border-radius:7px; background:var(--it-surface);
+  color:var(--it-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-institutional_trading .it-export-btn:hover{background:color-mix(in srgb, var(--it-primary) 10%, var(--it-surface)); border-color:var(--it-primary)}
+#panel-institutional_trading .it-export-btn svg{width:13px; height:13px; flex-shrink:0}
+
+#panel-institutional_trading .it-table-section{overflow:hidden}
+#panel-institutional_trading .it-table-wrap{overflow-x:auto}
+#panel-institutional_trading table.it-table{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; table-layout:fixed}
+#panel-institutional_trading .it-table th{
+  text-align:right; font-weight:700; color:var(--it-text-secondary); font-size:11px;
+  padding:10px 12px; background:var(--it-border); white-space:nowrap; letter-spacing:.04em;
+}
+#panel-institutional_trading .it-table thead tr.it-grp th{text-align:center; border-bottom:1px solid var(--it-card-border)}
+/* 日期／月份欄靠左：分組表頭那條 tr.it-grp th{center} 的優先度比較高，要帶完整路徑才蓋得過
+   （panel-ui-system 第 3 節「覆寫用的 class 要加元素類型」） */
+#panel-institutional_trading .it-table thead tr th.it-th-l{text-align:left; vertical-align:bottom; letter-spacing:0}
+#panel-institutional_trading .it-table td{text-align:right; padding:8px 12px; border-bottom:1px solid var(--it-border-hair); white-space:nowrap}
+#panel-institutional_trading .it-table tr:last-child td{border-bottom:none}
+#panel-institutional_trading .it-table tbody tr:hover td{background:var(--it-surface-2)}
+#panel-institutional_trading .it-table td.it-td-date{text-align:left; color:var(--it-text-secondary); font-weight:600}
+#panel-institutional_trading .it-table td.it-net{font-weight:650}
+#panel-institutional_trading .it-table .it-grp-sep{border-left:1px solid var(--it-card-border)}
+/* 買進／賣出疊在同一格：上買進、下賣出，第二行淡一階；這個視圖欄多，水平 padding 收窄（不動列高） */
+#panel-institutional_trading .it-table td.it-bs span{display:block; line-height:1.45}
+#panel-institutional_trading .it-table td.it-bs span + span{color:var(--it-text-secondary)}
+#panel-institutional_trading .it-table:has(td.it-bs) th,
+#panel-institutional_trading .it-table:has(td.it-bs) td{padding-left:8px; padding-right:8px}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  /* 篩選列：按鈕群組在手機換成下拉、並排一行（共用的 initPanelFilters，見 panel-ui-system「篩選列」） */
+  #panel-institutional_trading .it-filters{gap:10px 12px}
+  #panel-institutional_trading .it-kpis{grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px}
+  #panel-institutional_trading .it-kpi{padding:12px 12px 10px}
+  #panel-institutional_trading .it-kpi-sub{font-size:11.5px; letter-spacing:-.01em}
+  #panel-institutional_trading .it-top{grid-template-columns:minmax(0,1fr); gap:10px}
+  #panel-institutional_trading .it-card-head{flex-direction:column; align-items:flex-start; gap:2px}
+  /* 筆數＋匯出換到下一行時的排法由共用的 tableControlsLayout()（dropdown-select.js）處理 */
+  #panel-institutional_trading .it-table-wrap{-webkit-overflow-scrolling:touch}
+  #panel-institutional_trading .it-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--it-border)}
+  #panel-institutional_trading .it-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--it-surface); box-shadow:1px 0 0 var(--it-border)}
+  #panel-institutional_trading .it-table tbody tr:hover td:first-child{background:var(--it-surface-2)}
+}
+/* 中等寬度（使用者 2026-12-01 回報破版：面板約 950px 時四張卡各 215px，「買 6,472.76 · 賣 …」溢出卡片、
+   名稱被擠成兩行）。依面板本身的寬度切，不看視窗寬度——側欄展開／收合時面板可用寬度不同。
+   四張卡各要約 230px（最長的「買 …· 賣 … 億」約 190px＋內距）→ 面板 980px 以下兩欄；區間累計卡並排要
+   面板 920px 以上。平板直拿（744）也落在兩欄，取代 panel-ui-system
+   手機版型第 3 條「600～768px 恢復 4 欄」。 */
+@container it-wrap (max-width:980px){
+  #panel-institutional_trading .it-kpis{grid-template-columns:repeat(2, minmax(0,1fr))}
+}
+@container it-wrap (max-width:920px){
+  #panel-institutional_trading .it-top{grid-template-columns:minmax(0,1fr)}
+}

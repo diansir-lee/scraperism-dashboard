@@ -21,29 +21,31 @@
 //   new Chart(canvas, { ..., plugins: [monthAxisYearPlugin] })
 // clr 的 tickX／tickYear／tickY 來自 axisTickColors()；
 // gridMajor 比一般格線深一階（淺 #CDD2DA／深 #3a4258）。
-function buildMonthAxis(labels) {
+function buildMonthAxis(labels, step = 1, short = false) {
+  // step／short（可省略，tsFitDailyAxis 依實際寬度決定）：窄的時候（手機看近一年）
+  // short＝只寫數字「12」、年份只標在 1 月（第一個標籤的年份會跟 1 月的疊在一起）；
+  // 數字也放不下時 step＞1 隔幾個月才標一次。不傳就跟原本一樣。
   const starts = []
   labels.forEach((l, i) => { if (i === 0 || l.slice(0, 7) !== labels[i - 1].slice(0, 7)) starts.push(i) })
-  const names = new Map()
-  let first = true
+  const months = []
   starts.forEach((s, k) => {
     const e = (starts[k + 1] ?? labels.length) - 1
-    if (e - s < 3) return
-    const mo = +labels[s].slice(5, 7)
-    names.set(Math.floor((s + e) / 2), { month: `${mo} 月`, year: (first || mo === 1) ? `${labels[s].slice(0, 4)} 年` : '' })
-    first = false
+    if (e - s >= 3) months.push({ s, e })
   })
   // 每個月都不足 4 個交易日（例如「今年以來」剛跨年，只有 1 月頭幾天）時，
   // 上面一個都不會標，X 軸會整條空白——這時改成每個月都標，天數再少也標。
-  if (!names.size) {
-    starts.forEach((s, k) => {
-      const e = (starts[k + 1] ?? labels.length) - 1
-      const mo = +labels[s].slice(5, 7)
-      names.set(Math.floor((s + e) / 2), { month: `${mo} 月`, year: (k === 0 || mo === 1) ? `${labels[s].slice(0, 4)} 年` : '' })
-    })
-  }
+  if (!months.length) starts.forEach((s, k) => months.push({ s, e: (starts[k + 1] ?? labels.length) - 1 }))
+  const shown = months.filter((_, k) => k % step === 0)
+  const hasJan = shown.some(m => +labels[m.s].slice(5, 7) === 1)
+  const names = new Map()
+  shown.forEach((m, k) => {
+    const mo = +labels[m.s].slice(5, 7), y = labels[m.s].slice(0, 4)
+    const showYear = short ? (mo === 1 || (k === 0 && !hasJan)) : (k === 0 || mo === 1)
+    names.set(Math.floor((m.s + m.e) / 2), { month: short ? `${mo}` : `${mo} 月`, year: showYear ? (short ? y : `${y} 年`) : '' })
+  })
   const boundary = new Set(starts.filter(i => i > 0))
   return {
+    step, short,
     label: i => { const n = names.get(i); return !n ? '' : n.year ? [n.month, ''] : n.month },
     year: i => names.get(i)?.year ?? '',
     isBoundary: i => boundary.has(i),

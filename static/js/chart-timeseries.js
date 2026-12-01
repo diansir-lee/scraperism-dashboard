@@ -4,7 +4,9 @@
 // 各模組只準備資料，畫法全部在這裡：
 //   _xxChart = tsDrawChart(_xxChart, {
 //     canvas, kind: 'line'|'bar'|'stack', axis: 'month'|'day',
-//     labels, series: [{ label, color, data }], unit: '億'|'%'|'萬'|'戶'|'',
+//     labels, series: [{ label, color, data, colors? }], unit: '億'|'%'|'萬'|'戶'|'',
+//                         colors：柱狀圖每根柱子各自的顏色（可省略）
+//     stacked,             // 可省略：kind:'bar' 時改成堆疊柱狀圖
 //     legendEl,            // 可省略：有券商／ETF 選取標籤的圖，標籤就是圖例
 //     fmtTick, fmtTip,     // 可省略：預設「整數千分位＋空格＋單位」／「兩位小數＋單位」；fmtTip(v, dataPoint)
 //     tipExtra,            // 可省略：i => [{ label, text, color }]，tooltip 多加的列
@@ -147,6 +149,24 @@ function tsFitMonthlyAxis(chart) {
   chart.update('none')
 }
 
+// 日資料（axis:'day'）：月份標在該月中間。每個月的寬度放得下「12 月」＋8px 就照寫，
+// 放不下只寫數字（年份只標 1 月），連數字＋4px 都放不下才隔月——手機看近一年時
+// 一個月只有 27px，「12 月」會互相疊在一起（2026-12-01 institutional_trading）
+function tsFitDailyAxis(chart) {
+  const m = chart.$tsDaily
+  if (!m || !chart.chartArea || !m.labels.length) return
+  const months = new Set(m.labels.map(l => l.slice(0, 7))).size
+  const per = chart.chartArea.width / Math.max(1, months)
+  let step = 1, short = false
+  const wFull = measureAxisText('12 月', AXIS_X_FONT, TS_FF)
+  const wNum = measureAxisText('12', AXIS_X_FONT, TS_FF)
+  if (per < wFull + 8) { short = true; step = [1, 2, 3, 4, 6, 12].find(k => per * k >= wNum + 4) || 12 }
+  const ax = chart.$tsAxis
+  if (ax && ax.step === step && ax.short === short) return
+  chart.$tsAxis = buildMonthAxis(m.labels, step, short)
+  chart.update('none')
+}
+
 // ── 外掛：hover 垂直虛線 ────────────────────────────────────────────────────
 const tsCrosshairPlugin = {
   id: 'tsCrosshair',
@@ -213,16 +233,19 @@ function tsExternalTooltip(canvas, kind, fmtTip, tipExtra) {
     if (tipExtra) tipExtra(tooltip.dataPoints[0].dataIndex).forEach(x => {
       const row = document.createElement('div')
       row.className = 'ts-tt-row'
-      const sw = document.createElement('span')
-      sw.className = mark
-      sw.style.background = x.color
+      if (x.color) {   // 沒給顏色（例如同一根柱子的買進／賣出）就不畫色塊
+        const sw = document.createElement('span')
+        sw.className = mark
+        sw.style.background = x.color
+        row.appendChild(sw)
+      }
       const label = document.createElement('span')
       label.textContent = `${x.label}：`
       const val = document.createElement('span')
       val.className = 'ts-tt-val'
       val.textContent = x.text
       label.appendChild(val)
-      row.append(sw, label)
+      row.appendChild(label)
       el.appendChild(row)
     })
     el.classList.add('show')
@@ -257,8 +280,12 @@ function tsDrawChart(chart, cfg) {
 
   const datasets = series.map((s, i) => {
     if (kind === 'bar') {
-      return { type: 'bar', label: s.label, data: s.data, backgroundColor: s.color, borderColor: s.color,
-               borderRadius: 3, maxBarThickness: 22, categoryPercentage: .62, barPercentage: .85 }
+      // s.colors（可省略）：每根柱子各自的顏色，例如買超紅／賣超綠（institutional_trading）
+      // 日資料一年兩百多根，月資料的 .62 間距會細到看不見，日資料改密排
+      const c = s.colors || s.color
+      return { type: 'bar', label: s.label, data: s.data, backgroundColor: c, borderColor: c,
+               borderRadius: monthly ? 3 : 1, maxBarThickness: 22,
+               categoryPercentage: monthly ? .62 : .9, barPercentage: .85 }
     }
     const stack = kind === 'stack'
     return {
@@ -275,8 +302,11 @@ function tsDrawChart(chart, cfg) {
     }
   })
 
+  // cfg.stacked（可省略，只用在 kind:'bar'）：堆疊柱狀圖，正值往上、負值往下各自疊
+  //（institutional_trading 的外資＋投信＋自營商）
+  const barStacked = kind === 'bar' && !!cfg.stacked
   const y = {
-    position: 'left', stacked: kind === 'stack',
+    position: 'left', stacked: kind === 'stack' || barStacked,
     ticks: {
       color: clr.tickY, font: { family: TS_FF, ...AXIS_Y_FONT }, callback: fmtTick, precision: 0,
       // 月資料：刻度文字跟繪圖區之間多留 14px，第一個點不貼 Y 軸；固定 px，切換區間不會跳
@@ -302,7 +332,7 @@ function tsDrawChart(chart, cfg) {
     transitions: { resize: { animation: { duration: 0 } } },
     interaction: { mode: 'index', intersect: false },
     layout: { padding: { top: 8, right: 8 } },
-    onResize: ch => requestAnimationFrame(() => tsFitMonthlyAxis(ch)),
+    onResize: ch => requestAnimationFrame(() => { tsFitMonthlyAxis(ch); tsFitDailyAxis(ch) }),
     plugins: {
       legend: { display: false },
       tooltip: { enabled: false, external: tsExternalTooltip(canvas, kind, fmtTip, cfg.tipExtra) },
@@ -317,6 +347,7 @@ function tsDrawChart(chart, cfg) {
         grid: { color: g => g.chart.$tsAxis?.isBoundary(g.index) ? clr.gridMajor : 'transparent', drawTicks: false },
         border: { display: false },
         offset: kind === 'bar' || one,
+        stacked: barStacked,
       },
       y,
     },
@@ -329,6 +360,7 @@ function tsDrawChart(chart, cfg) {
   if (chart) {
     chart.$tsAxis = ax
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
+    chart.$tsDaily = monthly ? null : { labels }
     chart.data.labels = labels
     chart.data.datasets = datasets
     chart.options = opts
@@ -337,11 +369,13 @@ function tsDrawChart(chart, cfg) {
     chart = new Chart(canvas, { type, data: { labels, datasets }, options: opts, plugins: [tsCrosshairPlugin, monthAxisYearPlugin] })
     chart.$tsAxis = ax
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
+    chart.$tsDaily = monthly ? null : { labels }
     chart.update('none')
     // 在隱藏視圖裡建立時寬度是 0，等顯示出來再量一次
     requestAnimationFrame(() => chart.resize())
   }
   tsFitMonthlyAxis(chart)
+  tsFitDailyAxis(chart)
   if (cfg.legendEl) tsRenderLegend(cfg.legendEl, kind === 'line' ? 'line' : 'sq', series)
   return chart
 }

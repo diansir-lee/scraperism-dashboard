@@ -12,8 +12,8 @@
 // .dropdown-select-item 的顏色（結構已經在 components.css 定義好），
 // 見 panel-ui-system.md 的下拉選單規範。
 
-function enhanceDropdownSelect(selectId) {
-  const sel = document.getElementById(selectId)
+function enhanceDropdownSelect(selectOrId) {
+  const sel = typeof selectOrId === 'string' ? document.getElementById(selectOrId) : selectOrId
   if (!sel || sel.dataset.ddEnhanced) return
   sel.dataset.ddEnhanced = '1'
 
@@ -74,5 +74,118 @@ function enhanceDropdownSelect(selectId) {
     configurable: true,
   })
 
+  // 面板整批換選項（sel.innerHTML = ...，例如切換每日／每月時換筆數選項）也要同步按鈕文字
+  new MutationObserver(syncTrigger).observe(sel, { childList: true })
+
   syncTrigger()
+  return wrap
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 全站篩選列（使用者 2026-12-01 定案，規則見 panel-ui-system「篩選列」）：
+//   1. 面板裡所有 <select> 一律包成上面的按鈕＋浮動清單——原生 select 展開的清單
+//      寬度、字型、底色由作業系統決定，跟上方的選單對不齊、深色主題也不跟
+//      （使用者 2026-12-01 看到「近 30 筆」展開比按鈕窄）。
+//   2. 「文字標籤＋一組按鈕」的篩選群組（市場、期間、顯示…），手機版（≤768px）換成
+//      同步的下拉選單，幾組並排在同一行、放不下才換行；電腦版照舊是按鈕。按鈕列在
+//      手機上一組要佔一整行。按鈕跟下拉共用面板原本的狀態：選下拉＝點對應的按鈕，
+//      按鈕的 active 變了（不管誰改的）下拉跟著變。
+//   3. 表格的「筆數選單＋匯出」放在右側（跟標題或篩選同一行）時照舊；視窗窄到放不下、
+//      換到下一行自成一列時，靠左排、選單前面補「筆數」標籤（樣式同面板的 <p>-flabel）、
+//      匯出按鈕只留圖示（使用者 2026-12-01：判斷條件是「有沒有換行」，不是螢幕寬度）。
+//      見 tableControlsLayout()。
+// 面板不用寫任何程式：initPanelFilters() 在頁面載入後自動處理全部面板。
+// ══════════════════════════════════════════════════════════════════════════════
+
+function mobileChipSelect(group) {
+  if (!group || group.dataset.chipSelect) return
+  const buttons = [...group.querySelectorAll(':scope > button')]
+  if (buttons.length < 2) return
+  group.dataset.chipSelect = '1'
+  group.classList.add('has-chip-select')
+  const isActive = b => b.classList.contains('active') || b.getAttribute('aria-pressed') === 'true'
+  const sel = document.createElement('select')
+  sel.className = 'chip-select'
+  sel.setAttribute('aria-label', group.getAttribute('aria-label') || '')
+  sel.innerHTML = buttons.map((b, i) => `<option value="${i}">${b.textContent.trim()}</option>`).join('')
+  const sync = () => {
+    const i = buttons.findIndex(isActive)
+    if (i >= 0 && sel.value !== String(i)) sel.value = String(i)
+  }
+  sync()
+  group.after(sel)
+  sel.addEventListener('change', () => buttons[+sel.value]?.click())
+  new MutationObserver(sync).observe(group, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] })
+  const wrap = enhanceDropdownSelect(sel)
+  if (wrap) wrap.classList.add('chip-select-wrap')
+}
+
+function initPanelFilters(root = document) {
+  // 2. 有文字標籤的按鈕群組（標籤 class 一律 <p>-flabel，見 panel-ui-system）
+  root.querySelectorAll('.scraper-panel [class$="-flabel"]').forEach(label => {
+    const group = label.nextElementSibling
+    if (group && group.tagName !== 'SELECT' && group.querySelector(':scope > button')) mobileChipSelect(group)
+  })
+  // 1、3. 其餘的原生 select
+  root.querySelectorAll('.scraper-panel select').forEach(sel => {
+    if (sel.dataset.ddEnhanced) return
+    const limit = /limit/.test(sel.id)
+    if (limit && !sel.previousElementSibling?.classList.contains('tbl-limit-label')) {
+      const lb = document.createElement('span')
+      // 跟面板上方的篩選標籤同樣式（使用者 2026-12-01）：沿用面板自己的 <p>-flabel class
+      const flabel = sel.closest('.scraper-panel')?.querySelector('[class$="-flabel"]')
+      const cls = flabel && [...flabel.classList].find(c => c.endsWith('-flabel'))
+      lb.className = 'tbl-limit-label' + (cls ? ' ' + cls : '')
+      lb.textContent = '筆數'
+      sel.before(lb)
+    }
+    enhanceDropdownSelect(sel)
+    if (limit) tableControlsLayout(sel)
+  })
+}
+
+// 筆數選單＋匯出有沒有被擠到下一行。兩種排法：
+//   - 包在自己的一列（class 含 controls-row）：整列跟前一個兄弟比，換行了就給整列
+//     .tbl-ctrl-wrapped（佔滿一行、靠左、顯示「筆數」、匯出只留圖示）。
+//   - 跟其他控制項同一層（sfb_margin）：在前面插一個換行點 .tbl-break，換行了就給那一列
+//     .tbl-ctrl-wrapped-inline，換行點撐滿一行，筆數以後的元件排到下一行靠左。
+// 判斷一律先拿掉 class、用「放在右側」的完整樣子量——不然縮成圖示後變窄，又會擠回上一行
+// 來回跳。
+function tableControlsLayout(sel) {
+  const wrap = sel.closest('.dropdown-select-wrap')
+  if (!wrap || wrap.dataset.ctrlLayout) return
+  wrap.dataset.ctrlLayout = '1'
+  const label = wrap.previousElementSibling?.classList.contains('tbl-limit-label') ? wrap.previousElementSibling : null
+  const row = wrap.parentElement
+  const ownRow = /controls-row/.test(row.className)
+  let brk = null
+  if (!ownRow) {
+    brk = document.createElement('span')
+    brk.className = 'tbl-break'
+    ;(label || wrap).before(brk)
+  }
+  const host = ownRow ? row : row          // 要加 class 的那一列
+  const cls = ownRow ? 'tbl-ctrl-wrapped' : 'tbl-ctrl-wrapped-inline'
+  const visiblePrev = el => {
+    let p = el.previousElementSibling
+    while (p && !(p.offsetWidth || p.offsetHeight)) p = p.previousElementSibling
+    return p
+  }
+  let busy = false
+  const update = () => {
+    if (busy) return
+    busy = true
+    host.classList.remove(cls)
+    // 同一層的寫法要看選單跟後面的匯出鈕：只有匯出鈕被擠下去也算換行
+    const mine = ownRow ? [row] : [wrap, ...[...row.children].slice([...row.children].indexOf(wrap) + 1)]
+    const prev = visiblePrev(ownRow ? row : brk)
+    const bottom = prev ? prev.getBoundingClientRect().bottom - 1 : Infinity
+    const wrapped = !!prev && mine.some(el => el.offsetWidth > 0 && el.getBoundingClientRect().top >= bottom)
+    host.classList.toggle(cls, wrapped)
+    busy = false
+  }
+  new ResizeObserver(update).observe(ownRow ? row.parentElement : row)
+  update()
+}
+
+document.addEventListener('DOMContentLoaded', () => initPanelFilters())
