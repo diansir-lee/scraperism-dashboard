@@ -89,7 +89,8 @@ async function checkUpdateStatus(elId, apiUrl, onRetry) {
   if (window.Boot && window.Boot.consumeFresh(elId)) url += (url.includes('?') ? '&' : '?') + 'fresh=1'
   try {
     const d = await fetch(url).then(r => r.json())
-    if (!d.ok) { renderStatusBadge(elId, 'error', { onRetry }); return null }
+    // d.error：後端問不到來源（core/update_policy.py probe_failed）。不能當成「已最新」
+    if (!d.ok || d.error) { renderStatusBadge(elId, 'error', { onRetry }); return null }
     const cadence = d.cadence
     if (d.missing_count === 0) {
       renderStatusBadge(elId, 'latest', { period: d.latest_cached || d.latest_available, cadence })
