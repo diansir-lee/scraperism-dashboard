@@ -128,12 +128,17 @@ function itRenderKpis() {
   const mobile = _itMobile()
   // 卡片順序：合計、外資、投信、自營商（使用者 2026-12-01，跟走勢的法人按鈕一致）；
   // 「連 N 日買超」標籤使用者 2026-12-01 拿掉了
+  // 卡片標籤右側標資料日（使用者 2026-12-01）：法人資料收盤後才公布、上櫃又比上市晚，
+  // 白天看到的常是前一個交易日；合計只算兩市場都有的日子（itBuild），所以上櫃還沒公布時
+  // 合計 11/30、上市 12/01，切市場時日期跟著變
+  const last = days[days.length - 1]
+  const date = `<span class="it-kpi-date" title="資料日 ${last.d}">${last.d.slice(5)}</span>`
   box.innerHTML = _IT_TREND_ORDER.map(k => ({ k, n: _itName(k) })).map(w => {
-    const x = days[days.length - 1].v[w.k]
+    const x = last.v[w.k]
     const sum20 = days.slice(-20).reduce((a, d) => a + d.v[w.k].n, 0)
     const sub = mobile ? `買 ${itFmt0(x.b)} 億 · 賣 ${itFmt0(x.s)} 億` : `買 ${itFmt(x.b, false)} · 賣 ${itFmt(x.s, false)} 億`
     return `<div class="it-card it-kpi" data-k="${w.k}">
-      <div class="it-kpi-label">${w.n}</div>
+      <div class="it-kpi-head"><span class="it-kpi-label">${w.n}</span>${date}</div>
       <div class="it-kpi-val ${itCls(x.n)}">${itFmt(x.n)}<small>億</small></div>
       <div class="it-kpi-sub">${sub}</div>
       ${itSpark(days, w.k)}
