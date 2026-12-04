@@ -1,1 +1,1 @@
-{"cached_count":82,"cadence":"monthly","latest_available":"202610","latest_cached":"202610","missing":[],"missing_count":0,"newest_possible":"202611","ok":true,"skipped":false}
+{"cached_count":82,"cadence":"monthly","error":"無法取得年月清單：HTTPSConnectionPool(host='www.sitca.org.tw', port=443): Read timed out. (read timeout=60)","latest_available":"202610","latest_cached":"202610","missing":[],"missing_count":0,"newest_possible":"202611","ok":true,"skipped":false}
