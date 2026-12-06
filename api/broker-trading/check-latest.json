@@ -1,1 +1,1 @@
-{"latest":"202611","local":"202610","next":"202611","ok":true,"status":"partial","tpex_ok":true,"twse_ok":false}
+{"error":"TWSE API 連線失敗：Expecting value: line 1 column 1 (char 0)","ok":false}
