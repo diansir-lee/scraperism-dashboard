@@ -1,0 +1,82 @@
+/* ── 手機版網站的帳號密碼登入畫面＋側欄「登出」 ──────────────────────────────────
+   只有手機版網站（GitHub Pages）會載入這支：static/js/static-mode.js 在
+   SCRAPERISM_STATIC 時插入 <link>，電腦版不載入、不受影響。
+   規格：docs/superpowers/specs/2026-12-18-site-account-login-design.md
+   顏色一律用 variables.css 的全站 token，深淺色跟著 [data-theme] 自動切換；
+   標誌、品牌字比照開場畫面（boot.css），解鎖後接著出現的就是開場畫面。
+   ──────────────────────────────────────────────────────────────────────── */
+
+.site-gate{
+  --gate-ink:#fff;                       /* 按鈕字：淺色 #0369A1 底 5.9:1 */
+  position:fixed;inset:0;z-index:300;background:var(--page);
+  display:grid;place-items:center;overflow-y:auto;
+  padding:24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
+  transition:opacity .35s ease,visibility .35s;
+  font-family:system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif;
+}
+[data-theme="dark"] .site-gate{--gate-ink:#0b1220}   /* 深色 #38BDF8 底配白字只有 2.1:1，改深字 8.8:1 */
+.site-gate.done{opacity:0;visibility:hidden;pointer-events:none}
+
+.site-gate-card{
+  width:min(380px, 100%);margin:0;display:flex;flex-direction:column;align-items:stretch;gap:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-xl);
+  padding:32px 28px 26px;box-shadow:0 1px 2px rgba(17,21,33,.04), 0 8px 28px rgba(17,21,33,.08);
+}
+.site-gate-mark{display:flex;gap:5px;align-items:flex-end;justify-content:center;height:40px}
+.site-gate-mark i{display:block;width:8px;border-radius:3px;background:var(--blue)}
+.site-gate-mark i:nth-child(1){height:40%}
+.site-gate-mark i:nth-child(2){height:70%}
+.site-gate-mark i:nth-child(3){height:55%}
+.site-gate-mark i:nth-child(4){height:90%}
+.site-gate-mark i:nth-child(5){height:65%}
+.site-gate-brand{margin:-4px 0 0;text-align:center;font-family:"DM Mono",ui-monospace,Consolas,monospace;
+  font-size:20px;font-weight:500;letter-spacing:.02em;color:var(--tx1)}
+.site-gate-sub{margin:-8px 0 6px;text-align:center;font-size:13px;color:var(--tx2)}
+
+/* 帳號、密碼兩格靠近一點，跟按鈕之間留卡片的 14px 間距 */
+.site-gate-fields{display:flex;flex-direction:column;gap:10px}
+
+/* 16px：iOS 輸入框字小於 16px 時點下去會自動放大整頁 */
+.site-gate-input{
+  width:100%;box-sizing:border-box;height:46px;padding:0 14px;font:inherit;font-size:16px;
+  color:var(--tx1);background:var(--page);border:1px solid var(--line);border-radius:var(--r-md);
+  transition:border-color .15s, box-shadow .15s;
+}
+.site-gate-input::placeholder{color:var(--tx3)}
+.site-gate-input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb, var(--blue) 22%, transparent)}
+.site-gate-err{margin:-6px 0 -2px;min-height:18px;font-size:13px;line-height:18px;color:var(--r600)}
+
+.site-gate-btn{
+  height:46px;border:0;border-radius:var(--r-md);background:var(--blue);color:var(--gate-ink);
+  font:inherit;font-size:15px;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s;
+}
+.site-gate-btn:hover{background:var(--blue-hover)}
+.site-gate-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.site-gate-btn:disabled{cursor:default;opacity:.85}
+.site-gate-spin{display:none;width:15px;height:15px;border-radius:50%;flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--gate-ink) 35%, transparent);border-top-color:var(--gate-ink);
+  animation:statusSpin .7s linear infinite}
+.site-gate-btn.busy .site-gate-spin{display:inline-block}
+
+.site-gate-remember{display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:13px;color:var(--tx2);cursor:pointer;user-select:none;min-height:32px}
+.site-gate-remember input{width:16px;height:16px;margin:0;accent-color:var(--blue);cursor:pointer}
+
+/* ── 側欄「登出」：跟版號同一列，靠右 ── */
+.sb-version:has(.sb-logout){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sb-logout{
+  appearance:none;border:1px solid var(--line);border-radius:6px;background:transparent;
+  color:var(--tx2);font:inherit;font-size:12px;padding:3px 10px;cursor:pointer;
+  transition:color .15s, border-color .15s;
+}
+.sb-logout:hover{color:var(--blue);border-color:var(--blue)}
+.sb-logout:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+@media (max-width:768px){
+  .sb-logout{padding:7px 14px;font-size:13px}   /* 觸控目標 ≥ 32px */
+}
+
+@media (prefers-reduced-motion: reduce){
+  .site-gate{transition:none}
+  .site-gate-spin{animation:none}
+}

@@ -1,0 +1,14 @@
+/* ── 字型 ──────────────────────────────────────────────────────────────────
+   DM Mono（SIL Open Font License 1.1）：品牌字（header、開場畫面）。原本從
+   Google Fonts 載入，斷網時退回系統字、而且外部樣式表會擋住頁面渲染——改成
+   放在本機 static/fonts/。只收拉丁字元（英文字母、數字、標點）。 */
+@font-face{font-family:"DM Mono";font-style:normal;font-weight:400;font-display:swap;
+  src:url("../fonts/dm-mono-400.woff2") format("woff2")}
+@font-face{font-family:"DM Mono";font-style:normal;font-weight:500;font-display:swap;
+  src:url("../fonts/dm-mono-500.woff2") format("woff2")}
+
+/* Inter（SIL Open Font License 1.1）：介面內文字（2026-12-18 新色調的設計準則指定）。
+   可變字重 400–700，只收拉丁字元（英數、標點）；中文照舊落到系統字（微軟正黑體／蘋方）。 */
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;
+  src:url("../fonts/inter-var-latin.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}

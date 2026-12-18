@@ -1,0 +1,275 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   投資人年齡分布 (investor_agegroup)
+
+   路線 B — 獨立 per-panel token 系統（使用者明確授權）。比照
+   investor_account_openings / securities_deposits / sfb_investor_structure /
+   sfb_sbl 的儀表板視覺語言，token 前綴 --iag-*，數值對應 --iao-* 那組。
+   詳見 panel-ui-system.md「路線 B 共同樣式」。沒有 KPI 列（7 個類別對不上
+   4 張卡，使用者決定不做）。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-investor_agegroup{
+  color-scheme: light;
+  --iag-bg: #F5F7FA;
+  --iag-surface:       #FFFFFF;
+  --iag-surface-2: #F8FAFC;
+  --iag-text-primary: #0F172A;
+  --iag-text-secondary:#334155;
+  --iag-text-muted: #556275;
+  --iag-border: #E2E8F0;
+  --iag-border-hair: #EDF1F5;
+  --iag-primary: #0369A1;
+  --iag-primary-ink:   #FFFFFF;
+  --iag-grid: #E9EEF4;
+  --iag-card-border: #E2E8F0;
+  --iag-card-border-hover: #0369A1;
+  --iag-shadow: 0 4px 16px rgba(15,23,42,.05);
+  --iag-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
+  --iag-status-good:  #0ca30c;
+  --iag-up:   #e34948;
+  --iag-dn:   #16a34a;
+  /* 年齡層有先後順序 → 一個藍色由淺到深（0-19 最淺、61+ 最深），法人不是年齡、用中性灰。
+     2026-12-18 使用者定案；OKLCH 等距、dataviz validate_palette.js --ordinal 驗證：
+     亮度單調、相鄰差 ≥0.06、最淺一階對白卡 2.26:1。不用再給表頭加深版（表頭改用一般文字色）。 */
+  --iag-cat-1: #47B7F1;   /* 0-19 */
+  --iag-cat-2: #29A0D8;   /* 20-30 */
+  --iag-cat-3: #008AC1;   /* 31-40 */
+  --iag-cat-4: #0074A9;   /* 41-50 */
+  --iag-cat-5: #005E93;   /* 51-60 */
+  --iag-cat-6: #00497C;   /* 61+ */
+  --iag-cat-corp: #A3AEBD;/* 法人 */
+
+  background:var(--iag-bg); color:var(--iag-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-investor_agegroup{
+    color-scheme: dark;
+    --iag-bg:            #0B1120;
+    --iag-surface:       #111827;
+    --iag-surface-2:     #1A2234;
+    --iag-text-primary:  #F8FAFC;
+    --iag-text-secondary:#CBD5E1;
+    --iag-text-muted:    #94A3B8;
+    --iag-border:        #253041;
+    --iag-border-hair:   #1F2837;
+    --iag-primary:       #38BDF8;
+    --iag-primary-ink:   #0B1120;
+    --iag-grid:          #212A3A;
+    --iag-card-border:       #232C3D;
+    --iag-card-border-hover: #38BDF8;
+    --iag-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --iag-status-good:  #16c95f;
+    --iag-up:   #e66767;
+    --iag-dn:   #3fb87f;
+    /* 深色：同樣越年長越深（61+ 最接近底色，最大的一塊不刺眼）；最深一階對 #111827 2.52:1 */
+    --iag-cat-1: #86E5FF;
+    --iag-cat-2: #69C9F5;
+    --iag-cat-3: #4CADD8;
+    --iag-cat-4: #2B92BC;
+    --iag-cat-5: #0078A1;
+    --iag-cat-6: #005F86;
+    --iag-cat-corp: #4B5567;
+  }
+}
+html[data-theme="dark"] #panel-investor_agegroup{
+  color-scheme: dark;
+  --iag-bg:            #0B1120;
+  --iag-surface:       #111827;
+  --iag-surface-2:     #1A2234;
+  --iag-text-primary:  #F8FAFC;
+  --iag-text-secondary:#CBD5E1;
+  --iag-text-muted:    #94A3B8;
+  --iag-border:        #253041;
+  --iag-border-hair:   #1F2837;
+  --iag-primary:       #38BDF8;
+  --iag-primary-ink:   #0B1120;
+  --iag-grid:          #212A3A;
+  --iag-card-border:       #232C3D;
+  --iag-card-border-hover: #38BDF8;
+  --iag-shadow: 0 1px 2px rgba(0,0,0,.25);
+  --iag-status-good:  #16c95f;
+  --iag-up:   #e66767;
+  --iag-dn:   #3fb87f;
+  /* 深色：同樣越年長越深（61+ 最接近底色，最大的一塊不刺眼）；最深一階對 #111827 2.52:1 */
+  --iag-cat-1: #86E5FF;
+  --iag-cat-2: #69C9F5;
+  --iag-cat-3: #4CADD8;
+  --iag-cat-4: #2B92BC;
+  --iag-cat-5: #0078A1;
+  --iag-cat-6: #005F86;
+  --iag-cat-corp: #4B5567;
+}
+
+#panel-investor_agegroup *{box-sizing:border-box}
+#panel-investor_agegroup .iag-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-investor_agegroup .iag-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-investor_agegroup .iag-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-investor_agegroup .iag-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Filter row ── */
+#panel-investor_agegroup .iag-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-investor_agegroup .iag-fgroup{display:flex; align-items:center; gap:9px}
+#panel-investor_agegroup .iag-flabel{font-size:12px; color:var(--iag-text-muted); font-weight:600}
+#panel-investor_agegroup .iag-chip-row{display:inline-flex; border:1px solid var(--iag-border); border-radius:8px; overflow:hidden}
+#panel-investor_agegroup .iag-chip{
+  appearance:none; border:0; background:var(--iag-surface); color:var(--iag-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--iag-border); transition:background .15s, color .15s;
+}
+#panel-investor_agegroup .iag-chip:last-child{border-right:0}
+#panel-investor_agegroup .iag-chip:hover:not(.active){background:var(--iag-surface-2)}
+#panel-investor_agegroup .iag-chip.active{background:var(--iag-primary); color:var(--iag-primary-ink)}
+#panel-investor_agegroup .iag-chip:focus-visible{outline:2px solid var(--iag-primary); outline-offset:-2px}
+
+/* ── Chart cards ── */
+/* 趨勢圖吃剩下的所有寬度，最新結構卡固定 360px（橫條要有長度、增減那行要放得下；2026-12-18 由甜甜圈 250px 改）。 */
+/* 區段間距 32px：走勢圖區段 → 資料區段，明顯大於區段內的 18px，
+   讓兩個區段分得出來，見 panel-ui-system.md 垂直間距標準 */
+#panel-investor_agegroup .iag-charts-grid{display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:14px; margin-bottom:32px; align-items:stretch}
+/* 右欄 360px 之後，視窗 1000 寬時趨勢圖只剩約 260px 繪圖區 → 1100 以下改上下排 */
+@media (max-width:1100px){
+  #panel-investor_agegroup .iag-charts-grid{grid-template-columns:minmax(0,1fr)}
+}
+#panel-investor_agegroup .iag-card{
+  background:var(--iag-surface); border:1.5px solid var(--iag-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--iag-shadow); position:relative;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-investor_agegroup .iag-card:hover{
+  border-color:var(--iag-card-border-hover); box-shadow:var(--iag-shadow-hover); transform:translateY(-1px);
+}
+#panel-investor_agegroup .iag-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:8px; flex-wrap:wrap}
+#panel-investor_agegroup .iag-card-title{font-size:13.5px; font-weight:700}
+#panel-investor_agegroup .iag-card-sub{font-size:11.5px; color:var(--iag-text-muted); font-weight:600; font-variant-numeric:tabular-nums}
+#panel-investor_agegroup .iag-legend{display:flex; gap:12px; font-size:11.5px; color:var(--iag-text-secondary); flex-wrap:wrap; margin-top:10px}
+#panel-investor_agegroup .iag-legend-item{display:flex; align-items:center; gap:5px}
+#panel-investor_agegroup .iag-legend-sw{width:10px; height:10px; border-radius:2.5px; flex-shrink:0}
+#panel-investor_agegroup .iag-chart-canvas{position:relative; flex:1 1 auto; min-height:270px; overflow:hidden}
+/* 月度區間 12M／24M／36M：篩選版 toggle（panel-ui-system「Toggle／Chip」），靠右 */
+#panel-investor_agegroup .iag-card-head .iag-card-sub, #panel-investor_agegroup .iag-toggle-group{margin-left:auto}
+#panel-investor_agegroup .iag-toggle-group{display:flex; gap:2px; background:var(--iag-surface-2); border:1px solid var(--iag-border); border-radius:8px; padding:2px}
+#panel-investor_agegroup .iag-toggle-btn{
+  appearance:none; border:0; background:transparent; color:var(--iag-text-muted); font:inherit; font-size:12px; font-weight:600;
+  padding:4px 10px; border-radius:6px; cursor:pointer; transition:background .15s, color .15s;
+}
+#panel-investor_agegroup .iag-toggle-btn:hover:not(.active){color:var(--iag-text-primary)}
+#panel-investor_agegroup .iag-toggle-btn.active{background:var(--iag-surface); color:var(--iag-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+
+/* ── 最新結構：橫條＋人數＋增減 ── */
+#panel-investor_agegroup .iag-struct-find{font-size:12.5px; color:var(--iag-text-secondary); background:color-mix(in srgb, var(--iag-primary) 10%, var(--iag-surface)); border-radius:8px; padding:8px 10px; margin-bottom:12px; line-height:1.55}
+#panel-investor_agegroup .iag-struct-find b{color:var(--iag-text-primary)}
+#panel-investor_agegroup .iag-struct-note{font-size:11.5px; color:var(--iag-text-muted); margin:-4px 0 10px}
+#panel-investor_agegroup .iag-struct-cap{display:flex; justify-content:space-between; font-size:11px; color:var(--iag-text-muted); margin:0 0 8px 60px}
+#panel-investor_agegroup .iag-struct-bars{display:grid; gap:11px}
+#panel-investor_agegroup .iag-struct-top{display:grid; grid-template-columns:52px minmax(0,1fr) 58px; gap:8px; align-items:center; font-size:13px}
+#panel-investor_agegroup .iag-struct-nm{font-weight:600}
+#panel-investor_agegroup .iag-struct-trk{height:10px; background:var(--iag-border-hair); border-radius:5px; overflow:hidden}
+#panel-investor_agegroup .iag-struct-trk span{display:block; height:100%; border-radius:5px}
+#panel-investor_agegroup .iag-struct-pct{text-align:right; font-weight:700; font-variant-numeric:tabular-nums}
+#panel-investor_agegroup .iag-struct-dl{display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--iag-text-muted); margin:3px 0 0 60px; font-variant-numeric:tabular-nums; white-space:nowrap}
+#panel-investor_agegroup .iag-struct-dl em{font-style:normal; color:var(--iag-text-secondary); font-weight:600}
+
+/* ── Table ── */
+#panel-investor_agegroup .iag-table-head-row{display:flex; align-items:center; margin:0 0 18px}  /* 標題 → 篩選列 = 篩選列 → 表格 = 18px */
+/* 控制項全部移到標題下面一排：期間（範圍 chip）＋顯示（篩選 toggle）靠左、筆數／匯出靠右。
+   這一列有 flabel 文字標籤，算「篩選列」，下方間距照全站標準用 18px（同 .iag-filters）。 */
+#panel-investor_agegroup .iag-table-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 18px}
+#panel-investor_agegroup .iag-table-controls-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+#panel-investor_agegroup .iag-table-filters{gap:18px}  /* 同列篩選群組間距，全站 18px */
+#panel-investor_agegroup .iag-table-limit-select{
+  appearance:none; border:1px solid var(--iag-border); border-radius:7px; background:var(--iag-surface);
+  color:var(--iag-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
+  cursor:pointer; transition:border-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+#panel-investor_agegroup .iag-table-limit-select:hover{border-color:var(--iag-primary)}
+#panel-investor_agegroup .iag-table-limit-select:focus-visible{outline:none; border-color:var(--iag-primary)}
+#panel-investor_agegroup .iag-export-btn{
+  appearance:none; border:1px solid var(--iag-border); border-radius:7px; background:var(--iag-surface);
+  color:var(--iag-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-investor_agegroup .iag-export-btn:hover{background:color-mix(in srgb, var(--iag-primary) 10%, var(--iag-surface)); border-color:var(--iag-primary)}
+#panel-investor_agegroup .iag-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-investor_agegroup .iag-table-card{
+  background:var(--iag-surface); border:1.5px solid var(--iag-card-border); border-radius:12px;
+  box-shadow:var(--iag-shadow); overflow:hidden;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+#panel-investor_agegroup .iag-table-card:hover{
+  border-color:var(--iag-card-border-hover); box-shadow:var(--iag-shadow-hover); transform:translateY(-1px);
+}
+#panel-investor_agegroup .iag-table-scroll{overflow-x:auto}
+/* 16 欄——table-layout:fixed + colgroup 定寬，切筆數時欄寬不跳（見
+   panel-ui-system.md）；水平 padding 收緊到 6px 讓它擠得下。 */
+#panel-investor_agegroup .iag-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:1120px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-investor_agegroup .iag-table thead th{
+  text-align:right; font-weight:700; color:var(--iag-text-secondary); font-size:10.5px;
+  padding:9px 6px; background:var(--iag-border); white-space:nowrap; letter-spacing:.03em;
+  border-bottom:1px solid var(--iag-text-muted);
+}
+#panel-investor_agegroup .iag-table thead tr:first-child th{text-align:center; letter-spacing:.3px; font-size:11px}
+#panel-investor_agegroup .iag-table thead tr:first-child th.iag-th-l{text-align:left; vertical-align:bottom; letter-spacing:0}
+/* 總計跨兩列——跟「月份」一樣底部對齊，不要垂直置中；總計底下是單一靠右
+   數字（不像其他群組還分人數／佔比兩欄），表頭比照「月份」置左的模式覆寫
+   成置右。法人維持跟其他年齡層群組標籤一樣置中——它也是跨兩欄（人數／
+   佔比）的群組標籤，不是單欄小計。 */
+#panel-investor_agegroup .iag-table thead tr:first-child th.iag-th-total{vertical-align:bottom; text-align:right}
+/* 只限第一列表頭——月份、總計都 rowspan=2，第二列的 :first-child／:last-child
+   其實是「0-19 人數」跟「法人 佔比」，套到這裡會讓法人佔比表頭比底下數字
+   多縮 5px、對不齊。 */
+#panel-investor_agegroup .iag-table thead tr:first-child th:first-child, #panel-investor_agegroup .iag-table td:first-child{padding-left:11px}
+#panel-investor_agegroup .iag-table thead tr:first-child th:last-child, #panel-investor_agegroup .iag-table td:last-child{padding-right:11px}
+#panel-investor_agegroup .iag-table th.iag-grp-sep,
+#panel-investor_agegroup .iag-table td.iag-grp-sep{border-left:1px solid var(--iag-text-muted)}
+/* 手機表格放不下、保留左右滑時的提示（只在手機顯示） */
+#panel-investor_agegroup .iag-mt-hint{display:none; margin:8px 2px 0; font-size:11.5px; color:var(--iag-text-muted)}
+#panel-investor_agegroup .iag-table tbody td{
+  text-align:right; padding:8px 6px; border-bottom:1px solid var(--iag-border-hair);
+  color:var(--iag-text-primary); white-space:nowrap;
+}
+#panel-investor_agegroup .iag-table tbody td.iag-td-period{text-align:left; color:var(--iag-text-secondary); font-weight:600}
+#panel-investor_agegroup .iag-table tbody td.iag-td-pct{color:var(--iag-text-secondary)}
+#panel-investor_agegroup .iag-table tbody tr:last-child td{border-bottom:0}
+#panel-investor_agegroup .iag-table tbody tr:hover td{background:var(--iag-surface-2)}
+#panel-investor_agegroup .iag-up{color:var(--iag-up)}
+#panel-investor_agegroup .iag-dn{color:var(--iag-dn)}
+#panel-investor_agegroup .iag-nc{color:var(--iag-text-muted)}
+
+/* ── Loading / empty states ── */
+#panel-investor_agegroup .iag-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--iag-text-muted); font-size:13px}
+#panel-investor_agegroup .iag-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--iag-primary) 30%, transparent);
+  border-top-color:var(--iag-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-investor_agegroup *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-investor_agegroup .iag-header{flex-wrap:wrap}
+  /* 篩選列：按鈕群組在手機換成下拉、並排一行（共用的 initPanelFilters，panel-ui-system「篩選列」） */
+  #panel-investor_agegroup .iag-filters{display:flex; flex-wrap:wrap; gap:10px 12px}
+  #panel-investor_agegroup .iag-fgroup{display:flex; gap:9px}
+  #panel-investor_agegroup .iag-flabel{min-width:28px}
+  #panel-investor_agegroup .iag-filters .iag-chip-row, #panel-investor_agegroup .iag-fgroup .iag-chip-row{flex:1; display:flex}
+  #panel-investor_agegroup .iag-filters .iag-chip, #panel-investor_agegroup .iag-fgroup .iag-chip{flex:1; white-space:nowrap}
+  #panel-investor_agegroup .iag-table-scroll{-webkit-overflow-scrolling:touch}
+  #panel-investor_agegroup .iag-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--iag-border)}
+  #panel-investor_agegroup .iag-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--iag-surface); box-shadow:1px 0 0 var(--iag-border)}
+  #panel-investor_agegroup .iag-table tbody tr:hover td:first-child{background:var(--iag-surface-2)}
+  #panel-investor_agegroup .iag-mt-hint{display:block}
+}
+
+/* 手機篩選列：幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */
+@media (max-width:768px){ #panel-investor_agegroup .iag-table-filters{gap:10px 12px} }
