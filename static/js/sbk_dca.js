@@ -287,6 +287,7 @@ function sdcaRenderTable() {
   }
   const tbody = document.getElementById('sdca-tbody')
   if (tbody) tbody.innerHTML = rows
+  dtSetMeta('sdca-tbl-meta', d.labels, start, l => l)  // 標題旁的區間＋筆數（data-table.js）
 
   // 手機版（mobile-table.js）：7 欄切成兩個切面，「顯示」切累計戶數／成交金額，三類並排。
   // 成交金額沿用 sdcaFmtAmt（自己挑億／萬）：這個模組金額小（7.11 億、533.3 萬），整數億會失真

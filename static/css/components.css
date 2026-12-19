@@ -360,7 +360,9 @@ html[data-sidebar="collapsed"] .sidebar{width:0;min-width:0;border-right-width:0
 .mt-box{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .mt-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--tx1)}
 .mt-table th,.mt-table td{padding:10px 5px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line2)}
-.mt-table thead th{padding:9px 5px;font-size:11px;font-weight:600;color:var(--tx2);background:var(--line);border-bottom:1px solid var(--line)}
+/* 表頭不鋪底色、只在表頭跟表身之間畫一條較深的線（跟電腦版 data-table.css 同一套，使用者 2026-12-19） */
+.mt-table thead th{padding:9px 5px;font-size:11px;font-weight:600;color:var(--tx3);background:var(--card);border-bottom:1px solid color-mix(in srgb,var(--tx3) 45%,transparent)}
+.mt-table .mt-u{color:var(--tx3)}
 .mt-table .mt-first{text-align:left;padding-left:10px;font-weight:600}
 .mt-table thead .mt-first{font-weight:600}
 .mt-table tr > :last-child{padding-right:10px}
@@ -372,7 +374,7 @@ html[data-sidebar="collapsed"] .sidebar{width:0;min-width:0;border-right-width:0
 .mt-table.mt-scroll{width:max-content;min-width:100%}
 .mt-table.mt-scroll th,.mt-table.mt-scroll td{padding-left:10px}
 .mt-table.mt-scroll .mt-first{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--line)}
-.mt-table.mt-scroll thead .mt-first{background:var(--line);z-index:2}
+.mt-table.mt-scroll thead .mt-first{background:var(--card);z-index:2}
 /* 排行榜的兩行名稱欄：排名｜名稱（＋升降）／代號 */
 .mt-name{display:flex;align-items:center;gap:8px}
 .mt-rank{min-width:18px;text-align:right;font-size:12px;font-weight:700;color:var(--tx3)}

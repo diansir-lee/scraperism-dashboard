@@ -148,14 +148,12 @@ html[data-theme="dark"] #panel-dca_rank{
    分段靠區段間 32px 空白，不加色條（使用者 2026/10 選定） */
 #panel-dca_rank .dr-sec-title{margin:0 0 14px; font-size:13.5px; font-weight:700; color:var(--dr-text-primary)}
 #panel-dca_rank .dr-dual{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px}
-@media (max-width:860px){ #panel-dca_rank .dr-dual{grid-template-columns:minmax(0,1fr)} }
-#panel-dca_rank .dr-col{
-  background:var(--dr-surface); border:1.5px solid var(--dr-card-border); border-radius:12px;
-  overflow:hidden; box-shadow:var(--dr-shadow);
-  transition:border-color .15s, box-shadow .15s, transform .15s;
-}
-#panel-dca_rank .dr-col:hover{border-color:var(--dr-card-border-hover); box-shadow:var(--dr-shadow-hover); transform:translateY(-1px)}
-#panel-dca_rank .dr-col-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 16px 10px; min-height:54px}
+/* 窄版兩欄疊成一欄：第二欄的標題列要離上一張卡片比離自己的卡片遠，才看得出屬於下面那張 */
+@media (max-width:860px){ #panel-dca_rank .dr-dual{grid-template-columns:minmax(0,1fr); row-gap:24px} }
+/* 每欄＝卡片上方的標題列（.dt-head：上市／上櫃＋匯出）＋排行卡（.dt-card），外觀在 static/css/data-table.css。
+   min-height：一欄沒資料就沒有匯出鈕，標題列照樣跟有按鈕的那欄一樣高，兩張卡片頂端才對齊 */
+#panel-dca_rank .dr-colwrap{min-width:0}
+#panel-dca_rank .dr-colwrap > .dt-head{min-height:30px}
 /* 卡片標題：只寫區段標題沒講的那一維（類型分組→上市／上櫃；市場分組→個股／ETF） */
 #panel-dca_rank .dr-col-title{font-size:14px; font-weight:700; color:var(--dr-text-primary)}
 /* 該市場沒有這期資料（上櫃起始月較晚、公布日較晚）：說明原因，不留白卡 */
@@ -170,31 +168,17 @@ html[data-theme="dark"] #panel-dca_rank{
 #panel-dca_rank .dr-export-btn:hover{background:color-mix(in srgb, var(--dr-primary) 10%, var(--dr-surface)); border-color:var(--dr-primary)}
 #panel-dca_rank .dr-export-btn svg{width:13px; height:13px; flex-shrink:0}
 
-#panel-dca_rank .dr-table{width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; font-variant-numeric:tabular-nums}
+/* 欄寬：data-table.css 左右留白 12px、字級 13px，升降／代號／增減欄照這個量過（NEW 標籤、00679B、+12,345 不溢出） */
+#panel-dca_rank .dr-table{table-layout:fixed}
 #panel-dca_rank .dr-table col.c-no{width:48px}
-#panel-dca_rank .dr-table col.c-dlt{width:52px}
-#panel-dca_rank .dr-table col.c-code{width:64px}
+#panel-dca_rank .dr-table col.c-dlt{width:58px}
+#panel-dca_rank .dr-table col.c-code{width:72px}
 #panel-dca_rank .dr-table col.c-cnt{width:88px}
-#panel-dca_rank .dr-table col.c-chg{width:72px}
-#panel-dca_rank .dr-table thead th{
-  text-align:left; font-weight:700; color:var(--dr-text-secondary); font-size:10.5px;
-  padding:9px 10px; background:var(--dr-border); white-space:nowrap; letter-spacing:.04em;
-  border-bottom:1px solid var(--dr-text-muted);
-}
-#panel-dca_rank .dr-table th.th-c{text-align:center}
-#panel-dca_rank .dr-table th.th-r{text-align:right}
-#panel-dca_rank .dr-table tbody td{
-  padding:8px 10px; border-bottom:1px solid var(--dr-border-hair);
-  color:var(--dr-text-primary); vertical-align:middle; text-align:left;
-}
-#panel-dca_rank .dr-table td.td-c{text-align:center}
-#panel-dca_rank .dr-table td.td-r{text-align:right}
-#panel-dca_rank .dr-table tbody tr:last-child td{border-bottom:0}
-#panel-dca_rank .dr-table tbody tr:hover td{background:var(--dr-surface-2)}
-
-/* 排名數字全站一律淡灰字、不特別標示前幾名（使用者 2026/10）：名次本身就是順序，
-   金／銅色會跟紅漲慣例混淆 */
-#panel-dca_rank .dr-rank-num{font-size:12px; font-weight:700; color:var(--dr-text-muted)}
+#panel-dca_rank .dr-table col.c-chg{width:80px}
+/* 代號／名稱欄靠左、升降置中、戶數兩欄靠右（第一欄的名次由 data-table.css 的 .dt-ranked 處理） */
+#panel-dca_rank .dr-table th, #panel-dca_rank .dr-table td{text-align:left}
+#panel-dca_rank .dr-table th.th-c, #panel-dca_rank .dr-table td.td-c{text-align:center}
+#panel-dca_rank .dr-table th.th-r, #panel-dca_rank .dr-table td.td-r{text-align:right}
 
 #panel-dca_rank .dlt-badge{display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; line-height:1; gap:3px}
 #panel-dca_rank .dlt-badge.up{color:var(--dr-up)}
@@ -233,17 +217,10 @@ html[data-theme="dark"] #panel-dca_rank{
   #panel-dca_rank *{transition:none !important; animation:none !important}
 }
 
-/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
 @media (max-width:768px){
   #panel-dca_rank .dr-header{flex-wrap:wrap}
   #panel-dca_rank .dr-amounts{display:grid; gap:10px}
-  /* 名稱欄是彈性欄，390px 寬只剩 22px（只看得到一個字）：給表格最小寬度，卡片內左右捲動，卡片標題列不跟著捲 */
-  #panel-dca_rank .dr-col{overflow-x:auto; -webkit-overflow-scrolling:touch}
-  #panel-dca_rank .dr-col-head, #panel-dca_rank .dr-col-foot, #panel-dca_rank .dr-col-empty{position:sticky; left:0}
-  #panel-dca_rank .dr-table{min-width:500px}
-  #panel-dca_rank .dr-table thead tr:first-child th:nth-child(4){position:sticky; left:0; z-index:2; background:var(--dr-border)}
-  #panel-dca_rank .dr-table tbody td:nth-child(4){position:sticky; left:0; z-index:1; background:var(--dr-surface); box-shadow:1px 0 0 var(--dr-border), -1px 0 0 var(--dr-border)}
-  #panel-dca_rank .dr-table tbody tr:hover td:nth-child(4){background:var(--dr-surface-2)}
 }
 
 /* 手機篩選列：幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */

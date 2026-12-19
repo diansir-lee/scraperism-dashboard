@@ -128,15 +128,14 @@ html[data-theme="dark"] #panel-unrestricted_margin{
 #panel-unrestricted_margin .um-legend-line{width:18px; height:2px; border-radius:1px; flex-shrink:0}
 #panel-unrestricted_margin .um-legend-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
 
-/* ── Table head row ──
-   標題自己一行（.um-table-head-row），下面另一行放「切換表格本身要顯示
-   什麼值」的 scope toggle（左）＋ 筆數 select／匯出（右）——見
-   panel-ui-system.md 第2節：這組 toggle 切的是表格本身的時間粒度
-   （每日／每月，列數／每列意義都完全不同），不是單純篩選，所以跟標題
-   分開一行，且用「範圍」樣式（實心填色），不是「篩選」樣式。 */
-#panel-unrestricted_margin .um-table-head-row{display:flex; align-items:center; margin:0 0 14px}
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ──
+   標題列（.dt-head）放標題＋區間筆數＋匯出，篩選列（.dt-bar）放「切換表格本身要顯示
+   什麼值」的 scope toggle（左）＋ 筆數 select（右）——這組 toggle 切的是表格本身的時間粒度
+   （每日／每月，列數／每列意義都完全不同），不是單純篩選，所以用「範圍」樣式（實心填色），
+   不是「篩選」樣式。 */
 #panel-unrestricted_margin .um-table-title{font-size:13.5px; font-weight:700; color:var(--um-text-primary)}
-#panel-unrestricted_margin .um-table-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 14px}
+#panel-unrestricted_margin .um-fgroup{display:flex; align-items:center; gap:9px}
+#panel-unrestricted_margin .um-flabel{font-size:12px; color:var(--um-text-muted); font-weight:600; white-space:nowrap}
 #panel-unrestricted_margin .um-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
 
 /* 「範圍」樣式 toggle（每日／每月）——跟趨勢圖的「篩選」樣式 toggle
@@ -173,38 +172,10 @@ html[data-theme="dark"] #panel-unrestricted_margin{
 #panel-unrestricted_margin .um-export-btn svg{width:13px; height:13px; flex-shrink:0}
 
 /* ── Table ── */
-#panel-unrestricted_margin .um-table-section{
-  border:1.5px solid var(--um-card-border); border-radius:12px; overflow:hidden;
-  background:var(--um-surface); box-shadow:var(--um-shadow);
-  transition:border-color .15s, box-shadow .15s, transform .15s;
-}
-#panel-unrestricted_margin .um-table-section:hover{
-  border-color:var(--um-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
-}
 #panel-unrestricted_margin .um-table-wrap{overflow-x:auto}
-#panel-unrestricted_margin table.um-table{
-  width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums;
-  min-width:480px; table-layout:fixed;
-}
-#panel-unrestricted_margin .um-table th{
-  text-align:right; font-weight:700; color:var(--um-text-secondary); font-size:11px;
-  padding:10px 12px; background:var(--um-border); border-bottom:1px solid var(--um-text-muted);
-  white-space:nowrap; text-transform:uppercase; letter-spacing:.06em;
-}
-#panel-unrestricted_margin th.um-th-l{text-align:left; vertical-align:bottom; text-transform:none; letter-spacing:0}
-#panel-unrestricted_margin .um-table td{
-  text-align:right; padding:8px 12px; border-bottom:1px solid var(--um-border-hair);
-  color:var(--um-text-primary); white-space:nowrap;
-}
-#panel-unrestricted_margin .um-table tr:last-child td{border-bottom:none}
-#panel-unrestricted_margin .um-table tr:hover td{background:var(--um-surface-2)}
-#panel-unrestricted_margin td.um-td-date{text-align:left; color:var(--um-text-secondary); font-weight:600}
+#panel-unrestricted_margin table.um-table{min-width:480px; table-layout:fixed}
 
 /* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
 @media (max-width:768px){
   #panel-unrestricted_margin .um-header{flex-wrap:wrap}
-  #panel-unrestricted_margin .um-table-wrap{-webkit-overflow-scrolling:touch}
-  #panel-unrestricted_margin .um-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--um-border)}
-  #panel-unrestricted_margin .um-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--um-surface); box-shadow:1px 0 0 var(--um-border)}
-  #panel-unrestricted_margin .um-table tbody tr:hover td:first-child{background:var(--um-surface-2)}
 }

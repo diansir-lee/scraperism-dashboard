@@ -273,17 +273,18 @@ function btRenderRankingSummary(d) {
 function btRenderRankingTable(d) {
   const tbody = document.getElementById('bt-rank-tbody')
   if (!tbody) return
+  // 上市小計／上櫃小計／合計金額三欄是同列加總，加 dt-tot（data-table.css 的淡底）
   tbody.innerHTML = d.families.map(f => `<tr>
       <td class="td-l"><span class="bt-rank-num">${f.rank}</span></td>
       <td class="td-l td-code-val" title="${f.twse_total > 0 ? '* = 上市合計代號' : ''}">${f.family_code}${f.twse_total > 0 ? '*' : ''}</td>
       <td class="td-l td-name-val">${f.name}</td>
       <td class="grp-sep">${btFmtAmt(f.twse_broker)}</td>
       <td>${btFmtAmt(f.twse_prop)}</td>
-      <td class="td-total-val">${btFmtAmt(f.twse_total)}</td>
+      <td class="td-total-val dt-tot">${btFmtAmt(f.twse_total)}</td>
       <td class="grp-sep">${btFmtAmt(f.tpex_broker)}</td>
       <td>${btFmtAmt(f.tpex_prop)}</td>
-      <td class="td-total-val">${btFmtAmt(f.tpex_total)}</td>
-      <td class="grp-sep td-total-val">${btFmtAmt(f.total)}</td>
+      <td class="td-total-val dt-tot">${btFmtAmt(f.tpex_total)}</td>
+      <td class="grp-sep td-total-val dt-tot">${btFmtAmt(f.total)}</td>
       <td class="td-pct-val">${(f.market_share * 100).toFixed(2)}%</td>
       <td class="td-pct-val td-share-accent">${(f.broker_share_month * 100).toFixed(2)}%</td>
       <td class="td-pct-val">${(f.broker_share_ytd * 100).toFixed(2)}%</td>

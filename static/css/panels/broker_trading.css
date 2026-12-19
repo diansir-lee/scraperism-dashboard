@@ -158,9 +158,9 @@ html[data-theme="dark"] #panel-broker_trading{
 #panel-broker_trading .bt-sum-item{font-size:12.5px; color:var(--bt-text-secondary)}
 #panel-broker_trading .bt-sum-item b{color:var(--bt-text-primary); font-variant-numeric:tabular-nums; font-weight:700}
 
-/* ── Ranking / branch table ── */
-#panel-broker_trading .bt-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 14px}
+/* ── 券商排行／分點明細（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
 #panel-broker_trading .bt-card-title{font-size:13.5px; font-weight:700}
+/* 「顯示」那列只有手機有（.mt-slice）；電腦版藏起來時，標題列 → 表格維持沒標籤的 14px */
 #panel-broker_trading .bt-export-btn{
   appearance:none; border:1px solid var(--bt-border); border-radius:7px; background:var(--bt-surface);
   color:var(--bt-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
@@ -168,52 +168,21 @@ html[data-theme="dark"] #panel-broker_trading{
 }
 #panel-broker_trading .bt-export-btn:hover{background:color-mix(in srgb, var(--bt-primary) 10%, var(--bt-surface)); border-color:var(--bt-primary)}
 #panel-broker_trading .bt-export-btn svg{width:13px; height:13px; flex-shrink:0}
-#panel-broker_trading .bt-table-card{
-  background:var(--bt-surface); border:1.5px solid var(--bt-card-border); border-radius:12px;
-  box-shadow:var(--bt-shadow); overflow:hidden;
-  transition:transform .15s, box-shadow .15s, border-color .15s;
-}
-#panel-broker_trading .bt-table-card:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
 #panel-broker_trading .bt-table-scroll{overflow-x:auto}
-#panel-broker_trading .bt-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:920px; table-layout:fixed; font-variant-numeric:tabular-nums}
-#panel-broker_trading .bt-table thead th{
-  text-align:right; font-weight:700; color:var(--bt-text-secondary); font-size:10.5px;
-  padding:9px 10px; background:var(--bt-border); white-space:nowrap; letter-spacing:.04em;
-  border-bottom:1px solid var(--bt-text-muted);
-}
-/* 只有真的跨欄的群組表頭（如「上市／上櫃／合計」，靠 colspan 判斷）才置中，
-   不是「第一行」就置中——像分點明細這種只有單一行表頭的表，thead 的唯一
-   一行同時也是 tr:first-child，沒有 colspan 限定的話會被誤套用置中，
-   跟已經右對齊的 <td> 對不齊。 */
-#panel-broker_trading .bt-table thead tr:first-child th[colspan]{text-align:center; letter-spacing:.3px}
-#panel-broker_trading .bt-table thead tr:first-child th[rowspan]{vertical-align:bottom}
-/* 排行表 13 欄：欄寬以像素固定（量測自不折行的實際寬度），標題與數字都不折行；
-   表格總寬超過卡片時由 .bt-table-scroll 橫向捲動 */
-#panel-broker_trading .bt-rank-table th,
-#panel-broker_trading .bt-rank-table td{white-space:nowrap}
+#panel-broker_trading .bt-table{min-width:920px; table-layout:fixed}
+/* 排行表 13 欄：欄寬以像素固定（量測自不折行的實際寬度），表格總寬超過卡片時由 .bt-table-scroll 橫向捲動。
+   三個分組第一欄（上市經紀／上櫃經紀／合計金額）比當初量的多 8px：data-table.css 分組第一欄左邊多留 18px 空白代替直線 */
 /* 共用的 .td-name-val 是給 span 用的（inline-block＋省略），套在儲存格上會把欄寬壓縮，這裡還原成一般儲存格 */
 #panel-broker_trading .bt-rank-table td.td-name-val{display:table-cell; max-width:none; overflow:visible; text-overflow:clip}
-#panel-broker_trading .bt-table thead th.th-c{text-align:center}
-#panel-broker_trading .bt-table thead tr:first-child th.th-l{text-align:left; letter-spacing:0}
-#panel-broker_trading .bt-table th.grp-sep,
-#panel-broker_trading .bt-table td.grp-sep{border-left:1px solid var(--bt-text-muted)}
-#panel-broker_trading .bt-table .uc1{color:var(--bt-cat-1-ink)}
-#panel-broker_trading .bt-table .uc2{color:var(--bt-cat-2-ink)}
-#panel-broker_trading .bt-table tbody td{
-  padding:8px 10px; border-bottom:1px solid var(--bt-border-hair);
-  color:var(--bt-text-primary); text-align:right; white-space:nowrap;
-}
-#panel-broker_trading .bt-table tbody td.td-c{text-align:center; color:var(--bt-text-muted)}
+/* 代號／券商／分點／類型欄靠左（第一欄的名次由 data-table.css 處理） */
+#panel-broker_trading .bt-table thead tr:first-child th.th-l{text-align:left}
 #panel-broker_trading .bt-table tbody td.td-l{text-align:left}
-#panel-broker_trading .bt-rank-num{font-size:12px; font-weight:700; color:var(--bt-text-muted)}
-#panel-broker_trading .bt-table tbody tr:last-child td{border-bottom:0}
-#panel-broker_trading .bt-table tbody tr:hover td{background:var(--bt-surface-2)}
 #panel-broker_trading .td-code-val{color:var(--bt-text-secondary); font-size:12px}
 #panel-broker_trading .td-name-val{font-weight:600; color:var(--bt-text-primary); display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom}
-#panel-broker_trading .td-pct-val{color:var(--bt-primary); font-weight:600}
-#panel-broker_trading .bt-table tbody td.td-share-accent{color:var(--bt-share-accent)}
-#panel-broker_trading .mt-table td.td-share-accent{color:var(--bt-share-accent)}   /* 手機表格（mobile-table.js） */
-#panel-broker_trading .td-total-val{font-weight:700}
+/* 手機表格（mobile-table.js）沿用原本的強調：市占率主色、經紀市占率強調色、合計加粗；電腦版表格一律中性色 */
+#panel-broker_trading .mt-table td.td-pct-val{color:var(--bt-primary); font-weight:600}
+#panel-broker_trading .mt-table td.td-share-accent{color:var(--bt-share-accent)}
+#panel-broker_trading .mt-table td.td-total-val{font-weight:700}
 
 /* ── 券商走勢 card ── */
 #panel-broker_trading .bt-card{
@@ -275,17 +244,13 @@ html[data-theme="dark"] #panel-broker_trading{
   #panel-broker_trading *{transition:none !important; animation:none !important}
 }
 
-/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
 @media (max-width:768px){
   #panel-broker_trading .bt-header{flex-wrap:wrap}
   #panel-broker_trading .bt-ctrl-row{max-width:100%}
   #panel-broker_trading .bt-chip-row-sm{max-width:100%; min-width:0; overflow-x:auto; scrollbar-width:none}
   #panel-broker_trading .bt-chip-row-sm::-webkit-scrollbar{display:none}
   #panel-broker_trading .bt-chip-sm{flex-shrink:0}
-  #panel-broker_trading .bt-table-scroll{-webkit-overflow-scrolling:touch}
-  #panel-broker_trading .bt-table thead tr:first-child th:nth-child(3){position:sticky; left:0; z-index:2; background:var(--bt-border)}
-  #panel-broker_trading .bt-table tbody td:nth-child(3){position:sticky; left:0; z-index:1; background:var(--bt-surface); box-shadow:1px 0 0 var(--bt-border), -1px 0 0 var(--bt-border)}
-  #panel-broker_trading .bt-table tbody tr:hover td:nth-child(3){background:var(--bt-surface-2)}
 }
 
 /* 手機篩選列：幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */

@@ -218,21 +218,9 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
 #panel-sfb_investor_structure .sis-toggle-btn:hover:not(.active){color:var(--sis-text-primary)}
 #panel-sfb_investor_structure .sis-toggle-btn.active{background:var(--sis-surface); color:var(--sis-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
 
-/* ── Table ── */
-#panel-sfb_investor_structure .sis-table-card{
-  background:var(--sis-surface); border:1.5px solid var(--sis-card-border); border-radius:12px;
-  box-shadow:var(--sis-shadow); overflow:hidden;
-  transition:transform .15s, box-shadow .15s, border-color .15s;
-}
-#panel-sfb_investor_structure .sis-table-card:hover{
-  border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover); transform:translateY(-1px);
-}
-/* 標題＋控制列在卡片「外面、上方」（跟 securities_deposits / iao 一致），
-   不是包在有邊框的表格卡裡面 */
-#panel-sfb_investor_structure .sis-table-head-row{display:flex; align-items:center; margin:0 0 18px}  /* 標題 → 篩選列 = 篩選列 → 表格 = 18px */
-/* 表格自己的「期間」切換靠左、筆數／匯出靠右（比照 iag）。這一列有 flabel
-   文字標籤，算「篩選列」，下方間距照全站標準用 18px。 */
-#panel-sfb_investor_structure .sis-table-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 18px}
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+/* 篩選列：期間（手機多一組顯示）靠左、筆數靠右；間距由 .dt-head／.dt-bar 給 */
+#panel-sfb_investor_structure .sis-table-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}  /* 同列篩選群組間距，全站 18px */
 #panel-sfb_investor_structure .sis-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
 #panel-sfb_investor_structure .sis-table-limit-select{
   appearance:none; border:1px solid var(--sis-border); border-radius:7px; background:var(--sis-surface);
@@ -254,38 +242,12 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
 #panel-sfb_investor_structure .sis-table-scroll{overflow-x:auto}
 /* table-layout:fixed + colgroup 寬度——auto 版面會依當下顯示的列重算欄寬，
    切換筆數（12↔24）時欄寬會跳動。 */
-#panel-sfb_investor_structure .sis-table{width:100%; border-collapse:collapse; font-size:13px; min-width:888px; table-layout:fixed; font-variant-numeric:tabular-nums}
-#panel-sfb_investor_structure .sis-table thead th{
-  text-align:right; font-weight:700; color:var(--sis-text-secondary); font-size:11px;
-  padding:9px 14px; background:var(--sis-border); white-space:nowrap; letter-spacing:.04em;
-  border-bottom:1px solid var(--sis-text-muted);
-}
-#panel-sfb_investor_structure .sis-table thead tr:first-child th{text-align:center; letter-spacing:.3px; font-size:11px}
-/* 月份表頭要置左——選擇器得帶完整路徑，不然輸給上面 (1,2,3) 的
-   `thead tr:first-child th{text-align:center}`（見 panel-ui-system.md
-   「CSS 優先度：覆寫用的 class 要加上元素類型」）。 */
-#panel-sfb_investor_structure .sis-table thead tr:first-child th.sis-th-l{text-align:left; vertical-align:bottom; letter-spacing:0}
-/* 直向分組分隔線 — 跟表頭底線同一個格式（1px / --sis-text-muted）。
-   分隔線 class 同時套在 <th> 跟每列第一個 <td>（見 JS 的 render），
-   不然線會畫到一半就斷掉。 */
-#panel-sfb_investor_structure .sis-table th.sis-grp-sep,
-#panel-sfb_investor_structure .sis-table td.sis-grp-sep{border-left:1px solid var(--sis-text-muted)}
-#panel-sfb_investor_structure .sis-table .sis-uc1{color:var(--sis-cat-1-ink)}
-#panel-sfb_investor_structure .sis-table .sis-uc2{color:var(--sis-cat-2-ink)}
-#panel-sfb_investor_structure .sis-table .sis-uc3{color:var(--sis-cat-3-ink)}
-#panel-sfb_investor_structure .sis-table .sis-uc4{color:var(--sis-cat-4-ink)}
+#panel-sfb_investor_structure .sis-table{min-width:888px; table-layout:fixed}
+/* 手機表格（mobile-table.js）的類別名稱沿用類別色；電腦版表頭的組名是中性色（data-table.css） */
 #panel-sfb_investor_structure .mt-table .sis-uc1{color:var(--sis-cat-1-ink)}
 #panel-sfb_investor_structure .mt-table .sis-uc2{color:var(--sis-cat-2-ink)}
 #panel-sfb_investor_structure .mt-table .sis-uc3{color:var(--sis-cat-3-ink)}
 #panel-sfb_investor_structure .mt-table .sis-uc4{color:var(--sis-cat-4-ink)}
-#panel-sfb_investor_structure .sis-table tbody td{
-  text-align:right; padding:8px 14px; border-bottom:1px solid var(--sis-border-hair);
-  color:var(--sis-text-primary); white-space:nowrap;
-}
-#panel-sfb_investor_structure .sis-table tbody td.sis-td-period{text-align:left; color:var(--sis-text-secondary); font-weight:600}
-#panel-sfb_investor_structure .sis-table tbody td.sis-td-pct{color:var(--sis-text-secondary)}
-#panel-sfb_investor_structure .sis-table tbody tr:last-child td{border-bottom:0}
-#panel-sfb_investor_structure .sis-table tbody tr:hover td{background:var(--sis-surface-2)}
 
 /* ── Loading / empty states ── */
 #panel-sfb_investor_structure .sis-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sis-text-muted); font-size:13px}
@@ -303,16 +265,12 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
 @media (max-width:768px){
   #panel-sfb_investor_structure .sis-header{flex-wrap:wrap}
   /* 篩選列：按鈕群組在手機換成下拉、並排一行（共用的 initPanelFilters，panel-ui-system「篩選列」） */
-  #panel-sfb_investor_structure .sis-filters{display:flex; flex-wrap:wrap; gap:10px 12px}
+  #panel-sfb_investor_structure .sis-filters, #panel-sfb_investor_structure .sis-table-filters{display:flex; flex-wrap:wrap; gap:10px 12px}
   #panel-sfb_investor_structure .sis-fgroup{display:flex; gap:9px}
   #panel-sfb_investor_structure .sis-flabel{min-width:28px}
   #panel-sfb_investor_structure .sis-filters .sis-chip-row, #panel-sfb_investor_structure .sis-fgroup .sis-chip-row{flex:1; display:flex}
   #panel-sfb_investor_structure .sis-filters .sis-chip, #panel-sfb_investor_structure .sis-fgroup .sis-chip{flex:1; white-space:nowrap}
   #panel-sfb_investor_structure .sis-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
-  #panel-sfb_investor_structure .sis-table-scroll{-webkit-overflow-scrolling:touch}
-  #panel-sfb_investor_structure .sis-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--sis-border)}
-  #panel-sfb_investor_structure .sis-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--sis-surface); box-shadow:1px 0 0 var(--sis-border)}
-  #panel-sfb_investor_structure .sis-table tbody tr:hover td:first-child{background:var(--sis-surface-2)}
 }
 @media (min-width:600px) and (max-width:768px){
   #panel-sfb_investor_structure .sis-kpi-row{grid-template-columns:repeat(4,minmax(0,1fr))}

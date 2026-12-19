@@ -196,21 +196,25 @@ function drCard(market, type) {
   const d = _drData[market.id]
   const rows = d ? d[type.id] : null
   const title = _drLayout === 'type' ? market.name : type.name
+  // 資料表（static/css/data-table.css）：標題＋匯出放在卡片上方的 .dt-head，卡片裡只放表格
   const head = `
-    <div class="dr-col-head">
-      <span class="dr-col-title">${title}</span>
+    <div class="dt-head">
+      <div class="dt-title"><span class="dr-col-title">${title}</span></div>
       ${rows && rows.length ? `<button class="dr-export-btn" data-market="${market.id}" data-type="${type.id}"
         title="匯出${market.name}${type.name}排行為 XLSX">${_DR_EXPORT_ICON}匯出 XLSX</button>` : ''}
     </div>`
   if (!rows || !rows.length) {
-    return `<div class="dr-col" data-market="${market.id}" data-type="${type.id}">${head}
-      <div class="dr-col-empty">${d ? `${market.src}本月未公布${type.name}排行` : drMissingNote(market, _drPeriod)}</div>
+    return `<div class="dr-colwrap">${head}
+      <div class="dr-col dt-card" data-market="${market.id}" data-type="${type.id}">
+        <div class="dr-col-empty">${d ? `${market.src}本月未公布${type.name}排行` : drMissingNote(market, _drPeriod)}</div>
+      </div>
     </div>`
   }
   const note = drShortNote(market, type, _drPeriod, rows.length)
-  return `<div class="dr-col" data-market="${market.id}" data-type="${type.id}">${head}
+  return `<div class="dr-colwrap">${head}
+  <div class="dr-col dt-card" data-market="${market.id}" data-type="${type.id}">
     <div class="mt-wrap" id="dr-mt-${market.id}-${type.id}"></div>
-    <table class="dr-table mt-hide-mobile">
+    <table class="dr-table dt dt-ranked dt-dense mt-hide-mobile">
       <colgroup>
         <col class="c-no"><col class="c-dlt"><col class="c-code">
         <col class="c-name"><col class="c-cnt"><col class="c-chg">
@@ -228,6 +232,7 @@ function drCard(market, type) {
       <tbody>${drRows(type.id, rows, !!d.prev_period)}</tbody>
     </table>
     ${note ? `<div class="dr-col-foot">${note}</div>` : ''}
+  </div>
   </div>`
 }
 

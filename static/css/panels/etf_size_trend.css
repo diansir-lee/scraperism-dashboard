@@ -126,9 +126,7 @@ html[data-theme="dark"] #panel-etf_size_trend{
 #panel-etf_size_trend .est-drop-item.added{opacity:.4; cursor:default}
 #panel-etf_size_trend .est-drop-code{color:var(--est-text-muted); font-size:11px; flex:0 0 52px; font-variant-numeric:tabular-nums}
 
-/* ── Table head row + month select + export button ── */
-#panel-etf_size_trend .est-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; flex-wrap:wrap}
-#panel-etf_size_trend .est-table-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; flex-wrap:wrap}  /* 有文字標籤的篩選列 → 18px */
+/* ── ETF 規模排行：月份選單＋匯出（標題列／篩選列的排版在 static/css/data-table.css） ── */
 #panel-etf_size_trend .est-fgroup{display:flex; align-items:center; gap:9px}
 #panel-etf_size_trend .est-flabel{font-size:12px; color:var(--est-text-muted); font-weight:600; white-space:nowrap}
 #panel-etf_size_trend .est-month-select{
@@ -161,43 +159,21 @@ html[data-theme="dark"] #panel-etf_size_trend{
 #panel-etf_size_trend .est-export-btn:hover{background:color-mix(in srgb, var(--est-primary) 10%, var(--est-surface)); border-color:var(--est-primary)}
 #panel-etf_size_trend .est-export-btn svg{width:13px; height:13px; flex-shrink:0}
 
-/* ── Table ── */
-#panel-etf_size_trend .est-table-card{
-  background:var(--est-surface); border:1.5px solid var(--est-card-border); border-radius:12px;
-  box-shadow:var(--est-shadow); overflow:hidden;
-  transition:transform .15s, box-shadow .15s, border-color .15s;
-}
-#panel-etf_size_trend .est-table-card:hover{border-color:var(--est-card-border-hover); box-shadow:var(--est-shadow-hover); transform:translateY(-1px)}
+/* ── Table（外觀在 static/css/data-table.css，這裡只留欄寬、對齊、省略） ── */
 #panel-etf_size_trend .est-table-scroll{overflow-x:auto}
 /* 欄寬是 <colgroup> 的固定 px，每欄＝max(不換行表頭, 最長的實際資料)＋padding
-   （Playwright 量過，2026/10）；min-width＝各欄合計＋名稱最少 150px，比容器寬就水平
-   捲動，不壓縮欄寬。容器比較寬時多出來的寬度全給名稱欄。改了表頭要重量。 */
-#panel-etf_size_trend .est-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:1052px; table-layout:fixed; font-variant-numeric:tabular-nums}
-#panel-etf_size_trend .est-table thead th{
-  /* 不加 letter-spacing——理由同 wmt_onshore_fund_detail 那份 CSS 的
-     說明：跟 text-align:right + white-space:nowrap 搭在一起會讓右對齊
-     的表頭文字溢出 padding，跟資料對不齊。
-     表頭不換行，欄寬照表頭需要的寬度給——做法同 wofd，見 .est-table 的說明。 */
-  text-align:right; font-weight:700; color:var(--est-text-secondary); font-size:10.5px;
-  padding:9px 14px; background:var(--est-border); white-space:nowrap;
-  border-bottom:1px solid var(--est-text-muted);
-}
+   （Playwright 量過，2026/10；data-table.css 9 欄以上左右留白收成 8px，比當時的 14px 窄，欄寬沿用）；
+   min-width＝各欄合計＋名稱最少 150px，比容器寬就水平捲動，不壓縮欄寬。
+   容器比較寬時多出來的寬度全給名稱欄。改了表頭要重量。 */
+#panel-etf_size_trend .est-table{min-width:1052px; table-layout:fixed}
 #panel-etf_size_trend .est-table thead th.th-c{text-align:center}
 #panel-etf_size_trend .est-table thead th.th-l{text-align:left}
-#panel-etf_size_trend .est-table tbody td{
-  padding:0 14px; height:33px; border-bottom:1px solid var(--est-border-hair);
-  color:var(--est-text-primary); vertical-align:middle; text-align:right;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
+#panel-etf_size_trend .est-table tbody td{overflow:hidden; text-overflow:ellipsis}
 #panel-etf_size_trend .est-table tbody td.td-c{text-align:center}
 #panel-etf_size_trend .est-table tbody td.td-l{text-align:left}
-#panel-etf_size_trend .est-table tbody tr:last-child td{border-bottom:0}
-#panel-etf_size_trend .est-table tbody tr:hover td{background:var(--est-surface-2)}
-#panel-etf_size_trend .est-rank-num{font-size:12px; font-weight:700; color:var(--est-text-muted)}
 #panel-etf_size_trend .td-name-val{font-weight:600}
 #panel-etf_size_trend .est-dist-val{color:var(--est-text-secondary); font-size:12px}
 #panel-etf_size_trend .est-ccy-val{color:var(--est-text-secondary); font-size:12px}
-#panel-etf_size_trend .est-share-val{color:var(--est-primary); font-weight:600}
 
 /* ── Loading / empty states ── */
 #panel-etf_size_trend .est-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--est-text-muted); font-size:13px}
@@ -211,13 +187,9 @@ html[data-theme="dark"] #panel-etf_size_trend{
   #panel-etf_size_trend *{transition:none !important; animation:none !important}
 }
 
-/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
 @media (max-width:768px){
   #panel-etf_size_trend .est-header{flex-wrap:wrap}
-  #panel-etf_size_trend .est-table-scroll{-webkit-overflow-scrolling:touch}
-  #panel-etf_size_trend .est-table thead tr:first-child th:nth-child(3){position:sticky; left:0; z-index:2; background:var(--est-border)}
-  #panel-etf_size_trend .est-table tbody td:nth-child(3){position:sticky; left:0; z-index:1; background:var(--est-surface); box-shadow:1px 0 0 var(--est-border), -1px 0 0 var(--est-border)}
-  #panel-etf_size_trend .est-table tbody tr:hover td:nth-child(3){background:var(--est-surface-2)}
 }
 
 /* 手機表格（mobile-table.js）：長名稱（含英文）可換行，不撐寬表格 */

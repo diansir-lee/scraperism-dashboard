@@ -185,11 +185,7 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
 #panel-wmt_onshore_fund_detail .wofd-drop-item.added{opacity:.4; cursor:default}
 #panel-wmt_onshore_fund_detail .wofd-drop-pct{color:var(--wofd-text-muted); font-size:11px}
 
-/* ── Table head row + export button ── */
-#panel-wmt_onshore_fund_detail .wofd-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; flex-wrap:wrap}
-/* 標題自己一行、下一行是有文字標籤的篩選列：標題 → 篩選列 8px，篩選列 → 卡片 18px（見 panel-ui-system.md「垂直間距標準」） */
-#panel-wmt_onshore_fund_detail .wofd-table-head-row:has(+ .wofd-table-ctrl-row){margin-bottom:18px}  /* 標題 → 有標籤的篩選列 18px */
-#panel-wmt_onshore_fund_detail .wofd-table-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; flex-wrap:wrap}
+/* ── 月度資料／基金明細：標題＋匯出（標題列／篩選列的排版在 static/css/data-table.css） ── */
 #panel-wmt_onshore_fund_detail .wofd-card-title-text{font-size:13.5px; font-weight:700}
 #panel-wmt_onshore_fund_detail .wofd-export-btn{
   appearance:none; border:1px solid var(--wofd-border); border-radius:7px; background:var(--wofd-surface);
@@ -199,18 +195,13 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
 #panel-wmt_onshore_fund_detail .wofd-export-btn:hover{background:color-mix(in srgb, var(--wofd-primary) 10%, var(--wofd-surface)); border-color:var(--wofd-primary)}
 #panel-wmt_onshore_fund_detail .wofd-export-btn svg{width:13px; height:13px; flex-shrink:0}
 
-/* ── Table ── */
-#panel-wmt_onshore_fund_detail .wofd-table-card{
-  background:var(--wofd-surface); border:1.5px solid var(--wofd-card-border); border-radius:12px;
-  box-shadow:var(--wofd-shadow); overflow:hidden;
-  transition:transform .15s, box-shadow .15s, border-color .15s;
-}
-#panel-wmt_onshore_fund_detail .wofd-table-card:hover{border-color:var(--wofd-card-border-hover); box-shadow:var(--wofd-shadow-hover); transform:translateY(-1px)}
+/* ── Table（外觀在 static/css/data-table.css，這裡只留欄寬、對齊、省略） ── */
 #panel-wmt_onshore_fund_detail .wofd-table-scroll{overflow-x:auto}
-#panel-wmt_onshore_fund_detail .wofd-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:760px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-wmt_onshore_fund_detail .wofd-table{min-width:760px; table-layout:fixed}
 /* 欄寬是 <colgroup> 的固定 px，每欄＝max(不換行表頭, 最長的實際資料)
    ＋padding（Playwright 量過，2026/10，明細表量的是 81 個月全部基金，不只
-   畫面上的前 300 檔）；min-width 是全部欄寬的合計，表格比容器寬時交給
+   畫面上的前 300 檔；data-table.css 9 欄以上左右留白收成 8px，比當時的 14px 窄，欄寬沿用）；
+   min-width 是全部欄寬的合計，表格比容器寬時交給
    .wofd-table-scroll 水平捲動，不要壓縮欄寬——壓縮會讓表頭溢出、數字被
    ellipsis 截斷。容器比較寬時，多出來的寬度依比例分給各欄。明細表的基金
    名稱欄也給固定 px（300），不要留成彈性欄——彈性欄會吃掉全部多出來的
@@ -218,36 +209,17 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
    （使用者要求，2026/10）。改了表頭文字要重量，不要用估的。 */
 #panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table{min-width:1292px}
 #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table{min-width:1230px}
-#panel-wmt_onshore_fund_detail .wofd-table thead th{
-  /* 不加 letter-spacing——跟 text-align:right + white-space:nowrap 搭在
-     一起時，瀏覽器會把最後一個字元後面那段看不見的字距也算進文字寬度，
-     導致右對齊的表頭文字實際往右溢出儲存格的 padding，跟底下資料的右
-     邊界對不齊（欄位標題字數多、欄寬窄時最明顯，例如「定時定額扣款
-     人數」）。
-     表頭不換行（使用者要求，2026/10）：欄寬改成照表頭需要的寬度給，見上方。 */
-  text-align:right; font-weight:700; color:var(--wofd-text-secondary); font-size:10.5px;
-  padding:9px 14px; background:var(--wofd-border); white-space:nowrap;
-  border-bottom:1px solid var(--wofd-text-muted);
-}
 #panel-wmt_onshore_fund_detail .wofd-table thead th.th-c{text-align:center}
 #panel-wmt_onshore_fund_detail .wofd-table thead th.th-l{text-align:left}
-#panel-wmt_onshore_fund_detail .wofd-table tbody td{
-  padding:0 14px; height:33px; border-bottom:1px solid var(--wofd-border-hair);
-  color:var(--wofd-text-primary); vertical-align:middle; text-align:right;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
+#panel-wmt_onshore_fund_detail .wofd-table tbody td{overflow:hidden; text-overflow:ellipsis}
 #panel-wmt_onshore_fund_detail .wofd-table tbody td.td-c{text-align:center}
 #panel-wmt_onshore_fund_detail .wofd-table tbody td.td-l{text-align:left}
 /* 明細載入失敗時的訊息列（月份選單保留在上方，見 wofdLoadDetail） */
-#panel-wmt_onshore_fund_detail .wofd-table tbody td.wofd-detail-msg{text-align:left; white-space:normal; color:var(--wofd-text-muted); height:auto; padding:28px 14px}
+#panel-wmt_onshore_fund_detail .wofd-table tbody td.wofd-detail-msg{text-align:left; white-space:normal; color:var(--wofd-text-muted); font-weight:500; padding:28px 14px}
 /* 投信公司欄要完整顯示、不能被省略——公司名稱不像基金名稱那麼長（最長
    八個字，如「富蘭克林華美投信」），沒必要犧牲可讀性用 ellipsis+title
    hover 才看得到全名，欄位真的不夠寬就讓它換行，高度會自動撐開。 */
 #panel-wmt_onshore_fund_detail .wofd-table tbody td.td-full{white-space:normal; overflow:visible; text-overflow:clip}
-#panel-wmt_onshore_fund_detail .wofd-table tbody tr:last-child td{border-bottom:0}
-#panel-wmt_onshore_fund_detail .wofd-table tbody tr:hover td{background:var(--wofd-surface-2)}
-#panel-wmt_onshore_fund_detail .wofd-rank-num{font-size:12px; font-weight:700; color:var(--wofd-text-muted)}
-#panel-wmt_onshore_fund_detail .td-pct-val{color:var(--wofd-primary); font-weight:600}
 #panel-wmt_onshore_fund_detail .td-name-val{font-weight:600}
 #panel-wmt_onshore_fund_detail .wofd-table-footnote{font-size:11.5px; color:var(--wofd-text-muted); padding:9px 12px; border-top:1px solid var(--wofd-border-hair)}
 
@@ -327,19 +299,9 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
   #panel-wmt_onshore_fund_detail *{transition:none !important; animation:none !important}
 }
 
-/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
 @media (max-width:768px){
   #panel-wmt_onshore_fund_detail .wofd-header{flex-wrap:wrap}
-  #panel-wmt_onshore_fund_detail .wofd-table-scroll{-webkit-overflow-scrolling:touch}
-  /* 明細表的基金名稱欄電腦版 300px，手機上固定在左邊會只剩 50px 看數字，縮成 160px（名稱照舊 ellipsis＋title） */
-  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table{min-width:1090px}
-  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table col:first-child{width:160px !important}  /* 電腦版欄寬寫在 <col style>，要 !important 才蓋得過 */
-  #panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table thead tr:first-child th:nth-child(2){position:sticky; left:0; z-index:2; background:var(--wofd-border)}
-  #panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table tbody td:nth-child(2){position:sticky; left:0; z-index:1; background:var(--wofd-surface); box-shadow:1px 0 0 var(--wofd-border), -1px 0 0 var(--wofd-border)}
-  #panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table tbody tr:hover td:nth-child(2){background:var(--wofd-surface-2)}
-  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table thead tr:first-child th:nth-child(1){position:sticky; left:0; z-index:2; background:var(--wofd-border)}
-  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table tbody td:nth-child(1){position:sticky; left:0; z-index:1; background:var(--wofd-surface); box-shadow:1px 0 0 var(--wofd-border), -1px 0 0 var(--wofd-border)}
-  #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table tbody tr:hover td:nth-child(1){background:var(--wofd-surface-2)}
 }
 
 /* 手機表格（mobile-table.js）：基金明細點一列開基金明細卡片；長名稱（含英文）一律可換行，不撐寬表格 */

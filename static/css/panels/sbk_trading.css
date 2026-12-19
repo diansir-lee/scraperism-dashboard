@@ -158,10 +158,9 @@ html[data-theme="dark"] #panel-sbk_trading{
 #panel-sbk_trading .sbk-type-yuanta-pct{color:var(--sbk-text-secondary); font-weight:700}
 #panel-sbk_trading .sbk-type-yuanta-amt{color:var(--sbk-text-muted); margin-left:auto}
 
-/* ── Ranking table ── */
-#panel-sbk_trading .sbk-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 14px}
+/* ── 券商排行（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
 #panel-sbk_trading .sbk-card-title{font-size:13.5px; font-weight:700}
-#panel-sbk_trading .sbk-table-controls-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+/* 「顯示」那列只有手機有（.mt-slice）；電腦版藏起來時，標題列 → 表格維持沒標籤的 14px */
 #panel-sbk_trading .sbk-export-btn{
   appearance:none; border:1px solid var(--sbk-border); border-radius:7px; background:var(--sbk-surface);
   color:var(--sbk-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
@@ -169,37 +168,18 @@ html[data-theme="dark"] #panel-sbk_trading{
 }
 #panel-sbk_trading .sbk-export-btn:hover{background:color-mix(in srgb, var(--sbk-primary) 10%, var(--sbk-surface)); border-color:var(--sbk-primary)}
 #panel-sbk_trading .sbk-export-btn svg{width:13px; height:13px; flex-shrink:0}
-#panel-sbk_trading .sbk-table-card{
-  background:var(--sbk-surface); border:1.5px solid var(--sbk-card-border); border-radius:12px;
-  box-shadow:var(--sbk-shadow); overflow:hidden;
-  transition:transform .15s, box-shadow .15s, border-color .15s;
-}
-#panel-sbk_trading .sbk-table-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
 #panel-sbk_trading .sbk-table-scroll{overflow-x:auto}
-#panel-sbk_trading .sbk-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:720px; table-layout:fixed; font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-table{min-width:720px; table-layout:fixed}
 #panel-sbk_trading .sbk-table col.c-no{width:54px}
-#panel-sbk_trading .sbk-table col.c-dlt{width:54px}
+#panel-sbk_trading .sbk-table col.c-dlt{width:58px}   /* data-table.css 左右留白 12px，NEW 標籤要 58px 才不溢出 */
 #panel-sbk_trading .sbk-table col.c-code{width:62px}
 #panel-sbk_trading .sbk-table col.c-amt{width:15%}
 #panel-sbk_trading .sbk-table col.c-pct{width:10%}
-#panel-sbk_trading .sbk-table thead th{
-  text-align:right; font-weight:700; color:var(--sbk-text-secondary); font-size:10.5px;
-  padding:9px 10px; background:var(--sbk-border); white-space:nowrap; letter-spacing:.04em;
-  border-bottom:1px solid var(--sbk-text-muted);
-}
+/* 升降欄置中、代號／名稱欄靠左（第一欄的名次由 data-table.css 的 .dt-ranked 處理） */
 #panel-sbk_trading .sbk-table thead th.th-c{text-align:center}
 #panel-sbk_trading .sbk-table thead th.th-l{text-align:left}
-#panel-sbk_trading .sbk-table tbody td{
-  padding:0 10px; height:33px; border-bottom:1px solid var(--sbk-border-hair);
-  color:var(--sbk-text-primary); vertical-align:middle; text-align:right; white-space:nowrap;
-}
 #panel-sbk_trading .sbk-table tbody td.td-c{text-align:center}
 #panel-sbk_trading .sbk-table tbody td.td-l{text-align:left}
-#panel-sbk_trading .sbk-table tbody tr:last-child td{border-bottom:0}
-#panel-sbk_trading .sbk-table tbody tr:hover td{background:var(--sbk-surface-2)}
-/* 排名數字全站一律淡灰字、不特別標示前幾名（使用者 2026/10）：名次本身就是順序，
-   金／銅色會跟紅漲慣例混淆 */
-#panel-sbk_trading .sbk-rank-num{font-size:12px; font-weight:700; color:var(--sbk-text-muted)}
 #panel-sbk_trading .dlt-badge{display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; line-height:1; gap:3px}
 #panel-sbk_trading .dlt-badge.up{color:var(--sbk-up)}
 #panel-sbk_trading .dlt-badge.dn{color:var(--sbk-dn)}
@@ -210,8 +190,9 @@ html[data-theme="dark"] #panel-sbk_trading{
   border-radius:4px; padding:1px 4px; font-size:10px; font-weight:700; letter-spacing:.3px;
 }
 #panel-sbk_trading .td-code-val{color:var(--sbk-text-secondary)}
-#panel-sbk_trading .td-name-val{font-weight:600; color:var(--sbk-text-primary); display:inline-block; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-#panel-sbk_trading .td-pct-val{color:var(--sbk-accent); font-weight:600}
+#panel-sbk_trading .td-name-val{font-weight:600; color:var(--sbk-text-primary); display:inline-block; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom}
+/* 市佔率強調色只留在手機表格（mobile-table.js）；電腦版表格一律中性色 */
+#panel-sbk_trading .mt-table .td-pct-val{color:var(--sbk-accent); font-weight:600}
 
 /* ── Type-share chart card ── */
 #panel-sbk_trading .sbk-card{
@@ -272,11 +253,7 @@ html[data-theme="dark"] #panel-sbk_trading{
   #panel-sbk_trading *{transition:none !important; animation:none !important}
 }
 
-/* 手機（≤768px），規則見 panel-ui-system「手機版型」。表格固定的是名稱欄（排行表的名次欄不固定） */
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
 @media (max-width:768px){
   #panel-sbk_trading .sbk-header{flex-wrap:wrap}
-  #panel-sbk_trading .sbk-table-scroll{-webkit-overflow-scrolling:touch}
-  #panel-sbk_trading .sbk-table thead tr:first-child th:nth-child(4){position:sticky; left:0; z-index:2; background:var(--sbk-border)}
-  #panel-sbk_trading .sbk-table tbody td:nth-child(4){position:sticky; left:0; z-index:1; background:var(--sbk-surface); box-shadow:1px 0 0 var(--sbk-border), -1px 0 0 var(--sbk-border)}
-  #panel-sbk_trading .sbk-table tbody tr:hover td:nth-child(4){background:var(--sbk-surface-2)}
 }

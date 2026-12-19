@@ -11,7 +11,11 @@ function mbThemeColors() {
     short  : dark ? '#e0a94a' : '#c2790a',
     amt    : dark ? '#2dd4bf' : '#0d9488',
     ratio  : dark ? '#a78bfa' : '#7c3aed',
-    fill   : dark ? 'rgba(56,189,248,.18)' : 'rgba(3,105,161,.12)',
+    // 「今年以來」剛跨年時的去年對照柱、右邊空位（跟 market_amount 同一組）
+    ghost     : dark ? '#4a5165' : '#c3c8d2',
+    futureFill: dark ? 'rgba(255,255,255,.025)' : 'rgba(17,21,33,.025)',
+    futureLine: dark ? '#CBD5E1' : '#334155',
+    futureText: dark ? '#94A3B8' : '#556275',
     grid: dark ? '#212A3A'   : '#E9EEF4',
     gridMajor: dark ? '#3a4258' : '#CDD2DA',   // X 軸月交界線，比一般格線深一階
     ...axisTickColors(),  // tickX／tickYear／tickY，見 static/js/chart-axis.js
@@ -72,19 +76,18 @@ function mbChartExternalTooltip(context) {
   const tooltipEl = document.getElementById('mb-html-tooltip')
   if (!tooltipEl) return
   const { chart, tooltip } = context
-  if (tooltip.opacity !== 0 && tooltip.dataPoints) {
+  const points = (tooltip.dataPoints || []).filter(dp => dp.parsed.y != null)
+  if (tooltip.opacity !== 0 && points.length) {
     const m = _MB_METRICS[_mbMetric]
     tooltipEl.innerHTML = ''
     const titleEl = document.createElement('div')
     titleEl.className = 'mb-tt-title'
-    titleEl.textContent = (tooltip.title && tooltip.title[0]) || ''
+    titleEl.textContent = ((tooltip.title && tooltip.title[0]) || '') + (points[0].dataIndex < (chart.$mbGhost || 0) ? '（去年）' : '')
     tooltipEl.appendChild(titleEl)
-    tooltip.dataPoints.forEach(dp => {
+    // 只有一條序列：不放色塊（panel-ui-system「外部 HTML tooltip」）
+    points.forEach(dp => {
       const row = document.createElement('div')
       row.className = 'mb-tt-row'
-      const line = document.createElement('span')
-      line.className = 'mb-tt-line'
-      line.style.background = dp.dataset.borderColor
       // 「標籤：數值 單位」包在同一個 span，避免 flex gap 把冒號跟數值撐開
       const label = document.createElement('span')
       label.textContent = `${dp.dataset.label}：`
@@ -92,7 +95,7 @@ function mbChartExternalTooltip(context) {
       val.className = 'mb-tt-val'
       val.textContent = `${mbFmtNum(dp.parsed.y, m.digits)}${m.unit === '%' ? '%' : ` ${m.unit}`}`
       label.appendChild(val)
-      row.append(line, label)
+      row.append(label)
       tooltipEl.appendChild(row)
     })
     mbPositionTooltip(chart, tooltipEl, tooltip)
@@ -178,18 +181,56 @@ function mbInitToggles() {
   }
 }
 
-// "YYYY/MM/DD" → Date（本地時區午夜，純比較大小用，不涉及時區轉換問題）
+// 「今年以來」剛跨年只有幾根柱子時，比照 market_amount：圖固定 _MB_YTD_SLOTS 格，今天停在正中間——
+// 左半邊是最近 _MB_YTD_SLOTS/2 個交易日（去年的畫灰色當對照），右半邊留給接下來的交易日。
+// 每天多一根今年、左邊退一根去年；去年退完後今年往右長，填滿全部格數後就是一般的今年以來。
+const _MB_YTD_SLOTS = 40
+
+// 回傳 { labels, data, ghost, pad }：labels／data 是真的有的交易日；
+// ghost＝開頭幾筆是去年（灰色對照，只在「今年以來」剛跨年時 > 0）；pad＝右邊留幾格空位
 function mbCurrentSeries() {
-  if (!_mbTrendData) return { labels: [], data: [] }
+  const empty = { labels: [], data: [], ghost: 0, pad: 0 }
+  if (!_mbTrendData) return empty
   const m = _MB_METRICS[_mbMetric]
-  let labels = [..._mbTrendData.labels]
-  let data = _mbTrendData[_mbMarket][m.field].map(m.scale)
-  if (!labels.length) return { labels, data }
+  const allLabels = _mbTrendData.labels
+  const allData = _mbTrendData[_mbMarket][m.field].map(m.scale)
+  if (!allLabels.length) return empty
 
   // 近三月／近一年／今年以來的起點，見 static/js/chart-axis.js 的 dateRangeStart()
-  const start = dateRangeStart(labels, _mbRange)
-  labels = labels.slice(start); data = data.slice(start)
-  return { labels, data }
+  let start = dateRangeStart(allLabels, _mbRange), pad = 0
+  if (_mbRange === 'ytd') {
+    const n = allLabels.length, ytd = n - start, half = _MB_YTD_SLOTS / 2
+    if (ytd <= half) { start = Math.max(0, n - half); pad = _MB_YTD_SLOTS - half }
+    else if (ytd < _MB_YTD_SLOTS) pad = _MB_YTD_SLOTS - ytd
+  }
+  const labels = allLabels.slice(start)
+  const year = labels[labels.length - 1].slice(0, 4)
+  const ghost = _mbRange === 'ytd' ? labels.filter(l => l.slice(0, 4) < year).length : 0
+  return { labels, data: allData.slice(start), ghost, pad }
+}
+
+// 「今年以來」右邊留給接下來交易日的空位：淡底＋今天右緣一條虛線，夠寬時寫「接下來的交易日」
+const _mbFuturePlugin = {
+  id: 'mbFuture',
+  beforeDatasetsDraw(chart) {
+    const pad = chart.$mbPad || 0, real = chart.$mbReal || 0
+    if (!pad || !real) return
+    const x = chart.scales.x, { top, bottom, right } = chart.chartArea
+    const left = (x.getPixelForValue(real - 1) + x.getPixelForValue(real)) / 2
+    const clr = mbThemeColors(), ctx = chart.ctx
+    ctx.save()
+    ctx.fillStyle = clr.futureFill
+    ctx.fillRect(left, top, right - left, bottom - top)
+    ctx.setLineDash([2, 3]); ctx.lineWidth = 1; ctx.strokeStyle = clr.futureLine
+    ctx.beginPath(); ctx.moveTo(left, top); ctx.lineTo(left, bottom); ctx.stroke()
+    if (pad >= 8 && right - left >= 64) {
+      const cx = (left + right) / 2, cy = (top + bottom) / 2
+      ctx.fillStyle = clr.futureText
+      ctx.font = `11px ${_MB_FF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText('接下來的', cx, cy - 8); ctx.fillText('交易日', cx, cy + 8)
+    }
+    ctx.restore()
+  },
 }
 
 function mbDrawChart() {
@@ -197,19 +238,19 @@ function mbDrawChart() {
   const clr = mbThemeColors()
   const m   = _MB_METRICS[_mbMetric]
   const seriesColor = clr[m.colorKey]
-  const { labels, data } = mbCurrentSeries()
-  const axis = buildMonthAxis(labels)  // 月份置中、月交界格線，見 static/js/chart-axis.js
-  const xGridColor = ctx => axis.isBoundary(ctx.index) ? clr.gridMajor : 'transparent'
+  const { labels, data, ghost, pad } = mbCurrentSeries()
+  // 月份置中、月交界格線，見 static/js/chart-axis.js；有灰色去年對照時強制標出新年度第一個月
+  const axis = buildMonthAxis(labels, 1, false, ghost > 0)
+  // 灰（去年）藍（今年）交界不畫線：顏色已經分開了（同 market_amount）
+  const xGridColor = ctx => axis.isBoundary(ctx.index) && !(ghost && ctx.index === ghost) ? clr.gridMajor : 'transparent'
+  const chartLabels = labels.concat(Array(pad).fill(''))
 
+  // 柱狀（使用者 2026-12-19 指定，原本折線＋填色）：Y 軸從 0 起算，高低是真實比例；
+  // 柱子規格跟 market_amount／chart-timeseries.js 的日資料柱狀圖同一組
   const datasets = [{
-    type: 'line', label: m.label, data, yAxisID: 'y',
-    borderColor: seriesColor, backgroundColor: clr.fill,
-    pointBackgroundColor: seriesColor, pointBorderColor: seriesColor,
-    borderWidth: 2, borderCapStyle: 'round', borderJoinStyle: 'round',
-    pointRadius: tsDailyPointRadius(data.length),  // 點不多時每天畫圓點，太密不畫，見 chart-timeseries.js
-    pointHoverRadius: 5, pointHoverBorderWidth: 2,
-    tension: .3, fill: true,
-    clip: false,  // hover 圓點落在最右/最左一點時不被繪圖區裁掉一半
+    type: 'bar', label: m.label, data: data.concat(Array(pad).fill(null)), yAxisID: 'y',
+    backgroundColor: labels.map((_, i) => i < ghost ? clr.ghost : seriesColor),
+    borderRadius: 1, maxBarThickness: 22, categoryPercentage: .9, barPercentage: .85,
   }]
 
   const opts = {
@@ -228,12 +269,13 @@ function mbDrawChart() {
       x: {
         ticks: { color: clr.tickX, font: { family: _MB_FF, ...MONTH_AXIS_X_FONT }, maxRotation: 0, autoSkip: false, callback: v => (_mbChart?.$tsAxis || axis).label(v) },
         grid: { color: xGridColor, drawTicks: false },
-        offset: labels.length === 1,  // 只有一點時置中，不然會貼在最左邊
+        offset: true,  // 柱狀圖：每根柱子置中在自己的格子裡，月交界線落在兩個月之間
       },
       y: {
         position: 'left',
         afterFit: yAxisFlushLeft,  // 最寬的刻度貼齊左緣、跟卡片標題對齊（chart-axis.js）
-        grace: '8%',  // 上下各留空間，曲線不貼頂/底
+        min: 0,       // 柱狀一律從 0 開始，高低才是真實比例（不從 0 開始會把起伏放大）
+        grace: '8%',  // 上方留空間，最高的柱子不貼頂
         ticks: {
           color: clr.tickY, font: { family: _MB_FF, ...MONTH_AXIS_Y_FONT },
           callback: v => mbFmtNum(v, 0) + (m.unit === '%' ? '%' : ` ${m.unit}`),
@@ -247,34 +289,32 @@ function mbDrawChart() {
   if (!canvas) return
 
   if (_mbChart) {
-    _mbChart.data.labels = labels
+    _mbChart.data.labels = chartLabels
     _mbChart.data.datasets = datasets
-    _mbChart.options.scales.x.ticks.color = clr.tickX
-    _mbChart.options.scales.x.ticks.callback = opts.scales.x.ticks.callback
-    _mbChart.options.scales.x.grid.color  = xGridColor
-    _mbChart.options.scales.x.offset      = opts.scales.x.offset
-    _mbChart.options.scales.y.ticks.color = clr.tickY
-    _mbChart.options.scales.y.ticks.callback = opts.scales.y.ticks.callback
-    _mbChart.options.scales.y.grid.color  = clr.grid
-    // 先換上這次的軸再 update：不然會用上一個區間的軸畫出錯的標籤
-    _mbChart.$tsAxis = axis
-    _mbChart.$tsDaily = { labels }
-    _mbChart.update()
+    _mbChart.options = opts
   } else {
-    _mbChart = new Chart(canvas, { data: { labels, datasets }, options: opts, plugins: [_mbCrosshairPlugin, monthAxisYearPlugin] })
-    _mbChart.$tsAxis = axis
-    _mbChart.$tsDaily = { labels }
+    _mbChart = new Chart(canvas, { data: { labels: chartLabels, datasets }, options: opts,
+      plugins: [_mbFuturePlugin, _mbCrosshairPlugin, monthAxisYearPlugin] })
   }
+  // 先換上這次的軸再 update：不然會用上一個區間的軸畫出錯的標籤。
+  // labels 尾端有空白格，monthAxisYearPlugin／tsFitDailyAxis 用真的交易日那份
+  _mbChart.$tsAxis = axis
+  _mbChart.$tsDaily = { labels, keepNewYear: ghost > 0 }
+  _mbChart.$mbReal = labels.length; _mbChart.$mbPad = pad; _mbChart.$mbGhost = ghost
+  _mbChart.update()
   tsFitDailyAxis(_mbChart)  // static/js/chart-timeseries.js：寬度不夠時換成較疏的標籤
 
   const legend = document.getElementById('mb-legend')
   if (legend) {
     legend.innerHTML = `
       <div class="mb-legend-item">
-        <div class="mb-legend-line" style="background:${seriesColor}"></div>
-        <div class="mb-legend-dot"  style="background:${seriesColor}"></div>
+        <div class="mb-legend-sq" style="background:${seriesColor}"></div>
         ${m.label}
-      </div>`
+      </div>` + (ghost ? `
+      <div class="mb-legend-item">
+        <div class="mb-legend-sq" style="background:${clr.ghost}"></div>
+        去年（對照）
+      </div>` : '')
   }
 }
 
@@ -337,6 +377,7 @@ function mbRenderTable() {
   }
   const tbody = document.getElementById('mb-table-body')
   if (tbody) tbody.innerHTML = html
+  dtSetMeta('mb-tbl-meta', rows, startIdx)  // 標題旁的區間＋筆數（data-table.js）
 
   // 手機版（mobile-table.js）：同樣 3 欄，金額整數億；日期寫完整 YYYY/MM/DD（3 欄放得下，使用者 2026-12-19）
   const daily = _mbDetailScope !== 'monthly'

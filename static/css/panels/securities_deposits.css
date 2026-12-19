@@ -179,31 +179,14 @@ html[data-theme="dark"] #panel-securities_deposits{
 
 /* tooltip、圖例在 static/css/chart-timeseries.css（.ts-*） */
 
-/* ── Monthly table ── */
-.sd-table-section {
-  border: 1.5px solid var(--sd-card-border);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--sd-surface);
-  box-shadow: var(--sd-shadow);
-  transition: border-color .15s, box-shadow .15s, transform .15s;
-}
-.sd-table-section:hover {
-  border-color: var(--sd-card-border-hover);
-  box-shadow: 0 8px 24px rgba(12,35,85,.16);
-  transform: translateY(-1px);
-}
-
-.sd-table-head-row{
-  display:flex; align-items:center; justify-content:space-between;
-  margin:0 0 14px; gap:12px; flex-wrap:wrap;
-}
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
 .sd-table-title{font-size:13.5px; font-weight:700; color:var(--sd-text-primary)}
 /* 手機表格的「顯示」群組（只在手機出現，按鈕群組由 initPanelFilters 換成下拉） */
 #panel-securities_deposits .sd-fgroup{align-items:center; gap:9px}
 #panel-securities_deposits .sd-flabel{font-size:12px; color:var(--sd-text-muted); font-weight:600; white-space:nowrap}
 
-.sd-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+/* 電腦版篩選列只剩筆數選單（「顯示」只在手機出現）：margin-left:auto 讓它靠右 */
+.sd-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-left:auto}
 .sd-table-limit-select{
   appearance:none; border:1px solid var(--sd-border); border-radius:7px; background:var(--sd-surface);
   color:var(--sd-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
@@ -225,58 +208,10 @@ html[data-theme="dark"] #panel-securities_deposits{
 .sd-table-wrap { overflow-x: auto; }
 
 table.sd-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
   /* table-layout:fixed + colgroup 寬度——auto 版面會依當下顯示的列重算欄寬，
      切換筆數（12↔24）時欄寬會跳動。 */
   min-width: 820px;
   table-layout: fixed;
-}
-.sd-table th {
-  text-align: right;
-  font-weight: 700;
-  color: var(--sd-text-secondary);
-  font-size: 11px;
-  padding: 10px 14px;
-  background: var(--sd-border);
-  border-bottom: 1px solid var(--sd-text-muted);
-  white-space: nowrap;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-}
-.sd-th-l { text-align: left !important; vertical-align: bottom; text-transform:none; letter-spacing:0; }
-
-.sd-th-cat {
-  text-align: center !important;
-  font-weight: 700;
-  text-transform: none;
-  letter-spacing: .3px;
-}
-.sd-cat-1 { color: var(--sd-cat-1); }
-.sd-cat-2 { color: var(--sd-cat-2); }
-
-/* 直向分隔線跟表頭底線同一個格式（1px / --sd-text-muted） */
-.sd-grp-sep { border-left: 1px solid var(--sd-text-muted); }
-
-
-.sd-table td {
-  text-align: right;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--sd-border-hair);
-  color: var(--sd-text-primary);
-  white-space: nowrap;
-}
-.sd-table tr:last-child td { border-bottom: none; }
-.sd-table tr:hover td { background: var(--sd-surface-2); }
-
-/* td. 前綴——bare class (0,1,0) 贏不了同檔案裡自己的 .sd-table td
-   {text-align:right} (0,1,1)，這個坑這次是自己重寫檔案時又踩了一次 */
-td.sd-td-period {
-  text-align: left;
-  color: var(--sd-text-secondary);
-  font-weight: 600;
 }
 
 /* Balance-change colour (Chinese convention: red = up, green = down) */
@@ -287,8 +222,4 @@ td.sd-td-period {
 /* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
 @media (max-width:768px){
   #panel-securities_deposits .sd-header{flex-wrap:wrap}
-  #panel-securities_deposits .sd-table-wrap{-webkit-overflow-scrolling:touch}
-  #panel-securities_deposits .sd-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--sd-border)}
-  #panel-securities_deposits .sd-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--sd-surface); box-shadow:1px 0 0 var(--sd-border)}
-  #panel-securities_deposits .sd-table tbody tr:hover td:first-child{background:var(--sd-surface-2)}
 }

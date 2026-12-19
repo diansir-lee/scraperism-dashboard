@@ -49,7 +49,14 @@ function _mtCell(c, tag, first) {
     const sub = c.sub ? `<span class="mt-sub">${_mtEsc(c.sub)}</span>` : ''
     return `<${tag}${attr}><div class="mt-name">${rank}<span class="mt-name-txt"><span class="mt-name-main">${_mtEsc(c.name)}${move}</span>${sub}</span></div></${tag}>`
   }
-  return `<${tag}${attr}>${c.html != null ? c.html : _mtEsc(c.v)}</${tag}>`
+  return `<${tag}${attr}>${c.html != null ? c.html : (tag === 'td' ? _mtUnit(c.v) : _mtEsc(c.v))}</${tag}>`
+}
+
+// 單位只調淡色（跟電腦版 data-table.js 同一條規則，使用者 2026-12-19）：「5,512 億」→ 5,512 <span class="mt-u">億</span>
+function _mtUnit(v) {
+  const t = String(v ?? '')
+  const m = t.match(/^([+\-−]?[\d,]+(?:\.\d+)?)\s+([\u4e00-\u9fff]{1,3})$/)
+  return m ? `${_mtEsc(m[1])} <span class="mt-u">${_mtEsc(m[2])}</span>` : _mtEsc(t)
 }
 
 // 逐日資料的日期（使用者 2026-12-19）：放得下就寫完整 YYYY/MM/DD；欄位太多放不下的表

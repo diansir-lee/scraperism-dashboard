@@ -355,10 +355,11 @@ function iaRenderTable() {
     const grand = chg
       ? iaFmtChg(totalDelta)
       : iaFmtN(d.grand_total[i])
-    rows += `<tr><td class="iag-td-period">${d.labels[i]}</td>${cells}<td class="iag-grp-sep">${grand}</td></tr>`
+    rows += `<tr><td class="iag-td-period">${d.labels[i]}</td>${cells}<td class="iag-grp-sep dt-tot">${grand}</td></tr>`
   }
   const tbody = document.getElementById('ia-tbody')
   if (tbody) tbody.innerHTML = rows
+  dtSetMeta('ia-tbl-meta', d.labels, start, l => l)  // 標題旁的區間＋筆數（data-table.js）
 
   // 手機版（mobile-table.js）：7 類並排，「指標」切人數／佔比（增減模式是貢獻），
   // 放不下 → 名稱欄固定、左右滑（使用者 2026-12-18 決定）。佔比切面不放總計

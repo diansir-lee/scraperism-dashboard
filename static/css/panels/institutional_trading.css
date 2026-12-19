@@ -178,9 +178,10 @@ html[data-theme="dark"] #panel-institutional_trading{
 #panel-institutional_trading .it-sum-days{grid-column:2 / 4; font-size:11.5px; color:var(--it-text-muted); font-variant-numeric:tabular-nums}
 #panel-institutional_trading .it-sum-days b{font-weight:600; color:var(--it-text-secondary)}
 
-/* ── 逐期資料 ── */
-#panel-institutional_trading .it-table-ctrl-row{display:flex; justify-content:space-between; align-items:center; gap:12px 18px; flex-wrap:wrap; margin:0 0 18px}
-#panel-institutional_trading .it-table-ctrl-row .it-filters{margin:0}
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+/* 標題沿用區段標題的字樣，間距交給 .dt-head；篩選列的間距交給 .dt-bar */
+#panel-institutional_trading .dt-title .it-sec-title{margin:0}
+#panel-institutional_trading .dt-bar .it-filters{margin:0}
 #panel-institutional_trading .it-table-controls-row{display:flex; gap:8px; align-items:center}
 #panel-institutional_trading .it-table-limit-select{
   appearance:none; border:1px solid var(--it-border); border-radius:7px; background:var(--it-surface);
@@ -199,28 +200,13 @@ html[data-theme="dark"] #panel-institutional_trading{
 #panel-institutional_trading .it-export-btn:hover{background:color-mix(in srgb, var(--it-primary) 10%, var(--it-surface)); border-color:var(--it-primary)}
 #panel-institutional_trading .it-export-btn svg{width:13px; height:13px; flex-shrink:0}
 
-#panel-institutional_trading .it-table-section{overflow:hidden}
 #panel-institutional_trading .it-table-wrap{overflow-x:auto}
-#panel-institutional_trading table.it-table{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; table-layout:fixed}
-#panel-institutional_trading .it-table th{
-  text-align:right; font-weight:700; color:var(--it-text-secondary); font-size:11px;
-  padding:10px 12px; background:var(--it-border); white-space:nowrap; letter-spacing:.04em;
-}
-#panel-institutional_trading .it-table thead tr.it-grp th{text-align:center; border-bottom:1px solid var(--it-card-border)}
-/* 日期／月份欄靠左：分組表頭那條 tr.it-grp th{center} 的優先度比較高，要帶完整路徑才蓋得過
-   （panel-ui-system 第 3 節「覆寫用的 class 要加元素類型」） */
-#panel-institutional_trading .it-table thead tr th.it-th-l{text-align:left; vertical-align:bottom; letter-spacing:0}
-#panel-institutional_trading .it-table td{text-align:right; padding:8px 12px; border-bottom:1px solid var(--it-border-hair); white-space:nowrap}
-#panel-institutional_trading .it-table tr:last-child td{border-bottom:none}
-#panel-institutional_trading .it-table tbody tr:hover td{background:var(--it-surface-2)}
-#panel-institutional_trading .it-table td.it-td-date{text-align:left; color:var(--it-text-secondary); font-weight:600}
-#panel-institutional_trading .it-table td.it-net{font-weight:650}
-#panel-institutional_trading .it-table .it-grp-sep{border-left:1px solid var(--it-card-border)}
-/* 買進／賣出疊在同一格：上買進、下賣出，第二行淡一階；這個視圖欄多，水平 padding 收窄（不動列高） */
+/* 欄寬由 JS 的 <colgroup> 固定，min-width 也由 JS 依視圖設定 */
+#panel-institutional_trading table.it-table{table-layout:fixed}
+/* 買進／賣出疊在同一格：上買進、下賣出，第二行淡一階（這個視圖 9 欄，左右留白由 data-table.css 自動收窄） */
 #panel-institutional_trading .it-table td.it-bs span{display:block; line-height:1.45}
 #panel-institutional_trading .it-table td.it-bs span + span{color:var(--it-text-secondary)}
-#panel-institutional_trading .it-table:has(td.it-bs) th,
-#panel-institutional_trading .it-table:has(td.it-bs) td{padding-left:8px; padding-right:8px}
+#panel-institutional_trading .it-table td.it-net{font-weight:650}
 
 /* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
 @media (max-width:768px){
@@ -231,11 +217,7 @@ html[data-theme="dark"] #panel-institutional_trading{
   #panel-institutional_trading .it-kpi-sub{font-size:11.5px; letter-spacing:-.01em}
   #panel-institutional_trading .it-top{grid-template-columns:minmax(0,1fr); gap:10px}
   #panel-institutional_trading .it-card-head{flex-direction:column; align-items:flex-start; gap:2px}
-  /* 筆數＋匯出換到下一行時的排法由共用的 tableControlsLayout()（dropdown-select.js）處理 */
-  #panel-institutional_trading .it-table-wrap{-webkit-overflow-scrolling:touch}
-  #panel-institutional_trading .it-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--it-border)}
-  #panel-institutional_trading .it-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--it-surface); box-shadow:1px 0 0 var(--it-border)}
-  #panel-institutional_trading .it-table tbody tr:hover td:first-child{background:var(--it-surface-2)}
+  /* 筆數選單換到下一行時的排法由共用的 tableControlsLayout()（dropdown-select.js）處理 */
 }
 /* 中等寬度（使用者 2026-12-01 回報破版：面板約 950px 時四張卡各 215px，「買 6,472.76 · 賣 …」溢出卡片、
    名稱被擠成兩行）。依面板本身的寬度切，不看視窗寬度——側欄展開／收合時面板可用寬度不同。

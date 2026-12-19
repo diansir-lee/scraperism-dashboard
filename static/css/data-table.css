@@ -1,0 +1,91 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   資料表（全站共用）— 電腦版的逐期資料表、排行表一律用這份
+   使用者 2026-12-19 在設計稿選定「查數字用的表格」：框線、底色、顏色退到背景，
+   留下數字跟表頭結構。設計稿：https://claude.ai/artifact/JNK2wSL4zHCeAkPFbd5NKn
+   規則見 panel-ui-system 第 3 節；接法：
+
+   <div class="dt-head">                       標題列：標題＋區間筆數（左）、匯出（右）
+     <div class="dt-title"><span class="<p>-...-title">逐期資料</span><span class="dt-meta" id="…"></span></div>
+     <button class="<p>-export-btn">…</button>
+   </div>
+   <div class="dt-bar">                        會改變資料的才放這列（篩選左、筆數右），沒有就不放
+     <div class="<p>-filters">…</div><div class="<p>-table-controls-row"><select …limit…></div>
+   </div>
+   <div class="<p>-table-section dt-card">     卡片：滑過只換框色、不上浮
+     <div class="… mt-hide-mobile"><table class="dt …">…</table></div>
+   </div>
+
+   表格本身不用逐格加 class：第一欄自動當鍵（日期／月份，靠左）；排行表加 .dt-ranked（第一欄是名次）；
+   分組表頭（多列表頭裡沒有 rowspan 的格）自動畫組名下的短線；分組的第一欄沿用 <p>-grp-sep（多留左邊空白，
+   不畫直線）；小計／合計欄的 th、td 加 .dt-tot；單位由 data-table.js 自動變淡（.dt-u）。
+   ══════════════════════════════════════════════════════════════════════════ */
+:root{
+  --dt-rule: color-mix(in srgb, var(--tx3) 45%, transparent);  /* 表頭下緣、組名下的短線 */
+  --dt-hair: var(--line2);                                     /* 列與列之間 */
+  --dt-hover: color-mix(in srgb, var(--blue) 6%, var(--card));
+  --dt-tot: color-mix(in srgb, var(--tx3) 7%, transparent);    /* 小計／合計欄的淡底 */
+  --dt-shadow: 0 4px 16px rgba(15,23,42,.05);
+}
+[data-theme="dark"]{ --dt-shadow: 0 1px 2px rgba(0,0,0,.25) }
+
+/* ── 標題列／篩選列 ── */
+/* 匯出固定在最右邊；標題＋區間放不下時，區間換到標題下面（手機），不把匯出擠到下一行 */
+.dt-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px}
+.dt-head > :not(.dt-title){flex-shrink:0}
+.dt-title{display:flex; align-items:baseline; flex-wrap:wrap; column-gap:10px; row-gap:2px; min-width:0; flex:1 1 auto}
+.dt-meta{font-size:12px; color:var(--tx3); font-variant-numeric:tabular-nums; white-space:nowrap}
+.dt-meta:empty{display:none}
+.dt-bar{display:flex; align-items:center; justify-content:space-between; gap:12px 18px; flex-wrap:wrap; margin:0 0 14px}
+/* 筆數一律靠右：沒有篩選（或篩選只在手機出現）時也不要跑到左邊 */
+.dt-bar > [class*="controls-row"]{margin-left:auto}
+/* 間距（panel-ui-system「間距標準」）：下一列有文字標籤（期間、市場…）18px，沒有 14px */
+/* 手機才出現的「顯示」（.mt-slice）在電腦版藏著，不算 */
+.dt-head:has(+ .dt-bar [class$="-flabel"]:not(.tbl-limit-label):not(.mt-slice *)){margin-bottom:18px}
+.dt-bar:has([class$="-flabel"]:not(.tbl-limit-label):not(.mt-slice *)){margin-bottom:18px}
+@media (max-width:768px){
+  .dt-head:has(+ .dt-bar [class$="-flabel"]:is(.mt-slice *)), .dt-bar:has([class$="-flabel"]:is(.mt-slice *)){margin-bottom:18px}
+}
+
+/* ── 卡片 ── */
+.dt-card{
+  background:var(--card); border:1.5px solid var(--line); border-radius:12px; overflow:hidden;
+  box-shadow:var(--dt-shadow); transition:border-color .15s;
+}
+/* 滑過只換框色、不上浮：大表格整塊跳動會干擾看數字（使用者 2026-12-19，表格卡片不套第 4 節的上浮） */
+.dt-card:hover{border-color:var(--blue)}
+
+/* ── 表格 ── */
+table.dt{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; color:var(--tx1)}
+table.dt thead{border-bottom:1px solid var(--dt-rule)}
+table.dt th{
+  font-size:11.5px; font-weight:600; color:var(--tx3); text-align:right; padding:12px 12px 9px;
+  white-space:nowrap; vertical-align:bottom; letter-spacing:.02em; line-height:1.35; background:none;
+}
+/* 分組表頭（多列表頭裡、沒有跨列的格；只管一欄的組也算）：組名置中、下面一段只橫跨該組的短線（兩端各內縮 12px），不畫直線 */
+table.dt thead tr:not(:last-child) th:not([rowspan]){
+  text-align:center; color:var(--tx2); padding-bottom:7px;
+  background:linear-gradient(var(--dt-rule), var(--dt-rule)) no-repeat center bottom / calc(100% - 24px) 1px;
+}
+/* 分組的第一組帶 grp-sep（左邊多留 26px）：短線也從 26px 起畫，組名仍在線的正中間 */
+table.dt thead tr:not(:last-child) th[class*="grp-sep"]:not([rowspan]){background-position:right 12px bottom; background-size:calc(100% - 38px) 1px}
+/* 合計的分組表頭：短線＋淡底（上面的 background 簡寫會把底色清掉） */
+table.dt thead tr:not(:last-child) th.dt-tot:not([rowspan]){background-color:var(--dt-tot)}
+table.dt td{text-align:right; padding:9px 12px; border-bottom:1px solid var(--dt-hair); white-space:nowrap; font-weight:500}
+table.dt tbody tr:last-child td{border-bottom:0}
+table.dt tbody tr:hover td{background:var(--dt-hover)}
+/* 第一欄＝鍵（日期／月份／年度）：靠左、次要字色 */
+table.dt thead tr:first-child > th:first-child{text-align:left}
+table.dt tbody td:first-child{text-align:left; color:var(--tx2); font-weight:600}
+/* 排行表：第一欄是名次，淡灰小字（第 3 節「排名數字」） */
+table.dt.dt-ranked tbody td:first-child{color:var(--tx3); font-size:12px; font-weight:700}
+/* 分組的第一欄：多留左邊空白代替直線 */
+table.dt [class*="grp-sep"]{padding-left:26px; border-left:0}
+/* 小計／合計欄：淡底，掃一眼就找到總數 */
+table.dt .dt-tot{background:var(--dt-tot)}
+table.dt th.dt-tot{color:var(--tx2)}
+table.dt tbody tr:hover td.dt-tot{background:color-mix(in srgb, var(--blue) 6%, var(--dt-tot))}
+/* 單位（億、百萬股…）只調淡色，字級字重跟數字一樣（data-table.js 自動包） */
+table.dt .dt-u{color:var(--tx3)}
+/* 9 欄以上自動收窄左右留白 */
+table.dt:is(.dt-dense, :has(> tbody > tr:first-child > :nth-child(9))) :is(th, td){padding-left:8px; padding-right:8px}
+table.dt:is(.dt-dense, :has(> tbody > tr:first-child > :nth-child(9))) [class*="grp-sep"]{padding-left:18px}

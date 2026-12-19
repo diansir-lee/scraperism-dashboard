@@ -262,26 +262,31 @@ function itRenderTable() {
   const rows = itTableRows()
   const first = _itSt.period === 'd' ? '日期' : '月份'
   const tbl = document.getElementById('it-table')
+  // 外觀在 static/css/data-table.css：第一欄自動靠左當鍵、「合計」欄（外資＋投信＋自營商）加 .dt-tot 淡底
+  const tot = w => w.k === 'total' ? ' dt-tot' : ''
+  const totAttr = w => w.k === 'total' ? ' class="dt-tot"' : ''
   let html
   if (_itSt.show === 'net') {
     tbl.style.minWidth = `${_IT_COL_DATE + _IT_COL_NET * 4}px`
     html = `<colgroup><col style="width:${_IT_COL_DATE}px">${_IT_WHO.map(() => `<col style="width:${_IT_COL_NET}px">`).join('')}</colgroup>` +
-      `<thead><tr><th class="it-th-l">${first}</th>${_IT_WHO.map(w => `<th>${w.n}</th>`).join('')}</tr></thead><tbody>` +
+      `<thead><tr><th>${first}</th>${_IT_WHO.map(w => `<th${totAttr(w)}>${w.n}</th>`).join('')}</tr></thead><tbody>` +
       rows.map(r => `<tr><td class="it-td-date">${r.p}</td>${_IT_WHO.map(w =>
-        `<td class="it-net ${itCls(r.v[w.k].n)}">${itFmt(r.v[w.k].n)} 億</td>`).join('')}</tr>`).join('') + '</tbody>'
+        `<td class="it-net ${itCls(r.v[w.k].n)}${tot(w)}">${itFmt(r.v[w.k].n)} 億</td>`).join('')}</tr>`).join('') + '</tbody>'
   } else {
     tbl.style.minWidth = `${_IT_COL_DATE_ALL + (_IT_COL_BS + _IT_COL_NET_ALL) * 4}px`
     html = `<colgroup><col style="width:${_IT_COL_DATE_ALL}px">${_IT_WHO.map(() =>
         `<col style="width:${_IT_COL_BS}px"><col style="width:${_IT_COL_NET_ALL}px">`).join('')}</colgroup>` +
-      `<thead><tr class="it-grp"><th class="it-th-l" rowspan="2">${first}</th>${_IT_WHO.map(w => `<th colspan="2" class="it-grp-sep">${w.n}</th>`).join('')}</tr>` +
-      `<tr>${_IT_WHO.map(() => '<th class="it-grp-sep">買進／賣出</th><th>買賣超</th>').join('')}</tr></thead><tbody>` +
+      `<thead><tr><th rowspan="2">${first}</th>${_IT_WHO.map(w => `<th colspan="2" class="it-grp-sep${tot(w)}">${w.n}</th>`).join('')}</tr>` +
+      `<tr>${_IT_WHO.map(w => `<th class="it-grp-sep${tot(w)}">買進／賣出</th><th${totAttr(w)}>買賣超</th>`).join('')}</tr></thead><tbody>` +
       rows.map(r => `<tr><td class="it-td-date">${r.p}</td>${_IT_WHO.map(w => {
         const x = r.v[w.k]
-        return `<td class="it-grp-sep it-bs"><span>${itFmt(x.b, false)} 億</span><span>${itFmt(x.s, false)} 億</span></td>` +
-               `<td class="it-net ${itCls(x.n)}">${itFmt(x.n)} 億</td>`
+        return `<td class="it-grp-sep it-bs${tot(w)}"><span>${itFmt(x.b, false)} 億</span><span>${itFmt(x.s, false)} 億</span></td>` +
+               `<td class="it-net ${itCls(x.n)}${tot(w)}">${itFmt(x.n)} 億</td>`
       }).join('')}</tr>`).join('') + '</tbody>'
   }
   tbl.innerHTML = html
+  // 標題旁的區間＋筆數（data-table.js）：rows 是新到舊，轉成舊到新、全部都顯示
+  dtSetMeta('it-tbl-meta', rows.slice().reverse(), 0, r => r.p)
 
   // 手機版（mobile-table.js）：同一批列，一次一個切面 5 欄（日期＋四類法人），「顯示」切買賣超／買進／賣出；
   // 金額整數億，買賣超帶號＋紅綠（顏色跟著捨入後的數字，0 億不上色），買進／賣出不帶號、一般文字色。

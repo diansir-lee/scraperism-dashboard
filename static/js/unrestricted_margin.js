@@ -332,6 +332,7 @@ function umRenderTable() {
   }
   const tbody = document.getElementById('um-table-body')
   if (tbody) tbody.innerHTML = html
+  dtSetMeta('um-tbl-meta', rows, startIdx)  // 標題旁的區間＋筆數（data-table.js）
 
   // 手機版（mobile-table.js）：同樣 4 欄，借貸餘額整數億、維持率／比重照電腦版
   const daily = _umDetailScope !== 'monthly'
