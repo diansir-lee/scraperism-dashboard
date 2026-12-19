@@ -147,6 +147,7 @@ html[data-theme="dark"] #panel-securities_deposits{
   display: flex;
   gap: 2px;
   background: var(--sd-surface-2);
+  border: 1px solid var(--sd-border);
   border-radius: 8px;
   padding: 2px;
 }
@@ -159,21 +160,21 @@ html[data-theme="dark"] #panel-securities_deposits{
   cursor: pointer;
   border: none;
   background: transparent;
-  color: var(--sd-text-muted);
+  color: var(--sd-text-secondary);
   font-family: inherit;
-  transition: all .12s;
+  transition: background .12s, color .12s;
   white-space: nowrap;
 }
 .sd-toggle-btn.active {
   background: var(--sd-surface);
   color: var(--sd-text-primary);
-  box-shadow: 0 1px 3px rgba(12,35,85,.1);
+  box-shadow: 0 1px 3px rgba(12,35,85,.12);
 }
-.sd-toggle-btn:hover:not(.active) { color: var(--sd-text-secondary); }
+.sd-toggle-btn:hover:not(.active) { color: var(--sd-text-primary); }
 
 .sd-chart-canvas {
   position: relative;
-  height: 220px;
+  height: 290px;   /* 跟 sfb_margin／sfb_sbl 的月資料走勢圖同高；手機由 components.css 統一 220px */
   overflow: hidden;
 }
 

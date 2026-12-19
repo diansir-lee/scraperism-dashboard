@@ -38,6 +38,8 @@
   // api/ 底下每個檔都是 scripts/encrypt_site.py 加密過的密文。_auth.json 的 slots 是「每個帳號
   // 用自己的登入金鑰鎖住的資料金鑰」：帳號＋密碼導出登入金鑰 → 逐格試開 → 拿到資料金鑰解檔案。
   // 密碼規則只在私人 repo 的 encrypt_site.py，這裡不知道也不檢查。
+  // 關閉登入（variable SITE_LOGIN=off）時 _auth.json 是 {"v":2,"open":true}、資料檔是明文：
+  // 不顯示登入畫面、不解密，也不清掉記住的登入金鑰（開回登入後不用重新登入）。
   // 常數必須跟 encrypt_site.py 一致（tests/test_static_site.py 會比對）。
   const SALT = 'scraperism-dashboard/v1'
   const CHECK_PATH = 'api/_auth'
@@ -63,7 +65,8 @@
 
   let keyResolve
   const keyReady = new Promise(r => { keyResolve = r })
-  let auth = null   // api/_auth.json：{ v, iter, slots, check }
+  let auth = null   // api/_auth.json：{ v, iter, slots, check }，關閉登入時 { v, open:true }
+  let openSite = false
 
   // 帳號前後空白去掉、英文一律大寫（encrypt_site.normalize_account 同一條規則）
   const normAccount = s => s.trim().toUpperCase()
@@ -107,11 +110,16 @@
   // 讀到解不開的檔＝排程剛換了資料金鑰（這個分頁還拿著舊的）：重新載入，用記住的登入金鑰開新的
   // _auth.json。一分鐘內又解不開才當作真的進不去，清掉回登入畫面（避免一直重新整理）
   function reloadOrLock() {
+    if (!reloadOnce()) lockAgain()
+  }
+  // 一分鐘內只自動重新載入一次；這次沒重新載入就回傳 false
+  function reloadOnce() {
     let last = 0
     try { last = Number(sessionStorage.getItem(RETRY_STORE)) || 0 } catch {}
-    if (Date.now() - last < 60000) return lockAgain()
+    if (Date.now() - last < 60000) return false
     try { sessionStorage.setItem(RETRY_STORE, String(Date.now())) } catch {}
     location.reload()
+    return true
   }
 
   // 第一次繪製前就決定要不要蓋住：沒有記住的金鑰 → 整頁先隱藏，等登入畫面出現
@@ -181,8 +189,9 @@
     })
   }
 
-  // 側欄最下面加「登出」（只有手機版網站有）
-  domReady.then(() => {
+  // 側欄最下面加「登出」（只有手機版網站、而且有登入時才有）
+  Promise.all([keyReady, domReady]).then(() => {
+    if (openSite) return
     const ver = document.querySelector('.sb-version')
     if (!ver || document.getElementById('sb-logout')) return
     const b = document.createElement('button')
@@ -201,6 +210,7 @@
       showGate('網站資料讀取失敗，請稍後重新整理')
       return
     }
+    if (auth.open === true) { openSite = true; unlock(null); return }
     if (savedKey) {
       const key = await verify(b64.dec(savedKey))
       if (key) { unlock(key); return }
@@ -216,6 +226,12 @@
     const path = scraperismStaticPath(url)
     const res = await nativeFetch(path + '?v=' + BUILD)
     if (!res.ok) return res
+    if (openSite) {
+      const text = await res.text()
+      // 讀到不是 JSON＝排程剛把登入開回來、資料變成密文：重新載入，回到登入（或用記住的金鑰直接進）
+      try { JSON.parse(text) } catch { reloadOnce(); throw new Error('資料已更新，重新載入中') }
+      return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
     let plain
     try {
       plain = await decryptBuf(key, await res.arrayBuffer(), path)
