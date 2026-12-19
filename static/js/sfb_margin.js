@@ -312,7 +312,6 @@ function sfmRenderTable() {
   }
   const tbody = document.getElementById('sfm-tbody')
   if (tbody) tbody.innerHTML = rows
-  dtSetMeta('sfm-tbl-meta', labels, start, l => l)  // 標題旁的區間＋筆數（data-table.js）
 
   // 手機版（mobile-table.js）：融資／融券／資券相抵並排，「顯示」切交易值／佔比／餘額（方案 A）
   const yi = v => mtYi(v == null ? null : v * 10)   // 原始單位十億元 → 整數億

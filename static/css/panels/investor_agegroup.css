@@ -179,15 +179,6 @@ html[data-theme="dark"] #panel-investor_agegroup{
 /* 篩選列：期間／顯示（手機多一組指標）靠左、筆數靠右；間距由 .dt-head／.dt-bar 給 */
 #panel-investor_agegroup .iag-table-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}  /* 同列篩選群組間距，全站 18px */
 #panel-investor_agegroup .iag-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
-#panel-investor_agegroup .iag-table-limit-select{
-  appearance:none; border:1px solid var(--iag-border); border-radius:7px; background:var(--iag-surface);
-  color:var(--iag-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
-  cursor:pointer; transition:border-color .15s;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 10px center;
-}
-#panel-investor_agegroup .iag-table-limit-select:hover{border-color:var(--iag-primary)}
-#panel-investor_agegroup .iag-table-limit-select:focus-visible{outline:none; border-color:var(--iag-primary)}
 #panel-investor_agegroup .iag-export-btn{
   appearance:none; border:1px solid var(--iag-border); border-radius:7px; background:var(--iag-surface);
   color:var(--iag-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;

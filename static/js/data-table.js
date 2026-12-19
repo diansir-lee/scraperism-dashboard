@@ -1,21 +1,9 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 資料表（全站共用，搭配 static/css/data-table.css；規則見 panel-ui-system 第 3 節）
 //
-// 1. dtSetMeta(el, rows, startIdx, label)：標題旁寫目前顯示的區間跟筆數
-//    「2026/12/03 – 2026/12/18 · 12 筆」。rows 是舊到新的陣列，畫面顯示 rows[startIdx..]，
-//    label(row) 取出期別文字（預設 row.label）。
-// 2. 單位淡色：table.dt 的儲存格寫成「5,512.20 億」就好，這裡自動把單位包成 .dt-u
+// 單位淡色：table.dt 的儲存格寫成「5,512.20 億」就好，這裡自動把單位包成 .dt-u
 //    （模組不用改格式函式）；「- 億」這種缺值帶單位的順便改成「-」（第 6 節：缺值只顯示 -）。
 // ══════════════════════════════════════════════════════════════════════════════
-
-function dtSetMeta(el, rows, startIdx = 0, label = r => r.label) {
-  if (typeof el === 'string') el = document.getElementById(el)
-  if (!el) return
-  const shown = (rows || []).slice(startIdx)
-  if (!shown.length) { el.textContent = ''; return }
-  const a = label(shown[0]), b = label(shown[shown.length - 1])
-  el.textContent = `${a === b ? a : `${a} – ${b}`} · ${shown.length.toLocaleString('en-US')} 筆`
-}
 
 // 數字（可帶正負號、千分位、小數）＋空格＋1～3 個中文字的單位
 const _DT_UNIT_RE = /^([+\-−]?[\d,]+(?:\.\d+)?)\s+([一-鿿]{1,3})$/

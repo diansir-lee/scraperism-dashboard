@@ -63,6 +63,20 @@ function tsDailyPointRadius(n) {
   return n === 1 ? 4 : (n <= TS_DAILY_DOT_MAX ? 3 : 0)
 }
 
+// 日資料柱狀圖的 N 日均線（market_amount 均量、margin_balance／unrestricted_margin 均餘額）：
+// 第 i 天＝含當天往前 n 個有值的交易日平均，不滿 n 天回 null。用整段歷史算好再切區間，
+// 區間第一天就有值。
+const TS_MA_DAYS = 20
+function tsMovingAvg(data, n = TS_MA_DAYS) {
+  const out = [], win = []
+  let sum = 0
+  data.forEach(v => {
+    if (v != null) { win.push(v); sum += v; if (win.length > n) sum -= win.shift() }
+    out.push(v != null && win.length === n ? sum / n : null)
+  })
+  return out
+}
+
 // 比較圖（可勾選多個對象）的配色。顏色定義在 chart-timeseries.css 的 --ts-cmp-1..10
 // （淺／深各一組），這裡只管「色號」：每個對象記住自己的色號，畫圖當下才依主題換成顏色。
 const TS_COMPARE_MAX = 10

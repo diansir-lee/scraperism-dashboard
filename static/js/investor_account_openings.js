@@ -274,7 +274,6 @@ function iaoRenderTable(){
     tbody.appendChild(tr)
   })
   // 標題旁的區間＋筆數（data-table.js）：_iaoData 舊到新，畫面顯示最後 _iaoTableLimit 筆
-  dtSetMeta('iao-tbl-meta', _iaoData, _iaoTableLimit > 0 ? Math.max(0, _iaoData.length - _iaoTableLimit) : 0, d => iaoFmtPeriod(d.period))
 
   // 手機版（mobile-table.js）：本來就 5 欄，不用切換；數字照電腦版（不帶單位、淨變動帶 +）。
   // 欄寬由數字決定（累計 14,863,566、2021 年的六位數開戶數），表頭不用縮；「全部」時的 4px 由面板 CSS 收窄格距

@@ -200,15 +200,6 @@ html[data-theme="dark"] #panel-investor_account_openings{
 /* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
 /* 篩選列只有筆數選單：margin-left:auto 讓它靠右（.dt-bar 是 space-between，只有一個子元素時會靠左） */
 #panel-investor_account_openings .iao-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-left:auto}
-#panel-investor_account_openings .iao-table-limit-select{
-  appearance:none; border:1px solid var(--iao-border); border-radius:7px; background:var(--iao-surface);
-  color:var(--iao-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
-  cursor:pointer; transition:border-color .15s;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23898781' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 10px center;
-}
-#panel-investor_account_openings .iao-table-limit-select:hover{border-color:var(--iao-primary)}
-#panel-investor_account_openings .iao-table-limit-select:focus-visible{outline:none; border-color:var(--iao-primary)}
 #panel-investor_account_openings .iao-export-btn{
   appearance:none; border:1px solid var(--iao-border); border-radius:7px; background:var(--iao-surface);
   color:var(--iao-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;

@@ -153,7 +153,6 @@ function sdRenderTable() {
   }
   const tbody = document.getElementById('sd-table-body')
   if (tbody) tbody.innerHTML = rows
-  dtSetMeta('sd-tbl-meta', d.labels, startIdx, l => l)  // 標題旁的區間＋筆數（data-table.js）
 
   // 手機版（mobile-table.js）：8 欄切成兩個切面，「顯示」切劃撥存款／股票市場；金額整數億
   const mrows = []

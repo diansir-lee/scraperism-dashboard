@@ -9,6 +9,15 @@ function umThemeColors() {
     rate    : dark ? '#2dd4bf' : '#0d9488',
     ratio   : dark ? '#a78bfa' : '#7c3aed',
     fill    : dark ? 'rgba(56,189,248,.18)' : 'rgba(3,105,161,.12)',
+    surface : dark ? '#111827' : '#ffffff',
+    // 20 日均餘額：跟 market_amount 的 20 日均量、margin_balance 同一色（8 色盤第 2 色）
+    ma      : dark ? '#d95926' : '#eb6834',
+    maGhost : dark ? 'rgba(217,89,38,.4)' : 'rgba(235,104,52,.4)',
+    // 「今年以來」剛跨年時的去年對照、右邊空位（跟 market_amount／margin_balance 同一組）
+    ghost     : dark ? '#4a5165' : '#c3c8d2',
+    futureFill: dark ? 'rgba(255,255,255,.025)' : 'rgba(17,21,33,.025)',
+    futureLine: dark ? '#CBD5E1' : '#334155',
+    futureText: dark ? '#94A3B8' : '#556275',
     grid: dark ? '#212A3A'   : '#E9EEF4',
     gridMajor: dark ? '#3a4258' : '#CDD2DA',   // X 軸月交界線，比一般格線深一階
     ...axisTickColors(),  // tickX／tickYear／tickY，見 static/js/chart-axis.js
@@ -65,30 +74,40 @@ function umChartExternalTooltip(context) {
   const tooltipEl = document.getElementById('um-html-tooltip')
   if (!tooltipEl) return
   const { chart, tooltip } = context
-  if (tooltip.opacity !== 0 && tooltip.dataPoints) {
+  // 餘額在前、均線在後（datasets 裡均線排第一只是為了畫在最上層）；右邊空位沒有資料不顯示
+  const points = (tooltip.dataPoints || []).filter(dp => dp.parsed.y != null)
+    .sort((a, b) => (a.dataset.type === 'bar' ? 0 : 1) - (b.dataset.type === 'bar' ? 0 : 1))
+  if (tooltip.opacity !== 0 && points.length) {
     const m = _UM_METRICS[_umMetric]
     tooltipEl.innerHTML = ''
     const titleEl = document.createElement('div')
     titleEl.className = 'um-tt-title'
-    titleEl.textContent = (tooltip.title && tooltip.title[0]) || ''
+    titleEl.textContent = ((tooltip.title && tooltip.title[0]) || '') + (points[0].dataIndex < (chart.$umGhost || 0) ? '（去年）' : '')
     tooltipEl.appendChild(titleEl)
-    tooltip.dataPoints.forEach(dp => {
+    points.forEach(dp => {
       const row = document.createElement('div')
       row.className = 'um-tt-row'
-      const line = document.createElement('span')
-      line.className = 'um-tt-line'
-      line.style.background = dp.dataset.borderColor
+      // 兩個序列（餘額＋均線）才放圖例同款的色塊；維持率、占比只有一條線，不放（panel-ui-system「外部 HTML tooltip」）
+      if (points.length > 1) {
+        const bar = dp.dataset.type === 'bar'
+        const sw = document.createElement('span')
+        sw.className = bar ? 'um-tt-sq' : 'um-tt-line'
+        sw.style.background = bar ? dp.dataset.backgroundColor[dp.dataIndex] : dp.dataset.borderColor
+        row.appendChild(sw)
+      }
+      // 「標籤：數值 單位」包在同一個 span，避免 flex gap 把冒號跟數值撐開
       const label = document.createElement('span')
-      label.textContent = dp.dataset.label
+      label.textContent = `${dp.dataset.label}：`
       const val = document.createElement('span')
       val.className = 'um-tt-val'
-      val.textContent = `${umFmtNum(dp.parsed.y, m.digits)}${m.unit}`
-      row.append(line, label, val)
+      val.textContent = `${umFmtNum(dp.parsed.y, m.digits)}${m.unit === '%' ? '%' : ` ${m.unit}`}`
+      label.appendChild(val)
+      row.append(label)
       tooltipEl.appendChild(row)
     })
     umPositionTooltip(chart, tooltipEl, tooltip)
   } else {
-    umPositionTooltip(chart, tooltipEl, tooltip)
+    tooltipEl.classList.remove('show')  // 移開圖表，或停在右邊沒有資料的空位
   }
 }
 
@@ -180,15 +199,58 @@ function umInitToggles() {
   }
 }
 
+// 「今年以來」剛跨年只有幾天時，比照 market_amount／margin_balance：圖固定 _UM_YTD_SLOTS 格，今天停在正中間——
+// 左半邊是最近 _UM_YTD_SLOTS/2 個交易日（去年的畫灰色當對照），右半邊留給接下來的交易日。
+const _UM_YTD_SLOTS = 40
+
+// 回傳 { labels, data, ma, ghost, pad }：labels／data／ma（20 日均，只有餘額用）是真的有的交易日；
+// ghost＝開頭幾筆是去年（灰色對照，只在「今年以來」剛跨年時 > 0）；pad＝右邊留幾格空位
 function umCurrentSeries() {
-  if (!_umTrendData) return { labels: [], data: [] }
+  const empty = { labels: [], data: [], ma: [], ghost: 0, pad: 0 }
+  if (!_umTrendData) return empty
   const m = _UM_METRICS[_umMetric]
-  let labels = [..._umTrendData.labels]
-  let data   = _umTrendData[m.field].map(m.scale)
+  const allLabels = _umTrendData.labels
+  const allData = _umTrendData[m.field].map(m.scale)
+  if (!allLabels.length) return empty
+  const allMa = tsMovingAvg(allData)  // 整段歷史算好再切，區間第一天就有值（chart-timeseries.js）
+
   // 近三月／近一年／今年以來的起點，見 static/js/chart-axis.js 的 dateRangeStart()
-  const start = dateRangeStart(labels, _umRange)
-  labels = labels.slice(start); data = data.slice(start)
-  return { labels, data }
+  let start = dateRangeStart(allLabels, _umRange), pad = 0
+  if (_umRange === 'ytd') {
+    const n = allLabels.length, ytd = n - start, half = _UM_YTD_SLOTS / 2
+    if (ytd <= half) { start = Math.max(0, n - half); pad = _UM_YTD_SLOTS - half }
+    else if (ytd < _UM_YTD_SLOTS) pad = _UM_YTD_SLOTS - ytd
+  }
+  const labels = allLabels.slice(start)
+  const year = labels[labels.length - 1].slice(0, 4)
+  const ghost = _umRange === 'ytd' ? labels.filter(l => l.slice(0, 4) < year).length : 0
+  return { labels, data: allData.slice(start), ma: allMa.slice(start), ghost, pad }
+}
+
+// 「今年以來」右邊留給接下來交易日的空位：淡底＋今天右緣一條虛線，夠寬時寫「接下來的交易日」
+const _umFuturePlugin = {
+  id: 'umFuture',
+  beforeDatasetsDraw(chart) {
+    const pad = chart.$umPad || 0, real = chart.$umReal || 0
+    if (!pad || !real) return
+    const x = chart.scales.x, { top, bottom, right } = chart.chartArea
+    const left = real > 1 || chart.options.scales.x.offset
+      ? (x.getPixelForValue(real - 1) + x.getPixelForValue(real)) / 2
+      : x.getPixelForValue(real - 1)
+    const clr = umThemeColors(), ctx = chart.ctx
+    ctx.save()
+    ctx.fillStyle = clr.futureFill
+    ctx.fillRect(left, top, right - left, bottom - top)
+    ctx.setLineDash([2, 3]); ctx.lineWidth = 1; ctx.strokeStyle = clr.futureLine
+    ctx.beginPath(); ctx.moveTo(left, top); ctx.lineTo(left, bottom); ctx.stroke()
+    if (pad >= 8 && right - left >= 64) {
+      const cx = (left + right) / 2, cy = (top + bottom) / 2
+      ctx.fillStyle = clr.futureText
+      ctx.font = `11px ${_UM_FF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText('接下來的', cx, cy - 8); ctx.fillText('交易日', cx, cy + 8)
+    }
+    ctx.restore()
+  },
 }
 
 function umDrawChart() {
@@ -196,18 +258,43 @@ function umDrawChart() {
   const clr = umThemeColors()
   const m   = _UM_METRICS[_umMetric]
   const seriesColor = clr[_umMetric === 'balance' ? 'balance' : _umMetric === 'keepRate' ? 'rate' : 'ratio']
-  const { labels, data } = umCurrentSeries()
-  const axis = buildMonthAxis(labels)  // 月份置中、月交界格線，見 static/js/chart-axis.js
-  const xGridColor = ctx => axis.isBoundary(ctx.index) ? clr.gridMajor : 'transparent'
+  const { labels, data, ma, ghost, pad } = umCurrentSeries()
+  // 月份置中、月交界格線，見 static/js/chart-axis.js；有灰色去年對照時強制標出新年度第一個月
+  const axis = buildMonthAxis(labels, 1, false, ghost > 0)
+  // 灰（去年）藍（今年）交界不畫線：顏色已經分開了（同 market_amount）
+  const xGridColor = ctx => axis.isBoundary(ctx.index) && !(ghost && ctx.index === ghost) ? clr.gridMajor : 'transparent'
+  const blank = Array(pad).fill(null)
+  const chartLabels = labels.concat(Array(pad).fill(''))
 
-  const datasets = [{
-    type: 'line', label: m.label, data, yAxisID: 'y',
-    borderColor: seriesColor, backgroundColor: clr.fill,
-    pointBackgroundColor: seriesColor, pointBorderColor: seriesColor,
+  // 餘額：柱狀＋20 日均餘額（使用者 2026-12-19 指定，跟 margin_balance、market_amount 同一套）。
+  // 維持率、占市值比重是比率，數值本身很小、起伏才是重點：維持折線，Y 軸不從 0 起算。
+  const isBar = _umMetric === 'balance'
+  const datasets = isBar ? [{
+    // 均線放第一個：Chart.js 第一個 dataset 畫在最上層，線才會疊在柱子上
+    type: 'line', label: `${TS_MA_DAYS} 日均餘額`, data: ma.concat(blank), yAxisID: 'y',
+    borderColor: clr.ma, backgroundColor: clr.ma,
+    segment: { borderColor: c => ghost && c.p1DataIndex < ghost ? clr.maGhost : clr.ma },  // 去年那段淡一點
     borderWidth: 2, borderCapStyle: 'round', borderJoinStyle: 'round',
-    pointRadius: tsDailyPointRadius(data.length),  // 點不多時每天畫圓點，太密不畫，見 chart-timeseries.js
+    pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2,
+    pointHoverBackgroundColor: clr.ma, pointHoverBorderColor: clr.surface,
+    tension: .3, fill: false,
+    clip: false,  // hover 圓點落在最右/最左一點時不被繪圖區裁掉一半
+  }, {
+    type: 'bar', label: m.label, data: data.concat(blank), yAxisID: 'y',
+    backgroundColor: labels.map((_, i) => i < ghost ? clr.ghost : seriesColor),
+    // 跟 chart-timeseries.js 日資料柱狀圖同一組
+    borderRadius: 1, maxBarThickness: 22, categoryPercentage: .9, barPercentage: .85,
+  }] : [{
+    type: 'line', label: m.label, data: data.concat(blank), yAxisID: 'y',
+    borderColor: seriesColor, backgroundColor: clr.fill,
+    segment: { borderColor: c => ghost && c.p1DataIndex < ghost ? clr.ghost : seriesColor },
+    pointBackgroundColor: labels.map((_, i) => i < ghost ? clr.ghost : seriesColor),
+    pointBorderColor: labels.map((_, i) => i < ghost ? clr.ghost : seriesColor),
+    borderWidth: 2, borderCapStyle: 'round', borderJoinStyle: 'round',
+    pointRadius: tsDailyPointRadius(labels.length),  // 點不多時每天畫圓點，太密不畫，見 chart-timeseries.js
     pointHoverRadius: 5, pointHoverBorderWidth: 2,
-    tension: .3, fill: true,
+    tension: .3, fill: !ghost,  // 有去年對照時不填色，灰藍才分得開
+    clip: false,
   }]
 
   const opts = {
@@ -217,7 +304,7 @@ function umDrawChart() {
     interaction: { mode: 'index', intersect: false },
     // 手機看近一年，一個月只剩二十幾 px：依實際寬度改寫成只寫數字／隔月標（共用的 tsFitDailyAxis）
     onResize: ch => requestAnimationFrame(() => tsFitDailyAxis(ch)),
-    layout: { padding: { top: 8 } },
+    layout: { padding: { top: 8, right: 8 } },  // 右側留位置給最後一點的 hover 圓點
     plugins: {
       legend: { display: false },
       tooltip: { enabled: false, external: umChartExternalTooltip },
@@ -226,12 +313,14 @@ function umDrawChart() {
       x: {
         ticks: { color: clr.tickX, font: { family: _UM_FF, ...MONTH_AXIS_X_FONT }, maxRotation: 0, autoSkip: false, callback: v => (_umChart?.$tsAxis || axis).label(v) },
         grid: { color: xGridColor, drawTicks: false },
-        offset: labels.length === 1,  // 只有一點時置中，不然會貼在最左邊
+        // 柱狀：每根柱子置中在自己的格子裡；折線只有一點時置中，不然會貼在最左邊
+        offset: isBar || labels.length === 1,
       },
       y: {
         position: 'left',
         afterFit: yAxisFlushLeft,  // 最寬的刻度貼齊左緣、跟卡片標題對齊（chart-axis.js）
-        grace: '8%',  // 上下各留空間，曲線不貼頂/底
+        min: isBar ? 0 : undefined,  // 柱狀一律從 0 開始，高低才是真實比例
+        grace: '8%',  // 上方留空間，最高的柱子／曲線不貼頂
         ticks: {
           color: clr.tickY, font: { family: _UM_FF, ...MONTH_AXIS_Y_FONT },
           // 餘額：整數＋單位（「4,900 億」）；維持率、占市值比重的數值很小（0.1xx%），保留小數才分得出刻度
@@ -246,34 +335,30 @@ function umDrawChart() {
   if (!canvas) return
 
   if (_umChart) {
-    _umChart.data.labels = labels
+    _umChart.data.labels = chartLabels
     _umChart.data.datasets = datasets
-    _umChart.options.scales.x.ticks.color = clr.tickX
-    _umChart.options.scales.x.ticks.callback = opts.scales.x.ticks.callback
-    _umChart.options.scales.x.grid.color  = xGridColor
-    _umChart.options.scales.x.offset      = opts.scales.x.offset
-    _umChart.options.scales.y.ticks.color = clr.tickY
-    _umChart.options.scales.y.ticks.callback = opts.scales.y.ticks.callback
-    _umChart.options.scales.y.grid.color  = clr.grid
-    // 先換上這次的軸再 update：不然會用上一個區間的軸畫出錯的標籤
-    _umChart.$tsAxis = axis
-    _umChart.$tsDaily = { labels }
-    _umChart.update()
+    _umChart.options = opts
   } else {
-    _umChart = new Chart(canvas, { data: { labels, datasets }, options: opts, plugins: [_umCrosshairPlugin, monthAxisYearPlugin] })
-    _umChart.$tsAxis = axis
-    _umChart.$tsDaily = { labels }
+    _umChart = new Chart(canvas, { data: { labels: chartLabels, datasets }, options: opts,
+      plugins: [_umFuturePlugin, _umCrosshairPlugin, monthAxisYearPlugin] })
   }
+  // 先換上這次的軸再 update：不然會用上一個區間的軸畫出錯的標籤。
+  // labels 尾端有空白格，monthAxisYearPlugin／tsFitDailyAxis 用真的交易日那份
+  _umChart.$tsAxis = axis
+  _umChart.$tsDaily = { labels, keepNewYear: ghost > 0 }
+  _umChart.$umReal = labels.length; _umChart.$umPad = pad; _umChart.$umGhost = ghost
+  _umChart.update()
   tsFitDailyAxis(_umChart)  // static/js/chart-timeseries.js：寬度不夠時換成較疏的標籤
 
   const legend = document.getElementById('um-legend')
   if (legend) {
-    legend.innerHTML = `
-      <div class="um-legend-item">
-        <div class="um-legend-line" style="background:${seriesColor}"></div>
-        <div class="um-legend-dot"  style="background:${seriesColor}"></div>
-        ${m.label}
-      </div>`
+    const item = (cls, color, text) =>
+      `<div class="um-legend-item"><div class="${cls}" style="background:${color}"></div>${text}</div>`
+    legend.innerHTML = isBar
+      ? item('um-legend-sq', seriesColor, m.label) + item('um-legend-line', clr.ma, `${TS_MA_DAYS} 日均餘額`)
+      : `<div class="um-legend-item"><div class="um-legend-line" style="background:${seriesColor}"></div>`
+        + `<div class="um-legend-dot" style="background:${seriesColor}"></div>${m.label}</div>`
+    if (ghost) legend.innerHTML += item(isBar ? 'um-legend-sq' : 'um-legend-line', clr.ghost, '去年（對照）')
   }
 }
 
@@ -332,7 +417,6 @@ function umRenderTable() {
   }
   const tbody = document.getElementById('um-table-body')
   if (tbody) tbody.innerHTML = html
-  dtSetMeta('um-tbl-meta', rows, startIdx)  // 標題旁的區間＋筆數（data-table.js）
 
   // 手機版（mobile-table.js）：同樣 4 欄，借貸餘額整數億、維持率／比重照電腦版
   const daily = _umDetailScope !== 'monthly'

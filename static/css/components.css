@@ -102,10 +102,28 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 /* 全站篩選列（dropdown-select.js 的 initPanelFilters，規則見 panel-ui-system「篩選列」）：
    有文字標籤的按鈕群組在手機換成下拉、幾組並排一行；表格「近 N 筆」前的「筆數」標籤、
    匯出按鈕只留圖示，也都只在手機。電腦版（>768px）完全不變。 */
-.chip-select{appearance:none;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--tx1);
-  font:inherit;font-size:13px;font-weight:600;padding:6px 24px 6px 8px;cursor:pointer;white-space:nowrap;
+/* ── 下拉選單按鈕：全站一套規格（使用者 2026-12-19）──────────────────────
+   月份、投信公司、近 N 筆、熱度年份、手機由按鈕組轉成的下拉，全部同一個樣子：
+   高 34px（13px 字＋18px 行高＋上下 7px＋框 1px×2）、左 10px、文字到箭頭 8px、箭頭 10px 寬距右 10px、
+   圓角 7px，顏色用全站變數（跟著深淺色）。面板 CSS 不要再寫 select／它的按鈕的外觀——
+   以前按鈕照抄各面板 select 的 class、各自一套數字，跑成三種（12／12.5／13px、高 32／34／35、
+   文字到箭頭 7／9／10px）。tests/audit_conventions.py 的 P22 會擋。
+   原生 <select> 一起套：dropdown-select.js 換成按鈕之前（或手機版網站）也是同一個樣子。 */
+.scraper-panel .dropdown-select-wrap > button,
+.scraper-panel select,
+.chip-select{
+  appearance:none;box-sizing:border-box;height:34px;margin:0;
+  border:1px solid var(--line);border-radius:7px;background-color:var(--card);color:var(--tx1);
+  font:inherit;font-size:13px;line-height:18px;font-weight:600;font-variant-numeric:tabular-nums;
+  padding:7px 28px 7px 10px;cursor:pointer;white-space:nowrap;transition:border-color .15s;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 8px center}
+  background-repeat:no-repeat;background-position:right 10px center;
+}
+.scraper-panel .dropdown-select-wrap > button:hover,
+.scraper-panel select:hover,
+.chip-select:hover{border-color:var(--blue)}
+.scraper-panel .dropdown-select-wrap > button:focus-visible,
+.scraper-panel select:focus-visible,
 .chip-select:focus-visible{outline:none;border-color:var(--blue)}
 .dropdown-select-wrap.chip-select-wrap{display:none}
 /* 「筆數」標籤：面板有 <p>-flabel 時 JS 會加上同一個 class（跟上方篩選標籤同樣式）；沒有的面板用
@@ -124,6 +142,25 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 @media (max-width:768px){
   .scraper-panel .has-chip-select{display:none !important}
   .dropdown-select-wrap.chip-select-wrap{display:inline-block}
+}
+
+/* ── 視圖分頁（使用者 2026-12-20 在設計稿選 A：底線分頁）────────────────────
+   一個模組有好幾個視圖（bt 排行／走勢／分點、sbk、wofd）時，放在標題下面的一排分頁，
+   不再是「視圖」篩選標籤＋按鈕；手機也一律攤開（不收成下拉：沒有 <p>-flabel，
+   initPanelFilters 不會轉換），放不下時這一排自己左右滑。
+   結構：<div class="view-tabs" id="<p>-view-toggle" role="tablist">
+           <button class="view-tab active" data-v="…" role="tab" aria-selected="true">…</button> */
+.view-tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin:0 0 20px;overflow-x:auto;scrollbar-width:none}
+.view-tabs::-webkit-scrollbar{display:none}
+.view-tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 0 11px;
+  font:inherit;font-size:14px;line-height:20px;font-weight:600;color:var(--tx2);cursor:pointer;white-space:nowrap;flex:none;
+  transition:color .15s,border-color .15s}
+.view-tab:hover{color:var(--tx1)}
+.view-tab.active{color:var(--tx1);border-bottom-color:var(--blue)}
+.view-tab:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:4px}
+@media (max-width:768px){
+  /* 底線撐滿到螢幕兩側（抵掉 .main-area 的 16px padding） */
+  .view-tabs{gap:22px;margin:0 -16px 18px;padding:0 16px}
 }
 
 /* ── Main area ─────────────────────────────────────────────────────────────── */
@@ -378,6 +415,9 @@ html[data-sidebar="collapsed"] .sidebar{width:0;min-width:0;border-right-width:0
 /* 排行榜的兩行名稱欄：排名｜名稱（＋升降）／代號 */
 .mt-name{display:flex;align-items:center;gap:8px}
 .mt-rank{min-width:18px;text-align:right;font-size:12px;font-weight:700;color:var(--tx3)}
+/* 排行表：名次欄固定寬，表頭的「排名」跟每列的名次同寬，欄名才會對齊名稱 */
+.mt-rank-table .mt-rank{width:26px;min-width:0;flex:none}
+.mt-rank-table thead .mt-rank{font-size:inherit;font-weight:inherit;color:inherit}
 .mt-name-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
 .mt-name-main{font-size:13px;font-weight:600;color:var(--tx1);white-space:normal}
 .mt-sub{font-size:11px;font-weight:400;color:var(--tx3);white-space:normal}

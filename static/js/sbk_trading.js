@@ -130,9 +130,11 @@ function sbkInitViewToggle() {
   if (vt && !vt.dataset.bound) {
     vt.dataset.bound = '1'
     vt.addEventListener('click', e => {
-      const b = e.target.closest('.sbk-chip'); if (!b) return
+      const b = e.target.closest('.view-tab'); if (!b) return
       _sbkView = b.dataset.v
-      vt.querySelectorAll('.sbk-chip').forEach(x => x.classList.toggle('active', x === b))
+      vt.querySelectorAll('.view-tab').forEach(x => {
+        x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b)
+      })
       document.getElementById('sbk-view-rank').classList.toggle('active', _sbkView === 'rank')
       document.getElementById('sbk-view-typeshare').classList.toggle('active', _sbkView === 'typeshare')
       // 月份選單只跟券商排行有關——用 display 藏起來，不是 visibility：

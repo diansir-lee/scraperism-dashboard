@@ -183,15 +183,6 @@ html[data-theme="dark"] #panel-institutional_trading{
 #panel-institutional_trading .dt-title .it-sec-title{margin:0}
 #panel-institutional_trading .dt-bar .it-filters{margin:0}
 #panel-institutional_trading .it-table-controls-row{display:flex; gap:8px; align-items:center}
-#panel-institutional_trading .it-table-limit-select{
-  appearance:none; border:1px solid var(--it-border); border-radius:7px; background:var(--it-surface);
-  color:var(--it-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
-  cursor:pointer; transition:border-color .15s;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 10px center;
-}
-#panel-institutional_trading .it-table-limit-select:hover,
-#panel-institutional_trading .it-table-limit-select:focus-visible{outline:none; border-color:var(--it-primary)}
 #panel-institutional_trading .it-export-btn{
   appearance:none; border:1px solid var(--it-border); border-radius:7px; background:var(--it-surface);
   color:var(--it-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;

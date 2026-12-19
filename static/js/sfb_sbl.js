@@ -296,7 +296,6 @@ function sblRenderTable() {
   }
   const tbody = document.getElementById('sbl-table-body')
   if (tbody) tbody.innerHTML = rows
-  dtSetMeta('sbl-tbl-meta', d.labels, start, l => l)  // 標題旁的區間＋筆數（data-table.js）
 
   // 手機版（mobile-table.js）：借券交易／借券賣出／借券餘額並排，「顯示」切金額／張數／佔比（方案 A）
   const yi = v => mtYi(v == null ? null : v * 10)   // 原始單位十億元 → 整數億

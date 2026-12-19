@@ -80,6 +80,11 @@ function mtRender(el, head, rows, opts = {}) {
   if (typeof el === 'string') el = document.getElementById(el)
   if (!el) return
   const cls = 'mt-table' + (opts.scroll ? ' mt-scroll' : '') + (opts.rank ? ' mt-rank-table' : '')
+  // 排行表的第一欄是「排名＋名稱」兩段：表頭也拆成兩段，「排名」對齊名次、欄名對齊名稱
+  // （原本只寫「名稱」，從格子最左邊開始，看起來是名次那一欄的欄名——使用者 2026-12-19）
+  if (opts.rank && typeof head[0] !== 'object') {
+    head = [{ html: `<div class="mt-name"><span class="mt-rank">排名</span><span class="mt-name-txt">${_mtEsc(head[0])}</span></div>` }, ...head.slice(1)]
+  }
   const thead = '<thead><tr>' + head.map((h, i) => _mtCell(h, 'th', i === 0).replace('<th', '<th scope="col"')).join('') + '</tr></thead>'
   const body = rows.length
     ? rows.map(r => !Array.isArray(r) && r.group != null

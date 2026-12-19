@@ -59,9 +59,11 @@ function btInitViewToggle() {
   if (vt && !vt.dataset.bound) {
     vt.dataset.bound = '1'
     vt.addEventListener('click', e => {
-      const b = e.target.closest('.bt-chip'); if (!b) return
+      const b = e.target.closest('.view-tab'); if (!b) return
       _btView = b.dataset.v
-      vt.querySelectorAll('.bt-chip').forEach(x => x.classList.toggle('active', x === b))
+      vt.querySelectorAll('.view-tab').forEach(x => {
+        x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b)
+      })
       document.querySelectorAll('#panel-broker_trading .bt-view').forEach(el => {
         el.classList.toggle('active', el.id === 'bt-view-' + _btView)
       })

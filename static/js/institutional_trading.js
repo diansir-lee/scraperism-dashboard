@@ -286,7 +286,6 @@ function itRenderTable() {
   }
   tbl.innerHTML = html
   // 標題旁的區間＋筆數（data-table.js）：rows 是新到舊，轉成舊到新、全部都顯示
-  dtSetMeta('it-tbl-meta', rows.slice().reverse(), 0, r => r.p)
 
   // 手機版（mobile-table.js）：同一批列，一次一個切面 5 欄（日期＋四類法人），「顯示」切買賣超／買進／賣出；
   // 金額整數億，買賣超帶號＋紅綠（顏色跟著捨入後的數字，0 億不上色），買進／賣出不帶號、一般文字色。

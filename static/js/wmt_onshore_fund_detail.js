@@ -162,9 +162,11 @@ function wofdInitViewToggle() {
   if (vt && !vt.dataset.bound) {
     vt.dataset.bound = '1'
     vt.addEventListener('click', e => {
-      const b = e.target.closest('.wofd-chip'); if (!b) return
+      const b = e.target.closest('.view-tab'); if (!b) return
       _wofdView = b.dataset.v
-      vt.querySelectorAll('.wofd-chip').forEach(x => x.classList.toggle('active', x === b))
+      vt.querySelectorAll('.view-tab').forEach(x => {
+        x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b)
+      })
       document.getElementById('wofd-view-ranking').classList.toggle('active', _wofdView === 'ranking')
       document.getElementById('wofd-view-detail').classList.toggle('active', _wofdView === 'detail')
 

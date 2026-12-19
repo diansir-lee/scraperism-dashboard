@@ -187,15 +187,6 @@ html[data-theme="dark"] #panel-securities_deposits{
 
 /* 電腦版篩選列只剩筆數選單（「顯示」只在手機出現）：margin-left:auto 讓它靠右 */
 .sd-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-left:auto}
-.sd-table-limit-select{
-  appearance:none; border:1px solid var(--sd-border); border-radius:7px; background:var(--sd-surface);
-  color:var(--sd-text-secondary); font:inherit; font-size:12px; font-weight:600; padding:6px 28px 6px 10px;
-  cursor:pointer; transition:border-color .15s;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237C88A0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 10px center;
-}
-.sd-table-limit-select:hover{border-color:var(--sd-primary)}
-.sd-table-limit-select:focus-visible{outline:none; border-color:var(--sd-primary)}
 .sd-export-btn{
   appearance:none; border:1px solid var(--sd-border); border-radius:7px; background:var(--sd-surface);
   color:var(--sd-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;

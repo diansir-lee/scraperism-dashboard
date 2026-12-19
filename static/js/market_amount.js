@@ -179,17 +179,6 @@ const MA_MA_DAYS   = 20
 // 每天多一根今年、左邊退一根去年；去年退完後今年往右長，填滿全部格數後就是一般的今年以來。
 const MA_YTD_SLOTS = 40
 
-function maMovingAvg(data, n) {
-  // 第 i 天＝含當天往前 n 個有值的交易日平均；不滿 n 天回 null
-  const out = [], win = []
-  let sum = 0
-  data.forEach(v => {
-    if (v != null) { win.push(v); sum += v; if (win.length > n) sum -= win.shift() }
-    out.push(v != null && win.length === n ? sum / n : null)
-  })
-  return out
-}
-
 // 回傳 { labels, data, ma, ghost, pad }：labels／data／ma 是真的有的交易日；
 // ghost＝開頭幾筆是去年（灰色對照，只在「今年以來」剛跨年時 > 0，摘要的區間統計不算它們）；
 // pad＝右邊要留幾格空位給接下來的交易日。
@@ -199,7 +188,7 @@ function maCurrentSeries() {
   const allLabels = _maTrendData.labels
   const allData = _maTrendData.amount.map(n => n == null ? null : n / 1e8)
   if (!allLabels.length) return empty
-  const allMa = maMovingAvg(allData, MA_MA_DAYS)
+  const allMa = tsMovingAvg(allData, MA_MA_DAYS)  // chart-timeseries.js
 
   // 近三月／近一年／今年以來的起點，見 static/js/chart-axis.js 的 dateRangeStart()
   let start = dateRangeStart(allLabels, _maRange), pad = 0

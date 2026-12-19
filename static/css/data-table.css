@@ -4,8 +4,8 @@
    留下數字跟表頭結構。設計稿：https://claude.ai/artifact/JNK2wSL4zHCeAkPFbd5NKn
    規則見 panel-ui-system 第 3 節；接法：
 
-   <div class="dt-head">                       標題列：標題＋區間筆數（左）、匯出（右）
-     <div class="dt-title"><span class="<p>-...-title">逐期資料</span><span class="dt-meta" id="…"></span></div>
+   <div class="dt-head">                       標題列：標題（左）、匯出（右）
+     <div class="dt-title"><span class="<p>-...-title">逐期資料</span></div>
      <button class="<p>-export-btn">…</button>
    </div>
    <div class="dt-bar">                        會改變資料的才放這列（篩選左、筆數右），沒有就不放
@@ -29,7 +29,8 @@
 [data-theme="dark"]{ --dt-shadow: 0 1px 2px rgba(0,0,0,.25) }
 
 /* ── 標題列／篩選列 ── */
-/* 匯出固定在最右邊；標題＋區間放不下時，區間換到標題下面（手機），不把匯出擠到下一行 */
+/* 匯出固定在最右邊；標題旁的補充字（基金明細「符合條件 N 檔」）放不下時換到標題下面，不把匯出擠到下一行。
+   逐期資料的標題旁不寫區間筆數（使用者 2026-12-19 拿掉） */
 .dt-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px}
 .dt-head > :not(.dt-title){flex-shrink:0}
 .dt-title{display:flex; align-items:baseline; flex-wrap:wrap; column-gap:10px; row-gap:2px; min-width:0; flex:1 1 auto}

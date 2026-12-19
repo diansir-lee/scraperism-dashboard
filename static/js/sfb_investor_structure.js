@@ -359,7 +359,6 @@ function sisRenderTable() {
   }
   const tbody = document.getElementById('sis-table-body')
   if (tbody) tbody.innerHTML = rows
-  dtSetMeta('sis-tbl-meta', d.labels, start, l => l)  // 標題旁的區間＋筆數（data-table.js）
   const thEl = document.getElementById('sis-th-period')
   if (thEl) thEl.textContent = _sisTablePeriod === 'month' ? '月份' : '年度'
 
