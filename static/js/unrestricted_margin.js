@@ -349,6 +349,7 @@ function umDrawChart() {
   _umChart.$umReal = labels.length; _umChart.$umPad = pad; _umChart.$umGhost = ghost
   _umChart.update()
   tsFitDailyAxis(_umChart)  // static/js/chart-timeseries.js：寬度不夠時換成較疏的標籤
+  umRenderSummary()
 
   const legend = document.getElementById('um-legend')
   if (legend) {
@@ -363,6 +364,22 @@ function umDrawChart() {
 }
 
 document.addEventListener('themechange', () => { if (_umChart) umDrawChart() })
+
+// ── 摘要卡（走勢圖右邊，比照 market_amount）────────────────────────────────
+// 跟著走勢圖目前的指標（餘額／維持率／占市值比重）跟區間走。內容由共用的
+// tsLevelSummaryHtml()（chart-timeseries.js）產生；比率類（%）的增減用百分點。
+function umRenderSummary() {
+  const box = document.getElementById('um-summary')
+  if (!box || !_umTrendData) return
+  const m = _UM_METRICS[_umMetric]
+  const all = _umTrendData[m.field].map(m.scale)
+  const daily = _umTrendData.labels.map((label, i) => ({ label, v: all[i] })).filter(r => r.v != null)
+  const { labels, data, ghost } = umCurrentSeries()
+  const shown = labels.map((label, i) => ({ label, v: data[i] })).slice(ghost).filter(r => r.v != null)
+  const isPt = m.unit === '%'
+  box.innerHTML = tsLevelSummaryHtml({ p: 'um', daily, shown, unit: m.unit, digits: m.digits,
+    rangeDigits: isPt ? m.digits : 0, maName: isPt ? '均值' : '均餘額' })
+}
 
 // ── 逐期資料（每日／每月）───────────────────────────────────────────────────
 

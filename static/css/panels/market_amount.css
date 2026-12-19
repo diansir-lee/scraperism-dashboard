@@ -137,7 +137,7 @@ html[data-theme="dark"] #panel-market_amount{
 #panel-market_amount .ma-legend-sq{width:10px; height:10px; border-radius:2px; flex-shrink:0}
 
 /* ── Table head / ctrl row ── */
-#panel-market_amount .ma-table-head-row{display:flex; align-items:center; margin:0 0 18px}  /* 標題 → 有標籤的篩選列 18px */
+#panel-market_amount .ma-table-head-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px}  /* 標題（左）＋匯出（右）；→ 有標籤的篩選列 18px */
 #panel-market_amount .ma-table-title{font-size:13.5px; font-weight:700; color:var(--ma-text-primary)}
 #panel-market_amount .ma-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
 
@@ -151,7 +151,7 @@ html[data-theme="dark"] #panel-market_amount{
 #panel-market_amount .ma-export-btn svg{width:13px; height:13px; flex-shrink:0}
 
 /* ── 成交熱度（每日月曆熱度圖）── */
-#panel-market_amount .ma-heat-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 18px}  /* 有文字標籤的篩選列 → 18px，比照 iag／sis-filters */
+#panel-market_amount .ma-heat-ctrl-row{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 18px}  /* 有文字標籤的篩選列 → 18px，比照 iag／sis-filters */
 /* 選單前的文字標籤，比照 sfb_investor_structure 的 sis-filters／sis-fgroup／sis-flabel */
 #panel-market_amount .ma-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}
 #panel-market_amount .ma-fgroup{display:flex; align-items:center; gap:9px}

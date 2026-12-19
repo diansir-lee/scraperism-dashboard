@@ -212,6 +212,14 @@ html[data-theme="dark"] #panel-institutional_trading{
   #panel-institutional_trading .it-card-head{flex-direction:column; align-items:flex-start; gap:2px}
   /* 筆數選單換到下一行時的排法由共用的 tableControlsLayout()（dropdown-select.js）處理 */
 }
+/* 窄手機（< 390px，如 360 的 Android、375 的 iPhone mini／SE）：每日 5 欄、選「全部」時最寬要 339px，
+   360 寬只有 316px 可用。字 13→12px、欄間距 5→4px（左右兩端維持 10px）後最寬 309px，放得下。390 以上不動。 */
+@media (max-width:389px){
+  #it-mtable .mt-table{font-size:12px}
+  #it-mtable .mt-table th,#it-mtable .mt-table td{padding-left:4px; padding-right:4px}
+  #it-mtable .mt-table .mt-first,#it-mtable .mt-table .mt-group th{padding-left:10px}
+  #it-mtable .mt-table tr > :last-child{padding-right:10px}
+}
 /* 中等寬度（使用者 2026-12-01 回報破版：面板約 950px 時四張卡各 215px，「買 6,472.76 · 賣 …」溢出卡片、
    名稱被擠成兩行）。依面板本身的寬度切，不看視窗寬度——側欄展開／收合時面板可用寬度不同。
    四張卡各要約 230px（最長的「買 …· 賣 … 億」約 190px＋內距）→ 面板 980px 以下兩欄；區間累計卡並排要

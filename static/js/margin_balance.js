@@ -326,6 +326,7 @@ function mbDrawChart() {
   _mbChart.$mbReal = labels.length; _mbChart.$mbPad = pad; _mbChart.$mbGhost = ghost
   _mbChart.update()
   tsFitDailyAxis(_mbChart)  // static/js/chart-timeseries.js：寬度不夠時換成較疏的標籤
+  mbRenderSummary()
 
   const legend = document.getElementById('mb-legend')
   if (legend) {
@@ -338,6 +339,20 @@ function mbDrawChart() {
 }
 
 document.addEventListener('themechange', () => { if (_mbChart) mbDrawChart() })
+
+// ── 摘要卡（走勢圖右邊，比照 market_amount）────────────────────────────────
+// 內容由共用的 tsLevelSummaryHtml()（chart-timeseries.js）產生：最新一日、跟著走勢圖
+// 區間走的最高／最低／平均、今年以來增減。數字跟圖上同一條序列（融資餘額，億）。
+function mbRenderSummary() {
+  const box = document.getElementById('mb-summary')
+  if (!box || !_mbTrendData) return
+  const m = _MB_METRICS[_mbMetric]
+  const all = _mbTrendData[_mbMarket][m.field].map(m.scale)
+  const daily = _mbTrendData.labels.map((label, i) => ({ label, v: all[i] })).filter(r => r.v != null)
+  const { labels, data, ghost } = mbCurrentSeries()
+  const shown = labels.map((label, i) => ({ label, v: data[i] })).slice(ghost).filter(r => r.v != null)
+  box.innerHTML = tsLevelSummaryHtml({ p: 'mb', daily, shown, unit: m.unit, digits: m.digits, maName: '均餘額' })
+}
 
 // ── 明細表格（每日／每月，固定顯示目前市場範圍的四個指標）──────────────────
 

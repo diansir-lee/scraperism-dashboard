@@ -13,6 +13,8 @@
   --mb-bg: #F5F7FA;
   --mb-surface:       #FFFFFF;
   --mb-surface-2: #F8FAFC;
+  --mb-up:        #c62f2e;   /* 漲跌色跟 market_amount 同一組 */
+  --mb-down:      #1d5fb8;
   --mb-text-primary: #0F172A;
   --mb-text-secondary:#334155;
   --mb-text-muted: #556275;
@@ -35,6 +37,8 @@
     --mb-bg:            #0B1120;
     --mb-surface:       #111827;
     --mb-surface-2:     #1A2234;
+    --mb-up:        #e66767;
+    --mb-down:      #3987e5;
     --mb-text-primary:  #F8FAFC;
     --mb-text-secondary:#CBD5E1;
     --mb-text-muted:    #94A3B8;
@@ -57,6 +61,8 @@ html[data-theme="dark"] #panel-margin_balance{
   --mb-bg:            #0B1120;
   --mb-surface:       #111827;
   --mb-surface-2:     #1A2234;
+  --mb-up:        #e66767;
+  --mb-down:      #3987e5;
   --mb-text-primary:  #F8FAFC;
   --mb-text-secondary:#CBD5E1;
   --mb-text-muted:    #94A3B8;
@@ -134,6 +140,27 @@ html[data-theme="dark"] #panel-margin_balance{
 #panel-margin_balance .mb-toggle-group .mb-toggle-btn.active{background:var(--mb-surface); color:var(--mb-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.1)}
 
 #panel-margin_balance .mb-chart-canvas{position:relative; height:240px; overflow:hidden}
+
+/* ── 走勢圖＋摘要卡並排（比照 market_amount）──
+   兩張卡等高（grid stretch）；走勢圖卡是 flex 直欄，canvas 吃掉剩下的高度，
+   右邊摘要卡比較高時圖表跟著長高，不會在卡片底部留空白 */
+#panel-margin_balance .mb-top{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-margin_balance .mb-top .mb-card{margin-bottom:0}
+#panel-margin_balance .mb-chart-card{display:flex; flex-direction:column; min-width:0}
+#panel-margin_balance .mb-chart-card .mb-chart-canvas{flex:1 1 auto; height:auto; min-height:240px}
+#panel-margin_balance .mb-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-margin_balance .mb-stat{background:var(--mb-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-margin_balance .mb-stat.wide{grid-column:1/-1}
+#panel-margin_balance .mb-stat-k{font-size:11.5px; font-weight:600; color:var(--mb-text-muted)}
+#panel-margin_balance .mb-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--mb-text-primary)}
+#panel-margin_balance .mb-stat-v small{font-size:12px; font-weight:600; color:var(--mb-text-secondary); margin-left:3px}
+#panel-margin_balance .mb-stat-n{font-size:11.5px; color:var(--mb-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-margin_balance .mb-nowrap{white-space:nowrap}
+#panel-margin_balance .mb-up{color:var(--mb-up)}
+#panel-margin_balance .mb-down{color:var(--mb-down)}
+@media (max-width: 1100px){
+  #panel-margin_balance .mb-top{grid-template-columns:minmax(0,1fr)}
+}
 
 #panel-margin_balance .mb-html-tooltip{
   position:absolute; top:0; left:0; pointer-events:none; opacity:0; transition:opacity .08s ease-out;

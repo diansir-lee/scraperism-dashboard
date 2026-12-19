@@ -13,6 +13,7 @@
 //     connect,             // 可省略，只用在 stackbar：同一類別的上緣用淡虛線連到下一根（年度那種根數少的）
 //     xSub,                // 可省略，只用在年資料：i => X 軸第二行小字（例如最新一年「至 11 月」）
 //     surface,             // 可省略，只用在 stackbar：段與段之間縫隙的顏色＝卡片底色
+//     endLabels,           // 可省略，只用在 line：每條線尾端寫「名稱 最新值」（比較圖的電腦版）
 //   })
 // 規則（panel-ui-system.md「時序圖模板」）：
 //   - 線 2px、tension .3；月資料每期 3px 圓點，日資料點太密不畫；hover 5px 圓點＋垂直虛線
@@ -75,6 +76,68 @@ function tsMovingAvg(data, n = TS_MA_DAYS) {
     out.push(v != null && win.length === n ? sum / n : null)
   })
   return out
+}
+
+// 日資料餘額型（margin_balance、unrestricted_margin）走勢圖右邊的摘要卡內容，
+// 版面比照 market_amount 的摘要（.<p>-stats／.<p>-stat，各面板自己的 token）：
+//   最新一日（寬）：較前日、較前 20 日均值
+//   區間最高／最低／平均：跟著走勢圖目前的區間，去年灰色對照柱不算
+//   今年以來：最新一日跟去年最後一個交易日比；沒有去年資料時跟資料第一天比
+// 餘額用增減百分比；單位是 % 的比率（維持率、占市值比重）用「百分點」差，比率的百分比變化沒意義。
+//   p      面板 class 前綴（'mb'）
+//   daily  全部有值的交易日 [{ label:'YYYY/MM/DD', v }]，遞增
+//   shown  走勢圖目前區間內、不含去年對照的交易日 [{ label, v }]
+//   unit   '億'｜'%'；digits 最新一日的小數位；rangeDigits 區間數字的小數位
+//   maName 均值的名稱（'均餘額'），maDays 預設 TS_MA_DAYS
+function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0, maName = '均值', maDays = TS_MA_DAYS }) {
+  if (!daily.length || !shown.length) return ''
+  const isPt = unit === '%'
+  const num = (v, d) => `${tsFmtNum(v, d)}${isPt ? '%' : ` ${unit}`}`
+  const chg = (a, b) => {
+    if (a == null || b == null || (!isPt && !b)) return '-'
+    // 百分點跟數值本身同樣小數位（占市值比重是 0.3xx%，兩位小數會變成 0.00）
+    const dd = isPt ? digits : 2
+    const d = Number((isPt ? a - b : (a / b - 1) * 100).toFixed(dd))
+    const cls = d > 0 ? `${p}-up` : d < 0 ? `${p}-down` : ''
+    const arrow = d > 0 ? '▲ ' : d < 0 ? '▼ ' : ''
+    return `<span class="${cls}">${arrow}${tsFmtNum(Math.abs(d), dd)}${isPt ? ' 百分點' : '%'}</span>`
+  }
+  const stat = (k, v, small, note = '', cls = '', wide = false) => `<div class="${p}-stat${wide ? ' wide' : ''}">
+    <div class="${p}-stat-k">${k}</div>
+    <div class="${p}-stat-v ${cls}">${v}${small ? `<small>${small}</small>` : ''}</div>
+    ${note ? `<div class="${p}-stat-n">${note}</div>` : ''}
+  </div>`
+  const big = (v, d) => isPt ? [`${tsFmtNum(v, d)}%`, ''] : [tsFmtNum(v, d), unit]
+
+  const last = daily[daily.length - 1], prev = daily[daily.length - 2]
+  // 均值是今天以前的 maDays 個交易日（不含今天），所以寫「前 20 日」
+  const win = daily.slice(-maDays - 1, -1)
+  const ma = win.length === maDays ? win.reduce((s, r) => s + r.v, 0) / maDays : null
+  const note = `較前日 ${chg(last.v, prev?.v)}`
+    + (ma != null ? `<br>較前 ${maDays} 日${maName} ${chg(last.v, ma)}（${maName} ${num(ma, isPt ? digits : 0)}）` : '')
+  const head = stat(`最新一日（${last.label}）`, ...big(last.v, digits), note, '', true)
+
+  const hi = shown.reduce((a, b) => b.v > a.v ? b : a)
+  const lo = shown.reduce((a, b) => b.v < a.v ? b : a)
+  const avg = shown.reduce((s, r) => s + r.v, 0) / shown.length
+  const span = `<span class="${p}-nowrap">${shown[0].label} –</span> <span class="${p}-nowrap">${shown[shown.length - 1].label}</span>`
+    + `<br>${shown.length} 個交易日`
+  const range = stat('區間最高', ...big(hi.v, rangeDigits), hi.label, `${p}-up`)
+              + stat('區間最低', ...big(lo.v, rangeDigits), lo.label, `${p}-down`)
+              + stat('區間平均', ...big(avg, rangeDigits), span)
+
+  const year = last.label.slice(0, 4)
+  const base = daily.filter(r => r.label.slice(0, 4) < year).pop()
+  const from = base || daily[0]
+  const diff = last.v - from.v
+  const sign = diff > 0 ? '+' : diff < 0 ? '−' : ''
+  const dcls = diff > 0 ? `${p}-up` : diff < 0 ? `${p}-down` : ''
+  const fromName = base ? '去年底' : '首日'
+  const ytdNote = (isPt ? '' : `較${base ? '去年底' : '首日'} ${chg(last.v, from.v)}<br>`)
+    + `${fromName} ${num(from.v, isPt ? digits : rangeDigits)}`
+  const ytd = stat(base ? `${year} 年以來` : `${from.label} 以來`,
+    sign + tsFmtNum(Math.abs(diff), isPt ? digits : rangeDigits), isPt ? '百分點' : unit, ytdNote, dcls)
+  return head + range + ytd
 }
 
 // 比較圖（可勾選多個對象）的配色。顏色定義在 chart-timeseries.css 的 --ts-cmp-1..10
@@ -257,6 +320,66 @@ const tsStackConnectPlugin = {
   },
 }
 
+// ── 外掛：線尾標籤（cfg.endLabels）────────────────────────────────────────
+// 比較圖每條線的最後一點右邊寫「名稱 最新值」，不用回頭對 chip 的顏色。
+// 名稱用次要字色、數值用主要字色，顏色只放在短引線上（黃、粉當字看不清楚）。
+// 照最新值的高度排，靠太近就往下推、超出繪圖區底部再整串往上推。
+// 右側留白由 tsDrawChart 量最寬的標籤算出（layout.padding.right）。
+const TS_END_LEAD = 24   // 最後一點 → 標籤文字的距離（引線 7→12→19px）
+const TS_END_GAP  = 16   // 兩個標籤的最小垂直間距
+const TS_END_NAME_FONT = `600 12px ${TS_FF}`
+const TS_END_VAL_FONT  = `700 12px ${TS_FF}`
+function tsLastIndex(data) {
+  let j = data.length - 1
+  while (j >= 0 && data[j] == null) j--
+  return j
+}
+function tsEndLabelWidth(canvas, series, fmt) {
+  const ctx = canvas.getContext('2d')
+  ctx.save()
+  let w = 0
+  series.forEach(s => {
+    const j = tsLastIndex(s.data); if (j < 0) return
+    ctx.font = TS_END_NAME_FONT; const nw = ctx.measureText(s.label).width
+    ctx.font = TS_END_VAL_FONT;  const vw = ctx.measureText(fmt(s.data[j])).width
+    w = Math.max(w, nw + 6 + vw)
+  })
+  ctx.restore()
+  return Math.ceil(w)
+}
+const tsEndLabelPlugin = {
+  id: 'tsEndLabel',
+  afterDatasetsDraw(chart) {
+    const cfg = chart.$tsEndLabels; if (!cfg) return
+    const { ctx, chartArea } = chart
+    const items = []
+    chart.data.datasets.forEach((ds, i) => {
+      const j = tsLastIndex(ds.data); if (j < 0) return
+      const pt = chart.getDatasetMeta(i).data[j]; if (!pt) return
+      items.push({ name: ds.label, value: cfg.fmt(ds.data[j]), color: ds.borderColor, px: pt.x, py: pt.y, ly: pt.y })
+    })
+    items.sort((a, b) => a.py - b.py)
+    for (let i = 1; i < items.length; i++) items[i].ly = Math.max(items[i].ly, items[i - 1].ly + TS_END_GAP)
+    for (let i = items.length - 1; i >= 0; i--) {
+      const cap = i === items.length - 1 ? chartArea.bottom : items[i + 1].ly - TS_END_GAP
+      items[i].ly = Math.min(items[i].ly, cap)
+    }
+    const clr = tsThemeColors()
+    ctx.save()
+    ctx.textBaseline = 'middle'
+    items.forEach(o => {
+      ctx.beginPath(); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+      ctx.strokeStyle = o.color
+      ctx.moveTo(o.px + 7, o.py); ctx.lineTo(o.px + 12, o.ly); ctx.lineTo(o.px + 19, o.ly); ctx.stroke()
+      const x = o.px + TS_END_LEAD
+      ctx.font = TS_END_NAME_FONT; ctx.fillStyle = clr.tickY; ctx.fillText(o.name, x, o.ly)
+      const nw = ctx.measureText(o.name).width
+      ctx.font = TS_END_VAL_FONT; ctx.fillStyle = clr.tickX; ctx.fillText(o.value, x + nw + 6, o.ly)
+    })
+    ctx.restore()
+  },
+}
+
 // ── HTML tooltip ────────────────────────────────────────────────────────────
 // 「標籤：數值 單位」包在同一個 span，冒號跟數值不會被 flex gap 撐開；
 // 只有一條序列時不放色線圖示。
@@ -352,6 +475,7 @@ function tsDrawChart(chart, cfg) {
   const one = labels.length === 1
 
   const yearly = monthly && labels.length > 0 && /^\d{4}$/.test(String(labels[0]))
+  const endLabels = !!cfg.endLabels && kind === 'line'
   const surface = cfg.surface || (document.documentElement.getAttribute('data-theme') === 'dark' ? '#111827' : '#FFFFFF')
   const datasets = series.map((s, i) => {
     if (kind === 'stackbar') {
@@ -415,7 +539,8 @@ function tsDrawChart(chart, cfg) {
     animation: { duration: 500, easing: 'easeOutQuart' },
     transitions: { resize: { animation: { duration: 0 } } },
     interaction: { mode: 'index', intersect: false },
-    layout: { padding: { top: 8, right: 8 } },
+    // cfg.endLabels：線尾標籤要的右側留白（最寬的「名稱 數值」＋引線）
+    layout: { padding: { top: 8, right: endLabels ? TS_END_LEAD + tsEndLabelWidth(canvas, series, fmtTip) + 4 : 8 } },
     onResize: ch => requestAnimationFrame(() => { tsFitMonthlyAxis(ch); tsFitDailyAxis(ch); tsFitYearlyAxis(ch) }),
     plugins: {
       legend: { display: false },
@@ -445,6 +570,7 @@ function tsDrawChart(chart, cfg) {
   if (chart) {
     chart.$tsAxis = ax
     chart.$tsConnect = kind === 'stackbar' && !!cfg.connect
+    chart.$tsEndLabels = endLabels ? { fmt: fmtTip } : null
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
     chart.$tsYearly = yearly ? { labels, sub: cfg.xSub } : null
     chart.$tsDaily = monthly ? null : { labels }
@@ -453,9 +579,10 @@ function tsDrawChart(chart, cfg) {
     chart.options = opts
     chart.update()
   } else {
-    chart = new Chart(canvas, { type, data: { labels, datasets }, options: opts, plugins: [tsCrosshairPlugin, monthAxisYearPlugin, tsStackConnectPlugin] })
+    chart = new Chart(canvas, { type, data: { labels, datasets }, options: opts, plugins: [tsCrosshairPlugin, monthAxisYearPlugin, tsStackConnectPlugin, tsEndLabelPlugin] })
     chart.$tsAxis = ax
     chart.$tsConnect = kind === 'stackbar' && !!cfg.connect
+    chart.$tsEndLabels = endLabels ? { fmt: fmtTip } : null
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
     chart.$tsYearly = yearly ? { labels, sub: cfg.xSub } : null
     chart.$tsDaily = monthly ? null : { labels }

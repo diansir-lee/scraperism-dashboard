@@ -110,9 +110,10 @@ function sdDrawChart() {
   if (!_sdTrendData) return
   const d = _sdTrendData
   const n = _sdRange > 0 ? _sdRange : d.labels.length
-  // 單一序列、單軸（原本的「股價指數折線＋餘額柱狀」雙軸圖已拆掉，見 git 歷史）
+  // 單一序列、單軸柱狀（跟融資餘額的「餘額趨勢」同樣是柱狀；月資料不加均線）
   _sdChart = tsDrawChart(_sdChart, {
     canvas: document.getElementById('sd-chart'),
+    kind: 'bar',
     legendEl: document.getElementById('sd-legend'),
     labels: d.labels.slice(-n),
     series: [{ label: '證券劃撥存款月底餘額', color: tsSeriesColor(), data: d.month_end_balance.slice(-n) }],

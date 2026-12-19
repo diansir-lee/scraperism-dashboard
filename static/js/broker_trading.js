@@ -87,9 +87,9 @@ function btInitViewToggle() {
   if (tm && !tm.dataset.bound) {
     tm.dataset.bound = '1'
     tm.addEventListener('click', e => {
-      const b = e.target.closest('.bt-chip-sm'); if (!b) return
+      const b = e.target.closest('.bt-chip'); if (!b) return
       _btTrendMode = b.dataset.v
-      tm.querySelectorAll('.bt-chip-sm').forEach(x => x.classList.toggle('active', x === b))
+      tm.querySelectorAll('.bt-chip').forEach(x => x.classList.toggle('active', x === b))
       btTrendLoadChart()
     })
   }
@@ -382,14 +382,19 @@ async function btTrendInit() {
   btTrendLoadChart()
 }
 
+// 沒選券商時卡片照樣留著（「新增」在卡片裡），只把圖換成提示
+function btTrendShowEmpty(empty) {
+  document.querySelector('#bt-view-trend .bt-chart-canvas').style.display = empty ? 'none' : ''
+  document.getElementById('bt-trend-empty').style.display = empty ? 'flex' : 'none'
+}
+
 async function btTrendLoadChart() {
   if (!_btTrendSelected.length) {
-    document.getElementById('bt-view-trend').querySelector('.bt-card').style.display = 'none'
-    document.getElementById('bt-trend-empty').style.display = 'flex'
+    btTrendShowEmpty(true)
+    _btTrendSeries = []
     return
   }
-  document.getElementById('bt-view-trend').querySelector('.bt-card').style.display = 'flex'
-  document.getElementById('bt-trend-empty').style.display = 'none'
+  btTrendShowEmpty(false)
   const codes = _btTrendSelected.map(s => s.code).join(',')
   try {
     const d = await fetch(`/api/broker-trading/trend?families=${codes}&mode=${_btTrendMode}`).then(r => r.json())
@@ -409,6 +414,7 @@ function btTrendApplyRange() {
   _btTrendPeriods = _btTrendFull.periods.slice(start)
   _btTrendSeries = _btTrendFull.series.map(s => ({ ...s, data: s.data.slice(start) }))
   btTrendRenderChart(_btTrendPeriods, _btTrendSeries)
+  btTrendRenderChips()
 }
 
 function btExportTrendXlsx() {
@@ -419,11 +425,15 @@ function btExportTrendXlsx() {
     ..._btTrendSeries.map(s => s.data[i] != null ? Number(s.data[i].toFixed(2)) : ''),
   ])
   const modeLabel = BT_TREND_MODE_LABEL[_btTrendMode]
-  exportTableXlsx(xlsxFilename(['券商成交量', '走勢比較', modeLabel], _btTrendPeriods[0], _btTrendPeriods[_btTrendPeriods.length - 1]), '走勢比較', headers, dataRows)
+  exportTableXlsx(xlsxFilename(['券商成交量', '市占率走勢', modeLabel], _btTrendPeriods[0], _btTrendPeriods[_btTrendPeriods.length - 1]), '市占率走勢', headers, dataRows)
 }
 
+// 電腦版每條線尾端寫「名稱 最新值」；手機太窄，最新值改寫在 chip 上
+const _btNarrow = window.matchMedia('(max-width:768px)')
+_btNarrow.addEventListener('change', () => { if (_btTrendChart && _btTrendPeriods.length) btTrendRenderChart(_btTrendPeriods, _btTrendSeries) })
+
 function btTrendRenderChart(periods, series) {
-  // 上方的券商標籤就是圖例，不另外畫（原本 Chart.js 內建的上方圖例拿掉）
+  // 圖下方的券商 chip 就是圖例，不另外畫
   _btTrendChart = tsDrawChart(_btTrendChart, {
     canvas: document.getElementById('bt-trend-chart'),
     labels: periods.map(p => btFmtPeriod(p)),
@@ -432,6 +442,7 @@ function btTrendRenderChart(periods, series) {
       color: tsCompareColor(_btTrendSelected.find(x => x.code === s.family_code)?.slot ?? 0),
     })),
     unit: '%',
+    endLabels: !_btNarrow.matches,
   })
 }
 
@@ -451,14 +462,16 @@ function btTrendRemoveBroker(code) {
 
 function btTrendRenderChips() {
   const el = document.getElementById('bt-trend-chips')
-  if (!_btTrendSelected.length) {
-    el.innerHTML = '<span style="font-size:12px;color:var(--bt-text-muted)">尚未選擇券商</span>'
-    return
+  // 最新值＝目前區間最後一個有值的月份（跟電腦版線尾標籤同一個數字）
+  const latest = code => {
+    const s = _btTrendSeries.find(x => x.family_code === code); if (!s) return '-'
+    for (let i = s.data.length - 1; i >= 0; i--) if (s.data[i] != null) return s.data[i].toFixed(2) + '%'
+    return '-'
   }
   el.innerHTML = _btTrendSelected.map(s =>
     `<span class="bt-broker-chip" style="${tsCompareChipStyle(s.slot)}">
-      ${tsCompareSwatch(s.slot)}${s.name}
-      <button class="bt-chip-remove" onclick="btTrendRemoveBroker('${s.code}')" title="移除">×</button>
+      ${tsCompareSwatch(s.slot)}${s.name}<span class="bt-chip-val">${latest(s.code)}</span>
+      <button class="bt-chip-remove" onclick="btTrendRemoveBroker('${s.code}')" title="移除" aria-label="移除 ${s.name}">×</button>
     </span>`
   ).join('')
 }
@@ -475,7 +488,7 @@ function btTrendSearchUpdate() {
 
 function btRenderTrendDropdown(results) {
   const dd = document.getElementById('bt-trend-dropdown')
-  if (!results.length) { dd.classList.remove('open'); return }
+  if (!results.length) { dd.innerHTML = '<div class="bt-drop-empty">找不到符合的券商</div>'; return }
   const added = new Set(_btTrendSelected.map(s => s.code))
   dd.innerHTML = results.map(f =>
     `<div class="bt-drop-item${added.has(f.code) ? ' added' : ''}"
@@ -488,21 +501,35 @@ function btRenderTrendDropdown(results) {
 }
 
 function btTrendPickBroker(code, name) {
+  if (_btTrendSelected.find(s => s.code === code)) return   // 已經在比較的灰掉、點了不動
   btTrendAddBroker(code, name)
-  document.getElementById('bt-trend-search').value = ''
-  btCloseTrendDropdown()
+  btTrendToggleAdd(false)
 }
 
-function btCloseTrendDropdown() {
-  document.getElementById('bt-trend-dropdown').classList.remove('open')
+// 「新增」：從圖下方整列的左緣往上展開搜尋框＋券商清單
+function btTrendToggleAdd(open) {
+  const pop = document.getElementById('bt-trend-add-pop')
+  const btn = document.getElementById('bt-trend-add-btn')
+  if (!pop || !btn) return
+  pop.hidden = !open
+  btn.setAttribute('aria-expanded', open)
+  const search = document.getElementById('bt-trend-search')
+  search.value = ''
+  if (open) { btTrendSearchUpdate(); search.focus() }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   const search = document.getElementById('bt-trend-search')
-  if (!search) return
+  const btn = document.getElementById('bt-trend-add-btn')
+  if (!search || !btn) return
   search.addEventListener('input', btTrendSearchUpdate)
-  search.addEventListener('focus', btTrendSearchUpdate)
-  search.addEventListener('blur', () => setTimeout(btCloseTrendDropdown, 150))
+  btn.addEventListener('click', () => btTrendToggleAdd(btn.getAttribute('aria-expanded') !== 'true'))
+  document.addEventListener('click', e => {
+    if (btn.getAttribute('aria-expanded') === 'true' && !e.target.closest('.bt-add-wrap')) btTrendToggleAdd(false)
+  })
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { btTrendToggleAdd(false); btn.focus() }
+  })
 })
 
 document.addEventListener('themechange', () => { if (_btTrendChart) btTrendLoadChart() })

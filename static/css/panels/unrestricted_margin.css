@@ -10,6 +10,8 @@
   --um-bg: #F5F7FA;
   --um-surface:       #FFFFFF;
   --um-surface-2: #F8FAFC;
+  --um-up:        #c62f2e;   /* 漲跌色跟 market_amount 同一組 */
+  --um-down:      #1d5fb8;
   --um-text-primary: #0F172A;
   --um-text-secondary:#334155;
   --um-text-muted: #556275;
@@ -31,6 +33,8 @@
     --um-bg:            #0B1120;
     --um-surface:       #111827;
     --um-surface-2:     #1A2234;
+    --um-up:        #e66767;
+    --um-down:      #3987e5;
     --um-text-primary:  #F8FAFC;
     --um-text-secondary:#CBD5E1;
     --um-text-muted:    #94A3B8;
@@ -52,6 +56,8 @@ html[data-theme="dark"] #panel-unrestricted_margin{
   --um-bg:            #0B1120;
   --um-surface:       #111827;
   --um-surface-2:     #1A2234;
+  --um-up:        #e66767;
+  --um-down:      #3987e5;
   --um-text-primary:  #F8FAFC;
   --um-text-secondary:#CBD5E1;
   --um-text-muted:    #94A3B8;
@@ -112,6 +118,27 @@ html[data-theme="dark"] #panel-unrestricted_margin{
 #panel-unrestricted_margin .um-toggle-btn.active{background:var(--um-surface); color:var(--um-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.1)}
 
 #panel-unrestricted_margin .um-chart-canvas{position:relative; height:240px; overflow:hidden}
+
+/* ── 走勢圖＋摘要卡並排（比照 market_amount）──
+   兩張卡等高（grid stretch）；走勢圖卡是 flex 直欄，canvas 吃掉剩下的高度，
+   右邊摘要卡比較高時圖表跟著長高，不會在卡片底部留空白 */
+#panel-unrestricted_margin .um-top{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-unrestricted_margin .um-top .um-card{margin-bottom:0}
+#panel-unrestricted_margin .um-chart-card{display:flex; flex-direction:column; min-width:0}
+#panel-unrestricted_margin .um-chart-card .um-chart-canvas{flex:1 1 auto; height:auto; min-height:240px}
+#panel-unrestricted_margin .um-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-unrestricted_margin .um-stat{background:var(--um-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-unrestricted_margin .um-stat.wide{grid-column:1/-1}
+#panel-unrestricted_margin .um-stat-k{font-size:11.5px; font-weight:600; color:var(--um-text-muted)}
+#panel-unrestricted_margin .um-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--um-text-primary)}
+#panel-unrestricted_margin .um-stat-v small{font-size:12px; font-weight:600; color:var(--um-text-secondary); margin-left:3px}
+#panel-unrestricted_margin .um-stat-n{font-size:11.5px; color:var(--um-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-unrestricted_margin .um-nowrap{white-space:nowrap}
+#panel-unrestricted_margin .um-up{color:var(--um-up)}
+#panel-unrestricted_margin .um-down{color:var(--um-down)}
+@media (max-width: 1100px){
+  #panel-unrestricted_margin .um-top{grid-template-columns:minmax(0,1fr)}
+}
 
 /* Custom HTML tooltip（沿用 Chart.js external tooltip 機制） */
 #panel-unrestricted_margin .um-html-tooltip{
