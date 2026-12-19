@@ -1,11 +1,11 @@
 /* ══════════════════════════════════════════════════════════════════════════
    定期定額交易戶數排行 (dca_rank)
 
-   路線 B — 獨立 per-panel token 系統。這是「排行」類面板（不是時間序列
+   全站設計系統（每個 panel 獨立 token）。這是「排行」類面板（不是時間序列
    儀表板），所以套用家族的視覺語言（--dr-* token、22px 標題、無副標、
    卡片樣式），但保留排行版面＋月份下拉選單：四張排行卡（上市／上櫃 ×
    個股／ETF），兩兩並排成兩個區段，依「分組」切換類型／市場。
-   數值對應 --iao-* 那組；詳見 panel-ui-system.md「路線 B 共同樣式」。
+   數值對應 --iao-* 那組；詳見 panel-ui-system「共同樣式規範」。
    ═══════════════════════════════════════════════════════════════════════ */
 
 #panel-dca_rank{
@@ -127,7 +127,9 @@ html[data-theme="dark"] #panel-dca_rank{
   box-shadow:var(--dr-shadow); padding:11px 18px;
   transition:border-color .15s, box-shadow .15s, transform .15s;
 }
-#panel-dca_rank .dr-market-card:hover{border-color:var(--dr-card-border-hover); box-shadow:var(--dr-shadow-hover); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-dca_rank .dr-market-card:hover{border-color:var(--dr-card-border-hover); box-shadow:var(--dr-shadow-hover); transform:translateY(-1px)}
+}
 #panel-dca_rank .dr-market-label{font-size:12px; color:var(--dr-text-muted); font-weight:600}
 #panel-dca_rank .dr-market-note{font-size:12px; color:var(--dr-text-muted); font-weight:600}
 #panel-dca_rank .dr-market-value{font-size:20px; font-weight:700; color:var(--dr-text-primary); font-variant-numeric:tabular-nums}

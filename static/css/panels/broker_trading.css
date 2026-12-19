@@ -1,11 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════════
    券商成交量 (broker_trading)
 
-   路線 B — 獨立 per-panel token 系統（使用者明確授權，2026-09 從路線 A
-   共用設計系統整個重建）。三個視圖（月份排行榜／券商走勢／分點分析）用
-   chip 切換，無管理分頁——抓資料走右上角狀態標籤（沿用既有的
+   全站設計系統（每個 panel 獨立 token，前綴 --bt-*）。三個視圖（月份
+   排行榜／券商走勢／分點分析）用分頁切換，無管理分頁——抓資料走右上角狀態標籤（沿用既有的
    check-latest／一鍵補齊邏輯，不是共用的 checkUpdateStatus）。詳見
-   panel-ui-system.md「路線 B 共同樣式」跟 sbk_trading（兩視圖 chip 切換
+   panel-ui-system「共同樣式規範」跟 sbk_trading（兩視圖分頁切換
    的排行類 panel）。
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -146,7 +145,9 @@ html[data-theme="dark"] #panel-broker_trading{
   transition:border-color .15s, box-shadow .15s, transform .15s;
 }
 #panel-broker_trading .bt-summary:empty{display:none}
-#panel-broker_trading .bt-summary:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-broker_trading .bt-summary:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
+}
 #panel-broker_trading .bt-sum-item{font-size:12.5px; color:var(--bt-text-secondary)}
 #panel-broker_trading .bt-sum-item b{color:var(--bt-text-primary); font-variant-numeric:tabular-nums; font-weight:700}
 
@@ -183,7 +184,9 @@ html[data-theme="dark"] #panel-broker_trading{
   display:flex; flex-direction:column;
   transition:transform .15s, box-shadow .15s, border-color .15s;
 }
-#panel-broker_trading .bt-card:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-broker_trading .bt-card:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
+}
 #panel-broker_trading .bt-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:10px; flex-wrap:wrap}
 #panel-broker_trading .bt-ctrl-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
 #panel-broker_trading .bt-chip-row-sm{display:flex; gap:2px; background:var(--bt-surface-2); border:1px solid var(--bt-border); border-radius:8px; padding:2px}

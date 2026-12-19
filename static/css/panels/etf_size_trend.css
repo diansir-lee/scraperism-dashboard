@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════════
    ETF 規模走勢 (etf_size_trend)
 
-   路線 B — 獨立 per-panel token 系統，token 前綴 --est-*，數值對應
+   全站設計系統（每個 panel 獨立 token），token 前綴 --est-*，數值對應
    --wofd-*／--sbk-* 那組。單一視圖（沒有分頁切換），代號／簡稱／規模都是
    這個模組自己逐月抓的 SITCA ETF 專區統計表，狀態標籤就是一般的「逐月
    有沒有補齊」邏輯——見 routes/etf_size_trend.py 開頭說明。
@@ -81,7 +81,9 @@ html[data-theme="dark"] #panel-etf_size_trend{
   padding:18px 18px 14px; box-shadow:var(--est-shadow); margin-bottom:32px;
   transition:transform .15s, box-shadow .15s, border-color .15s;
 }
-#panel-etf_size_trend .est-card:hover{border-color:var(--est-card-border-hover); box-shadow:var(--est-shadow-hover); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-etf_size_trend .est-card:hover{border-color:var(--est-card-border-hover); box-shadow:var(--est-shadow-hover); transform:translateY(-1px)}
+}
 #panel-etf_size_trend .est-flex-card{display:flex; flex-direction:column}
 #panel-etf_size_trend .est-chart-canvas{position:relative; flex:1 1 auto; min-height:320px; overflow:hidden}
 

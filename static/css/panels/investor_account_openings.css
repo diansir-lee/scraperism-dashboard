@@ -146,9 +146,12 @@ html[data-theme="dark"] #panel-investor_account_openings{
   transition:transform .15s, box-shadow .15s, border-color .15s;
   position:relative;
 }
-#panel-investor_account_openings .iao-kpi:hover{
-  border-color:var(--iao-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
-  z-index:10;
+/* z-index 不分裝置：點／滑過 KPI 卡時 sparkline 提示框要浮在隔壁卡上 */
+#panel-investor_account_openings .iao-kpi:hover{z-index:10}
+@media (hover:hover){
+  #panel-investor_account_openings .iao-kpi:hover{
+    border-color:var(--iao-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+  }
 }
 #panel-investor_account_openings .iao-kpi-label{font-size:12px; color:var(--iao-text-muted); font-weight:600}
 #panel-investor_account_openings .iao-kpi-value-row{display:flex; align-items:baseline; gap:2px 8px; flex-wrap:wrap}
@@ -187,8 +190,10 @@ html[data-theme="dark"] #panel-investor_account_openings{
   padding:18px 18px 14px; box-shadow:var(--iao-shadow); position:relative;
   transition:transform .15s, box-shadow .15s, border-color .15s;
 }
-#panel-investor_account_openings .iao-card:hover{
-  border-color:var(--iao-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+@media (hover:hover){
+  #panel-investor_account_openings .iao-card:hover{
+    border-color:var(--iao-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+  }
 }
 #panel-investor_account_openings .iao-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px}
 #panel-investor_account_openings .iao-card-title{font-size:13.5px; font-weight:700}

@@ -136,7 +136,9 @@ html[data-theme="dark"] #panel-institutional_trading{
   background:var(--it-surface); border:1.5px solid var(--it-card-border); border-radius:12px; box-shadow:var(--it-shadow);
   transition:border-color .15s, box-shadow .15s, transform .15s;
 }
-#panel-institutional_trading .it-card:hover{border-color:var(--it-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-institutional_trading .it-card:hover{border-color:var(--it-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px)}
+}
 
 /* ── KPI ── */
 #panel-institutional_trading .it-kpis{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; margin-bottom:32px}

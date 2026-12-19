@@ -1,13 +1,12 @@
 /* ══════════════════════════════════════════════════════════════════════════
    投資人類別成交比重 (sfb_investor_structure)
 
-   路線 B — 獨立 per-panel token 系統（使用者明確授權）。跟其他共用系統模組
-   不同：這個 panel 比照 investor_account_openings / securities_deposits 的做法，
-   採用獨立視覺語言，不重用 components.css 的 .card / .rank-table 等共用元件。
+   全站設計系統（每個 panel 獨立 token）。比照 investor_account_openings /
+   securities_deposits 的做法，不重用 components.css 的 .card / .rank-table 等共用元件。
    所有規則限定在 #panel-sfb_investor_structure 底下，token 前綴 --sis-*，
    數值直接對應 --iao-* / --sd-* 那組（同一套設計語言的第三個實例）。
    類別色（--sis-cat-1..4）沿用改版前的四色（色盲安全的相鄰配對）。
-   詳見 panel-ui-system.md「兩條設計路線」。
+   詳見 panel-ui-system「設計系統」。
    ═══════════════════════════════════════════════════════════════════════ */
 
 #panel-sfb_investor_structure{
@@ -146,9 +145,13 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
   padding:14px 16px; box-shadow:var(--sis-shadow); display:flex; flex-direction:column; gap:7px;
   transition:transform .15s, box-shadow .15s, border-color .15s; position:relative;
 }
-#panel-sfb_investor_structure .sis-kpi:hover{
-  border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover);
-  transform:translateY(-1px); z-index:10;
+/* z-index 不分裝置：點／滑過 KPI 卡時 sparkline 提示框要浮在隔壁卡上 */
+#panel-sfb_investor_structure .sis-kpi:hover{z-index:10}
+@media (hover:hover){
+  #panel-sfb_investor_structure .sis-kpi:hover{
+    border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover);
+    transform:translateY(-1px);
+  }
 }
 #panel-sfb_investor_structure .sis-kpi-label{font-size:12px; color:var(--sis-text-secondary); font-weight:600; display:flex; align-items:center; gap:6px}
 #panel-sfb_investor_structure .sis-kpi-label::before{content:""; width:9px; height:9px; border-radius:2.5px; background:var(--kc); flex-shrink:0}
@@ -195,8 +198,10 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
   display:flex; flex-direction:column;
   transition:transform .15s, box-shadow .15s, border-color .15s;
 }
-#panel-sfb_investor_structure .sis-card:hover{
-  border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover); transform:translateY(-1px);
+@media (hover:hover){
+  #panel-sfb_investor_structure .sis-card:hover{
+    border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover); transform:translateY(-1px);
+  }
 }
 #panel-sfb_investor_structure .sis-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:8px; flex-wrap:wrap}
 #panel-sfb_investor_structure .sis-card-title{font-size:13.5px; font-weight:700}

@@ -1,9 +1,9 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 信用交易統計 (sfb_margin)
 //
-// 路線 B — 比照 investor_account_openings / securities_deposits /
+// 比照 investor_account_openings / securities_deposits /
 // sfb_investor_structure / sfb_sbl / investor_agegroup / sbk_dca 的儀表板
-// 視覺語言（2026-09 從路線 A 共用設計系統整個重建）。純儀表板（沒有「管理」
+// 視覺語言。純儀表板（沒有「管理」
 // 分頁），抓資料走右上角狀態標籤。趨勢圖用 Chart.js，KPI 卡 sparkline 是
 // 手刻 SVG。原始資料單位是十億元，融資／融券／資券相抵三個 KPI／表格欄位
 // 顯示都換算成億元（×10）。

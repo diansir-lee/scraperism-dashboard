@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════════
    上市上櫃成交金額 (market_amount)
 
-   路線 B 獨立視覺語言，比照 margin_balance／unrestricted_margin，
+   全站設計系統（每個 panel 獨立 token），比照 margin_balance／unrestricted_margin，
    token 前綴 --ma-*。只有一個指標（成交金額），沒有市場範圍切換。
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -99,8 +99,10 @@ html[data-theme="dark"] #panel-market_amount{
   padding:18px 18px 14px; margin-bottom:20px; box-shadow:var(--ma-shadow);
   transition:border-color .15s, box-shadow .15s, transform .15s;
 }
-#panel-market_amount .ma-card:hover{
-  border-color:var(--ma-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+@media (hover:hover){
+  #panel-market_amount .ma-card:hover{
+    border-color:var(--ma-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+  }
 }
 #panel-market_amount .ma-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
 #panel-market_amount .ma-card-title{font-size:13.5px; font-weight:700; color:var(--ma-text-primary)}

@@ -1,10 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════════
    投資人年齡分布 (investor_agegroup)
 
-   路線 B — 獨立 per-panel token 系統（使用者明確授權）。比照
+   全站設計系統（每個 panel 獨立 token）。比照
    investor_account_openings / securities_deposits / sfb_investor_structure /
    sfb_sbl 的儀表板視覺語言，token 前綴 --iag-*，數值對應 --iao-* 那組。
-   詳見 panel-ui-system.md「路線 B 共同樣式」。沒有 KPI 列（7 個類別對不上
+   詳見 panel-ui-system「共同樣式規範」。沒有 KPI 列（7 個類別對不上
    4 張卡，使用者決定不做）。
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -129,7 +129,7 @@ html[data-theme="dark"] #panel-investor_agegroup{
 /* ── Chart cards ── */
 /* 趨勢圖吃剩下的所有寬度，最新結構卡固定 360px（橫條要有長度、增減那行要放得下；2026-12-18 由甜甜圈 250px 改）。 */
 /* 區段間距 32px：走勢圖區段 → 資料區段，明顯大於區段內的 18px，
-   讓兩個區段分得出來，見 panel-ui-system.md 垂直間距標準 */
+   讓兩個區段分得出來，見 panel-ui-system「間距標準」 */
 #panel-investor_agegroup .iag-charts-grid{display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:14px; margin-bottom:32px; align-items:stretch}
 /* 右欄 360px 之後，視窗 1000 寬時趨勢圖只剩約 260px 繪圖區 → 1100 以下改上下排 */
 @media (max-width:1100px){
@@ -141,8 +141,10 @@ html[data-theme="dark"] #panel-investor_agegroup{
   display:flex; flex-direction:column;
   transition:transform .15s, box-shadow .15s, border-color .15s;
 }
-#panel-investor_agegroup .iag-card:hover{
-  border-color:var(--iag-card-border-hover); box-shadow:var(--iag-shadow-hover); transform:translateY(-1px);
+@media (hover:hover){
+  #panel-investor_agegroup .iag-card:hover{
+    border-color:var(--iag-card-border-hover); box-shadow:var(--iag-shadow-hover); transform:translateY(-1px);
+  }
 }
 #panel-investor_agegroup .iag-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:8px; flex-wrap:wrap}
 #panel-investor_agegroup .iag-card-title{font-size:13.5px; font-weight:700}

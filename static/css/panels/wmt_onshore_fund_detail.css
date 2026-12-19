@@ -1,8 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════════════
    境內基金資料彙總表－明細（月） (wmt_onshore_fund_detail)
 
-   路線 B — 獨立 per-panel token 系統，token 前綴 --wofd-*，數值對應
-   --sbk-*／--iao-* 那組。兩個視圖（投信排行／逐檔明細）用 chip 切換，
+   全站設計系統（每個 panel 獨立 token），token 前綴 --wofd-*，數值對應
+   --sbk-*／--iao-* 那組。兩個視圖（投信排行／逐檔明細）用分頁切換，
    沒有「管理」分頁，抓資料走右上角狀態標籤。
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -135,7 +135,9 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
   padding:18px 18px 14px; box-shadow:var(--wofd-shadow); margin-bottom:32px;
   transition:transform .15s, box-shadow .15s, border-color .15s;
 }
-#panel-wmt_onshore_fund_detail .wofd-card:hover{border-color:var(--wofd-card-border-hover); box-shadow:var(--wofd-shadow-hover); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-wmt_onshore_fund_detail .wofd-card:hover{border-color:var(--wofd-card-border-hover); box-shadow:var(--wofd-shadow-hover); transform:translateY(-1px)}
+}
 
 /* ── 投信排行：市佔率走勢卡片 ── */
 #panel-wmt_onshore_fund_detail .wofd-flex-card{display:flex; flex-direction:column}

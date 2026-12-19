@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════════
    融資融券餘額 (margin_balance)
 
-   路線 B 獨立視覺語言，比照 unrestricted_margin（同為逐日累積型資料），
+   全站設計系統（每個 panel 獨立 token），比照 unrestricted_margin（同為逐日累積型資料），
    token 前綴 --mb-*，數值沿用其他模組已經驗證過的共用色板。跟
    unrestricted_margin 的差異：這裡多一層「上市／上櫃／合計」市場範圍，
    影響圖表跟表格兩者，用填色的 .mb-scope 樣式（跟 panel-ui-system.md
@@ -116,8 +116,10 @@ html[data-theme="dark"] #panel-margin_balance{
   padding:18px 18px 14px; margin-bottom:32px; box-shadow:var(--mb-shadow);
   transition:border-color .15s, box-shadow .15s, transform .15s;
 }
-#panel-margin_balance .mb-card:hover{
-  border-color:var(--mb-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+@media (hover:hover){
+  #panel-margin_balance .mb-card:hover{
+    border-color:var(--mb-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+  }
 }
 #panel-margin_balance .mb-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
 #panel-margin_balance .mb-card-title{font-size:13.5px; font-weight:700; color:var(--mb-text-primary)}

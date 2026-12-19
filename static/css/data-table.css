@@ -8,9 +8,15 @@
      <div class="dt-title"><span class="<p>-...-title">逐期資料</span></div>
      <button class="<p>-export-btn">…</button>
    </div>
-   <div class="dt-bar">                        會改變資料的才放這列（篩選左、筆數右），沒有就不放
+   <div class="dt-bar">                        電腦版有篩選時才有這列：篩選左、筆數右
      <div class="<p>-filters">…</div><div class="<p>-table-controls-row"><select …limit…></div>
    </div>
+   電腦版沒有篩選時，筆數跟匯出一起放標題列（不留一整列只有一顆選單）：
+   <div class="dt-head">
+     <div class="dt-title">…</div>
+     <div class="<p>-table-controls-row"><select …limit…><button class="<p>-export-btn">…</button></div>
+   </div>
+   <div class="dt-bar mt-slice">…手機才有的「顯示」…</div>   （沒有就不放）
    <div class="<p>-table-section dt-card">     卡片：滑過只換框色、不上浮
      <div class="… mt-hide-mobile"><table class="dt …">…</table></div>
    </div>
@@ -43,8 +49,14 @@
 /* 手機才出現的「顯示」（.mt-slice）在電腦版藏著，不算 */
 .dt-head:has(+ .dt-bar [class$="-flabel"]:not(.tbl-limit-label):not(.mt-slice *)){margin-bottom:18px}
 .dt-bar:has([class$="-flabel"]:not(.tbl-limit-label):not(.mt-slice *)){margin-bottom:18px}
+/* 標題列帶筆數＋匯出時：窄到放不下才整組換到下一行（dropdown-select.js 的 tableControlsLayout 加 .tbl-ctrl-wrapped） */
+.dt-head:has(> [class*="controls-row"]){flex-wrap:wrap; row-gap:10px}
+/* 匯出鈕跟旁邊的下拉同高（下拉 34px，components.css「下拉選單按鈕」） */
+.dt-head > [class*="controls-row"] > [class*="-export-btn"]{height:34px; box-sizing:border-box}
 @media (max-width:768px){
   .dt-head:has(+ .dt-bar [class$="-flabel"]:is(.mt-slice *)), .dt-bar:has([class$="-flabel"]:is(.mt-slice *)){margin-bottom:18px}
+  /* 手機上標題列擠了標題＋筆數＋匯出：匯出只留下載圖示（名稱留在 title），使用者定案 */
+  .dt-head > [class*="controls-row"] > [class*="-export-btn"]{font-size:0 !important; gap:0 !important; padding:0 !important; width:34px; justify-content:center}
 }
 
 /* ── 卡片 ── */
@@ -53,7 +65,9 @@
   box-shadow:var(--dt-shadow); transition:border-color .15s;
 }
 /* 滑過只換框色、不上浮：大表格整塊跳動會干擾看數字（使用者 2026-12-19，表格卡片不套第 4 節的上浮） */
-.dt-card:hover{border-color:var(--blue)}
+@media (hover:hover){
+  .dt-card:hover{border-color:var(--blue)}
+}
 
 /* ── 表格 ── */
 table.dt{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; color:var(--tx1)}

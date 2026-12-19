@@ -5,7 +5,7 @@
    採用獨立的視覺語言（使用者明確授權），不重用 components.css 的 .card/
    .rank-table 等共用元件。所有規則限定在 #panel-securities_deposits 底下，
    token 前綴 --sd-*，數值直接對應 --iao-* 那組（同一套設計語言的第二個
-   實例），細節見 panel-ui-system.md「兩條設計路線」。
+   實例），細節見 panel-ui-system「設計系統」。
    ═══════════════════════════════════════════════════════════════════════ */
 
 #panel-securities_deposits{
@@ -117,15 +117,17 @@ html[data-theme="dark"] #panel-securities_deposits{
   border: 1.5px solid var(--sd-card-border);
   border-radius: 12px;
   padding: 18px 18px 14px;
-  margin-bottom: 32px;  /* 區段間距，見 panel-ui-system.md「垂直間距標準」 */
+  margin-bottom: 32px;  /* 區段間距，見 panel-ui-system「間距標準」 */
   background: var(--sd-surface);
   box-shadow: var(--sd-shadow);
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
-.sd-chart-section:hover {
-  border-color: var(--sd-card-border-hover);
-  box-shadow: 0 8px 24px rgba(12,35,85,.16);
-  transform: translateY(-1px);
+@media (hover:hover){
+  .sd-chart-section:hover {
+    border-color: var(--sd-card-border-hover);
+    box-shadow: 0 8px 24px rgba(12,35,85,.16);
+    transform: translateY(-1px);
+  }
 }
 
 .sd-chart-header {

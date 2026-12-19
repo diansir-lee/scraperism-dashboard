@@ -1,10 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════════
    定額定股外國有價證券 (sbk_dca)
 
-   路線 B — 獨立 per-panel token 系統（使用者明確授權）。比照
+   全站設計系統（每個 panel 獨立 token）。比照
    investor_account_openings / securities_deposits / sfb_investor_structure /
    sfb_sbl / investor_agegroup 的儀表板視覺語言，token 前綴 --sdca-*，
-   數值對應 --iao- 那組。詳見 panel-ui-system.md「路線 B 共同樣式」。
+   數值對應 --iao- 那組。詳見 panel-ui-system「共同樣式規範」。
    ═══════════════════════════════════════════════════════════════════════ */
 
 #panel-sbk_dca{
@@ -112,9 +112,13 @@ html[data-theme="dark"] #panel-sbk_dca{
   padding:14px 16px; box-shadow:var(--sdca-shadow); display:flex; flex-direction:column; gap:7px;
   transition:transform .15s, box-shadow .15s, border-color .15s; position:relative;
 }
-#panel-sbk_dca .sdca-kpi:hover{
-  border-color:var(--sdca-card-border-hover); box-shadow:var(--sdca-shadow-hover);
-  transform:translateY(-1px); z-index:10;
+/* z-index 不分裝置：點／滑過 KPI 卡時 sparkline 提示框要浮在隔壁卡上 */
+#panel-sbk_dca .sdca-kpi:hover{z-index:10}
+@media (hover:hover){
+  #panel-sbk_dca .sdca-kpi:hover{
+    border-color:var(--sdca-card-border-hover); box-shadow:var(--sdca-shadow-hover);
+    transform:translateY(-1px);
+  }
 }
 #panel-sbk_dca .sdca-kpi-label{font-size:12px; color:var(--sdca-text-secondary); font-weight:600; display:flex; align-items:center; gap:6px}
 #panel-sbk_dca .sdca-kpi-label::before{content:""; width:9px; height:9px; border-radius:2.5px; background:var(--kc); flex-shrink:0}
@@ -156,8 +160,10 @@ html[data-theme="dark"] #panel-sbk_dca{
   display:flex; flex-direction:column;
   transition:transform .15s, box-shadow .15s, border-color .15s;
 }
-#panel-sbk_dca .sdca-card:hover{
-  border-color:var(--sdca-card-border-hover); box-shadow:var(--sdca-shadow-hover); transform:translateY(-1px);
+@media (hover:hover){
+  #panel-sbk_dca .sdca-card:hover{
+    border-color:var(--sdca-card-border-hover); box-shadow:var(--sdca-shadow-hover); transform:translateY(-1px);
+  }
 }
 #panel-sbk_dca .sdca-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
 #panel-sbk_dca .sdca-card-title{font-size:13.5px; font-weight:700}

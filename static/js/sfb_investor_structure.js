@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 投資人類別成交比重 (sfb_investor_structure)
 //
-// 路線 B — 比照 investor_account_openings / securities_deposits 的儀表板視覺
+// 比照 investor_account_openings / securities_deposits 的儀表板視覺
 // 語言。純儀表板（沒有「管理」分頁），抓資料走右上角狀態標籤。KPI 卡的 sparkline
 // 是手刻 SVG（比照 iao）。
 //

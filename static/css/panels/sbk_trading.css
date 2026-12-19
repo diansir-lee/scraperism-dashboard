@@ -1,9 +1,9 @@
 /* ══════════════════════════════════════════════════════════════════════════
    複委託月成交統計 (sbk_trading)
 
-   路線 B — 獨立 per-panel token 系統。兩個視圖（券商排行／類型市佔）用 chip
+   全站設計系統（每個 panel 獨立 token）。兩個視圖（券商排行／類型市佔）用分頁
    切換，沒有「管理」分頁，抓資料走右上角狀態標籤。token 前綴 --sbk-*，
-   數值對應 --iao-* 那組。詳見 panel-ui-system.md「路線 B 共同樣式」。
+   數值對應 --iao-* 那組。詳見 panel-ui-system「共同樣式規範」。
    ═══════════════════════════════════════════════════════════════════════ */
 
 #panel-sbk_trading{
@@ -124,7 +124,9 @@ html[data-theme="dark"] #panel-sbk_trading{
   display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
   transition:border-color .15s, box-shadow .15s, transform .15s;
 }
-#panel-sbk_trading .sbk-summary:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-sbk_trading .sbk-summary:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+}
 #panel-sbk_trading .sbk-sum-label{font-size:12px; color:var(--sbk-text-muted); font-weight:600}
 #panel-sbk_trading .sbk-sum-val{font-size:22px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums; margin-right:6px}
 #panel-sbk_trading .sbk-sum-sep{font-size:11.5px; color:var(--sbk-text-muted); font-weight:600; margin-left:8px}
@@ -140,7 +142,9 @@ html[data-theme="dark"] #panel-sbk_trading{
   padding:13px 15px; box-shadow:var(--sbk-shadow);
   transition:border-color .15s, box-shadow .15s, transform .15s;
 }
-#panel-sbk_trading .sbk-type-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-sbk_trading .sbk-type-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+}
 #panel-sbk_trading .sbk-type-label{font-size:11.5px; color:var(--sbk-text-secondary); font-weight:600; margin-bottom:6px}
 #panel-sbk_trading .sbk-type-main{display:flex; align-items:baseline; gap:8px}
 #panel-sbk_trading .sbk-type-pct{font-size:20px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
@@ -193,7 +197,9 @@ html[data-theme="dark"] #panel-sbk_trading{
   display:flex; flex-direction:column;
   transition:transform .15s, box-shadow .15s, border-color .15s;
 }
-#panel-sbk_trading .sbk-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+@media (hover:hover){
+  #panel-sbk_trading .sbk-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
+}
 #panel-sbk_trading .sbk-broker-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
 #panel-sbk_trading .sbk-broker-chip{
   display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;

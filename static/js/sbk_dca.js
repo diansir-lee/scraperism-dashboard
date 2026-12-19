@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 複委託定額定股 (sbk_dca)
 //
-// 路線 B — 比照 investor_account_openings / securities_deposits /
+// 比照 investor_account_openings / securities_deposits /
 // sfb_investor_structure / sfb_sbl / investor_agegroup 的儀表板視覺語言。
 // 純儀表板（沒有「管理」分頁），抓資料走右上角狀態標籤。趨勢圖用 Chart.js，
 // KPI 卡 sparkline 是手刻 SVG。

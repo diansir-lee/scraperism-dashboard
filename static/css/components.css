@@ -366,11 +366,6 @@ html[data-sidebar="collapsed"] .sidebar{width:0;min-width:0;border-right-width:0
   .scraper-panel :has(> canvas){height:220px !important;min-height:0 !important;flex:none !important}
 }
 
-/* 觸控裝置沒有 hover：點一下卡片會卡在「浮起」狀態。各面板的 hover 規則帶
-   #panel-<id>，優先度比這裡高，所以用 !important 一次關掉全部面板的上浮。 */
-@media (hover:none){
-  .scraper-panel *:hover{transform:none !important}
-}
 @media (prefers-reduced-motion:reduce){
   .sidebar,.sidebar-scrim{transition:none}
 }

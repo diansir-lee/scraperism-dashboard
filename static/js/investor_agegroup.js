@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 投資人年齡分布 (investor_agegroup)
 //
-// 路線 B — 比照 investor_account_openings / securities_deposits /
+// 比照 investor_account_openings / securities_deposits /
 // sfb_investor_structure / sfb_sbl 的儀表板視覺語言。純儀表板（沒有「管理」
 // 分頁），抓資料走右上角狀態標籤。沒有 KPI 列。
 //
