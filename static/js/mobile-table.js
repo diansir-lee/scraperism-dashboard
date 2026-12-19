@@ -52,7 +52,22 @@ function _mtCell(c, tag, first) {
   return `<${tag}${attr}>${c.html != null ? c.html : _mtEsc(c.v)}</${tag}>`
 }
 
-// el：容器或 id；head：表頭陣列（字串或 {v, cls}）；rows：每列一個陣列（第一格是期間／名稱）
+// 逐日資料的日期（使用者 2026-12-19）：放得下就寫完整 YYYY/MM/DD；欄位太多放不下的表
+// 才縮成 MM/DD，並用 mtYearGroups() 在每個年度開頭插一列「2026 年」，跨年也看得出是哪一年。
+// rows 的第一格是完整日期 'YYYY/MM/DD'，回傳插好年度列、日期縮成 MM/DD 的新 rows。
+function mtYearGroups(rows) {
+  const out = []
+  let yr = null
+  rows.forEach(r => {
+    const d = String(r[0]), y = d.slice(0, 4)
+    if (y !== yr) { out.push({ group: `${y} 年` }); yr = y }
+    out.push([d.slice(5), ...r.slice(1)])
+  })
+  return out
+}
+
+// el：容器或 id；head：表頭陣列（字串或 {v, cls}）；rows：每列一個陣列（第一格是期間／名稱），
+// 或 {group:'2026 年'}＝整列的分組標題（mtYearGroups 產生）
 // opts.scroll：放不下時左右滑（名稱欄固定）；opts.empty：沒有資料時的文字
 function mtRender(el, head, rows, opts = {}) {
   if (typeof el === 'string') el = document.getElementById(el)
@@ -60,7 +75,9 @@ function mtRender(el, head, rows, opts = {}) {
   const cls = 'mt-table' + (opts.scroll ? ' mt-scroll' : '') + (opts.rank ? ' mt-rank-table' : '')
   const thead = '<thead><tr>' + head.map((h, i) => _mtCell(h, 'th', i === 0).replace('<th', '<th scope="col"')).join('') + '</tr></thead>'
   const body = rows.length
-    ? rows.map(r => '<tr>' + r.map((c, i) => _mtCell(c, i === 0 ? 'th' : 'td', i === 0).replace(/^<th(?!\s+scope)/, '<th scope="row"')).join('') + '</tr>').join('')
+    ? rows.map(r => !Array.isArray(r) && r.group != null
+        ? `<tr class="mt-group"><th scope="rowgroup" colspan="${head.length}">${_mtEsc(r.group)}</th></tr>`
+        : '<tr>' + r.map((c, i) => _mtCell(c, i === 0 ? 'th' : 'td', i === 0).replace(/^<th(?!\s+scope)/, '<th scope="row"')).join('') + '</tr>').join('')
     : `<tr><td class="mt-empty" colspan="${head.length}">${_mtEsc(opts.empty || '沒有資料')}</td></tr>`
   el.innerHTML = `<div class="mt-box"><table class="${cls}">${thead}<tbody>${body}</tbody></table></div>`
 }

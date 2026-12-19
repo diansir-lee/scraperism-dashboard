@@ -230,6 +230,7 @@ function umDrawChart() {
       },
       y: {
         position: 'left',
+        afterFit: yAxisFlushLeft,  // 最寬的刻度貼齊左緣、跟卡片標題對齊（chart-axis.js）
         grace: '8%',  // 上下各留空間，曲線不貼頂/底
         ticks: {
           color: clr.tickY, font: { family: _UM_FF, ...MONTH_AXIS_Y_FONT },
@@ -332,12 +333,12 @@ function umRenderTable() {
   const tbody = document.getElementById('um-table-body')
   if (tbody) tbody.innerHTML = html
 
-  // 手機版（mobile-table.js）：同樣 4 欄，借貸餘額整數億、維持率／比重照電腦版；日資料的日期縮成 月/日
+  // 手機版（mobile-table.js）：同樣 4 欄，借貸餘額整數億、維持率／比重照電腦版
   const daily = _umDetailScope !== 'monthly'
   const mrows = []
   for (let i = rows.length - 1; i >= startIdx; i--) {
     const r = rows[i]
-    mrows.push([daily ? `${+r.label.slice(5, 7)}/${+r.label.slice(8)}` : r.label,
+    mrows.push([r.label,   // 日期寫完整 YYYY/MM/DD（4 欄放得下，使用者 2026-12-19）
       mtYi(r.balance == null ? null : r.balance / 1e8), umFmtPct(r.keepRate), umFmtPct(r.ratio, 3)])
   }
   mtRender('um-mtable', [daily ? '日期' : '月份', '借貸餘額', '維持率', '占市值比重'], mrows)

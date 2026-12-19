@@ -132,7 +132,7 @@ function itRenderKpis() {
   // 白天看到的常是前一個交易日；合計只算兩市場都有的日子（itBuild），所以上櫃還沒公布時
   // 合計 11/30、上市 12/01，切市場時日期跟著變
   const last = days[days.length - 1]
-  const date = `<span class="it-kpi-date" title="資料日 ${last.d}">${last.d.slice(5)}</span>`
+  const date = `<span class="it-kpi-date" title="資料日 ${last.d}">${last.d}</span>`  // 完整 YYYY/MM/DD（使用者 2026-12-19）
   box.innerHTML = _IT_TREND_ORDER.map(k => ({ k, n: _itName(k) })).map(w => {
     const x = last.v[w.k]
     const sum20 = days.slice(-20).reduce((a, d) => a + d.v[w.k].n, 0)
@@ -285,18 +285,18 @@ function itRenderTable() {
 
   // 手機版（mobile-table.js）：同一批列，一次一個切面 5 欄（日期＋四類法人），「顯示」切買賣超／買進／賣出；
   // 金額整數億，買賣超帶號＋紅綠（顏色跟著捨入後的數字，0 億不上色），買進／賣出不帶號、一般文字色。
-  // 日資料的日期縮成 月/日。
+  // 日資料 5 欄放不下完整日期：縮成 MM/DD，每個年度開頭插一列「2026 年」（mtYearGroups，使用者 2026-12-19）。
   // 每月（使用者 2026-12-18 決定）：拿掉「合計」欄、維持整數億。合計／上市的每月加總到 10 萬億級
   // （買進 101,295 億、買賣超 -10,756 億），五欄在 390 寬放不下；改用兆會讓買賣超失真（自營商 -61 億 → -0.01 兆）。
   // 合計＝外資＋投信＋自營商，上方「區間累計」卡片也有；每日照舊 5 欄
   const ms = _itMSlice
   const who = _itSt.period === 'm' ? _IT_WHO.filter(w => w.k !== 'total') : _IT_WHO
-  const fmtP = p => _itSt.period === 'd' ? `${+p.slice(5, 7)}/${+p.slice(8)}` : p
   const net = v => { const yi = v / _IT_YI; return { v: mtYi(yi, true), cls: itCls(mtYiSign(yi)) } }
-  mtRender('it-mtable', [first, ...who.map(w => w.n)], rows.map(r => [fmtP(r.p), ...who.map(w => {
+  const mrows = rows.map(r => [r.p, ...who.map(w => {
     const x = r.v[w.k]
     return ms === 'net' ? net(x.n) : mtYi(x[ms] / _IT_YI)
-  })]))
+  })])
+  mtRender('it-mtable', [first, ...who.map(w => w.n)], _itSt.period === 'd' ? mtYearGroups(mrows) : mrows)
 }
 let _itMSlice = 'net'   // 手機表格「顯示」：net 買賣超／b 買進／s 賣出
 

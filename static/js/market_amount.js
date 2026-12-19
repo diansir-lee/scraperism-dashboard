@@ -257,7 +257,7 @@ function maDrawChart() {
 
   // 均線放第一個：Chart.js 第一個 dataset 畫在最上層，線才會疊在柱子上
   const datasets = [{
-    type: 'line', label: `${MA_MA_DAYS} 日均線`, data: ma.concat(blank), yAxisID: 'y',
+    type: 'line', label: `${MA_MA_DAYS} 日均量`, data: ma.concat(blank), yAxisID: 'y',
     borderColor: clr.ma, backgroundColor: clr.ma,
     // 灰色去年那段的均線也淡一點，跟柱子一致
     segment: { borderColor: c => ghost && c.p1DataIndex < ghost ? clr.maGhost : clr.ma },
@@ -293,6 +293,7 @@ function maDrawChart() {
       },
       y: {
         position: 'left',
+        afterFit: yAxisFlushLeft,  // 最寬的刻度貼齊左緣、跟卡片標題對齊（chart-axis.js）
         min: 0,       // 柱狀一律從 0 開始，高低才是真實比例（不從 0 開始會把起伏放大）
         grace: '8%',  // 上方留空間，最高的柱子不貼頂
         ticks: { color: clr.tickY, font: { family: _MA_FF, ...MONTH_AXIS_Y_FONT }, callback: v => `${maFmtNum(v, 0)} 億` },
@@ -325,7 +326,7 @@ function maDrawChart() {
     const item = (cls, color, text) =>
       `<div class="ma-legend-item"><div class="${cls}" style="background:${color}"></div>${text}</div>`
     legend.innerHTML = item('ma-legend-sq', clr.series, '成交金額')
-      + item('ma-legend-line', clr.ma, `${MA_MA_DAYS} 日均線`)
+      + item('ma-legend-line', clr.ma, `${MA_MA_DAYS} 日均量`)
       + (ghost ? item('ma-legend-sq', clr.ghost, '去年（對照）') : '')
   }
 }
@@ -398,9 +399,13 @@ function maRenderSummary() {
   const hi = shown.reduce((a, b) => b.amount > a.amount ? b : a)
   const lo = shown.reduce((a, b) => b.amount < a.amount ? b : a)
   const avg = shown.reduce((s, r) => s + r.amount, 0) / shown.length
+  // 區間平均註明是哪段時間（使用者 2026-12-19：要看得出區間，起訖都帶西元年）；
+  // 卡片窄時在「–」後面換行，不在日期中間斷開
+  const span = `<span class="ma-nowrap">${shown[0].label} –</span> <span class="ma-nowrap">${shown[shown.length - 1].label}</span>`
+    + `<br>${shown.length} 個交易日`
   const range = maStatHtml('區間最高', maFmtNum(hi.amount, 0), '億', hi.label, 'ma-up')
               + maStatHtml('區間最低', maFmtNum(lo.amount, 0), '億', lo.label, 'ma-down')
-              + maStatHtml('區間平均', maFmtNum(avg, 0), '億')
+              + maStatHtml('區間平均', maFmtNum(avg, 0), '億', span)
 
   const year = last.label.slice(0, 4)
   const ytd = daily.filter(r => r.label.startsWith(year))
@@ -454,7 +459,7 @@ function maHeatCellStyle(v, lo, hi, clr) {
   return `background:rgb(${bg.join(',')});color:rgb(${fg.join(',')})`
 }
 
-function maCalMonthHtml(monthKey, byDate, lo, hi, clr, firstDate, lastDate, mstat) {
+function maCalMonthHtml(monthKey, byDate, lo, hi, clr, firstDate, lastDate, mstat, idx = 0) {
   const [y, mo] = monthKey.split('/').map(Number)
   const nDays = new Date(y, mo, 0).getDate()
   let cells = ''
@@ -480,7 +485,8 @@ function maCalMonthHtml(monthKey, byDate, lo, hi, clr, firstDate, lastDate, msta
   const stat = mstat
     ? `<strong>${mstat.days}</strong> 個交易日 · 合計 <strong>${maFmtNum(mstat.total, 0)}</strong> 億 · 日均 <strong>${maFmtNum(mstat.total / mstat.days, 0)}</strong> 億`
     : ''
-  return `<div>
+  // --rev：窄版（一排放不下 3 個月）時用 CSS order 倒過來排、近月在上，見 market_amount.css
+  return `<div style="--rev:${-idx}">
     <div class="ma-cal-h">
       <b>${mo} 月</b>
       <span>${stat}</span>
@@ -502,7 +508,7 @@ function maRenderHeat() {
   const firstDate = maParseLabel(labels[0]), lastDate = maParseLabel(labels[labels.length - 1])
   const mstats = maMonthStats()
 
-  body.innerHTML = months.map(k => maCalMonthHtml(k, byDate, lo, hi, clr, firstDate, lastDate, mstats[k])).join('')
+  body.innerHTML = months.map((k, i) => maCalMonthHtml(k, byDate, lo, hi, clr, firstDate, lastDate, mstats[k], i)).join('')
 
   const range = document.getElementById('ma-heat-range')
   if (range && months.length) {

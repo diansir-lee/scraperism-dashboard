@@ -64,6 +64,14 @@ const MONTH_AXIS_X_FONT = { ...AXIS_X_FONT, lineHeight: 1.7 }  // lineHeight 拉
 const MONTH_AXIS_Y_FONT = AXIS_Y_FONT
 const MONTH_AXIS_YEAR_FONT = { size: 11, weight: 400 }
 
+// Y 軸最寬的刻度文字貼齊畫布左緣，跟卡片標題同一條垂直線（使用者 2026-12-19）。
+// Chart.js 算 Y 軸寬度時把 ticks.padding 算了兩次（文字左右各一份），實際只用在文字跟
+// 繪圖區之間，左邊那份變成空白：月資料折線 padding 14 就空 14px。全站 Chart.js 的 y 軸
+// 一律加 `afterFit: yAxisFlushLeft`，padding 照舊只決定文字到繪圖區的距離。
+function yAxisFlushLeft(scale) {
+  if (!scale.options.ticks.mirror) scale.width = Math.max(0, scale.width - (scale.options.ticks.padding || 0))
+}
+
 function axisTickColors() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark'
   return {

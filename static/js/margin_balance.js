@@ -232,6 +232,7 @@ function mbDrawChart() {
       },
       y: {
         position: 'left',
+        afterFit: yAxisFlushLeft,  // 最寬的刻度貼齊左緣、跟卡片標題對齊（chart-axis.js）
         grace: '8%',  // 上下各留空間，曲線不貼頂/底
         ticks: {
           color: clr.tickY, font: { family: _MB_FF, ...MONTH_AXIS_Y_FONT },
@@ -337,12 +338,12 @@ function mbRenderTable() {
   const tbody = document.getElementById('mb-table-body')
   if (tbody) tbody.innerHTML = html
 
-  // 手機版（mobile-table.js）：同樣 3 欄，金額整數億；日資料的日期縮成 月/日
+  // 手機版（mobile-table.js）：同樣 3 欄，金額整數億；日期寫完整 YYYY/MM/DD（3 欄放得下，使用者 2026-12-19）
   const daily = _mbDetailScope !== 'monthly'
   const mrows = []
   for (let i = rows.length - 1; i >= startIdx; i--) {
     const r = rows[i]
-    mrows.push([daily ? `${+r.label.slice(5, 7)}/${+r.label.slice(8)}` : r.label, mtYi(r.amt), mtYi(r.avg)])
+    mrows.push([r.label, mtYi(r.amt), mtYi(r.avg)])
   }
   mtRender('mb-mtable', [daily ? '日期' : '月份', '融資餘額 (前日)', '當月平均餘額'], mrows)
 }

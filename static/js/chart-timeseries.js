@@ -382,6 +382,7 @@ function tsDrawChart(chart, cfg) {
       padding: monthly && kind === 'line' ? 14 : 3,
     },
     grid: { color: clr.grid }, border: { display: false },
+    afterFit: yAxisFlushLeft,  // 最寬的刻度貼齊左緣、跟卡片標題對齊（chart-axis.js）
   }
   if (kind === 'stack' || kind === 'stackbar') { y.min = 0; y.max = 100; y.ticks.stepSize = 20 }
   else {

@@ -366,6 +366,8 @@ html[data-sidebar="collapsed"] .sidebar{width:0;min-width:0;border-right-width:0
 .mt-table tr > :last-child{padding-right:10px}
 .mt-table tbody tr:last-child > *{border-bottom:0}
 .mt-table .mt-empty{text-align:center;color:var(--tx3);padding:24px 10px}
+/* 年度分組列（mtYearGroups）：日期縮成 MM/DD 的表，每個年度開頭一列「2026 年」 */
+.mt-table .mt-group th{text-align:left;padding:6px 10px;font-size:11px;font-weight:700;color:var(--tx2);background:var(--line2);border-bottom:1px solid var(--line)}
 /* 放不下時（年齡分布）：名稱欄固定、其他欄左右滑 */
 .mt-table.mt-scroll{width:max-content;min-width:100%}
 .mt-table.mt-scroll th,.mt-table.mt-scroll td{padding-left:10px}
