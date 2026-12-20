@@ -331,7 +331,6 @@ function iaRenderTable() {
   const start = iaTableStartIdx(n)
   const chg = _iaTableMode === 'chg'
 
-  document.querySelector('#panel-investor_agegroup .iag-table')?.classList.toggle('iag-chg', chg)  // 兩種模式各一組欄寬
   const lb = iaTableLabels()
   const thEl = document.getElementById('ia-th-period')
   if (thEl) thEl.textContent = lb.period

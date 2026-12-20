@@ -34,7 +34,7 @@
      見 panel-ui-system.md「顏色決策要算出來」 */
   --bt-cat-1-ink: #1d4ed8;
   --bt-cat-2-ink: #92590a;
-  /* 經紀市占率數字用的強調色，色號與「複委託月成交統計」的月市占率一致 */
+  /* 經紀市占率數字用的強調色 */
   --bt-share-accent: #1d4ed8;
 
   background:var(--bt-bg); color:var(--bt-text-primary);

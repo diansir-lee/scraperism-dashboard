@@ -27,15 +27,9 @@
   --sdca-status-good:  #0ca30c;
   --sdca-up:   #c62f2e;
   --sdca-dn:   #007a00;
-  /* 三類的亮版序列色（圖表／KPI／圖例，疊在白色卡面上） */
-  --sdca-cat-1: #2a78d6;   /* 定期定股 */
-  --sdca-cat-2: #008300;   /* 定期定額 */
+  --sdca-cat-1: #2a78d6;   /* 定期定額 */
+  --sdca-cat-2: #eb6834;   /* 定期定股 */
   --sdca-cat-3: #e87ba4;   /* 定期定額（投顧合作） */
-  /* 表頭分類文字用的加深版——過不了 WCAG AA 的亮版換成算過的（見
-     panel-ui-system.md「顏色決策要算出來」）。對 #dbeafe ≥5:1、對 #262b3a ≥5:1。 */
-  --sdca-cat-1-ink: #1d4ed8;
-  --sdca-cat-2-ink: #046b04;
-  --sdca-cat-3-ink: #a83258;
 
   background:var(--sdca-bg); color:var(--sdca-text-primary);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
@@ -63,11 +57,8 @@
     --sdca-up:   #e66767;
     --sdca-dn:   #3fb87f;
     --sdca-cat-1: #3987e5;
-    --sdca-cat-2: #008300;
+    --sdca-cat-2: #d95926;
     --sdca-cat-3: #d55181;
-    --sdca-cat-1-ink: #7dade8;
-    --sdca-cat-2-ink: #4ac96a;
-    --sdca-cat-3-ink: #e893b5;
   }
 }
 html[data-theme="dark"] #panel-sbk_dca{
@@ -90,11 +81,8 @@ html[data-theme="dark"] #panel-sbk_dca{
   --sdca-up:   #e66767;
   --sdca-dn:   #3fb87f;
   --sdca-cat-1: #3987e5;
-  --sdca-cat-2: #008300;
+  --sdca-cat-2: #d95926;
   --sdca-cat-3: #d55181;
-  --sdca-cat-1-ink: #7dade8;
-  --sdca-cat-2-ink: #4ac96a;
-  --sdca-cat-3-ink: #e893b5;
 }
 
 #panel-sbk_dca *{box-sizing:border-box}
@@ -106,7 +94,7 @@ html[data-theme="dark"] #panel-sbk_dca{
 #panel-sbk_dca .sdca-badges{display:flex; gap:8px; flex-wrap:wrap}
 
 /* ── KPI row ── */
-#panel-sbk_dca .sdca-kpi-row{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:32px}  /* KPI 區段 → 下一個區段 32px */
+#panel-sbk_dca .sdca-kpi-row{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:10px}  /* 下面緊接一行投顧合作的說明 */
 #panel-sbk_dca .sdca-kpi{
   background:var(--sdca-surface); border:1.5px solid var(--sdca-card-border); border-radius:10px;
   padding:14px 16px; box-shadow:var(--sdca-shadow); display:flex; flex-direction:column; gap:7px;
@@ -120,19 +108,16 @@ html[data-theme="dark"] #panel-sbk_dca{
     transform:translateY(-1px);
   }
 }
-#panel-sbk_dca .sdca-kpi-label{font-size:12px; color:var(--sdca-text-secondary); font-weight:600; display:flex; align-items:center; gap:6px}
-#panel-sbk_dca .sdca-kpi-label::before{content:""; width:9px; height:9px; border-radius:2.5px; background:var(--kc); flex-shrink:0}
-#panel-sbk_dca .sdca-kpi-k1{--kc:var(--sdca-cat-1)}
-#panel-sbk_dca .sdca-kpi-k2{--kc:var(--sdca-cat-2)}
-#panel-sbk_dca .sdca-kpi-k3{--kc:var(--sdca-cat-3)}
-#panel-sbk_dca .sdca-kpi-sub{font-size:11px; color:var(--sdca-text-muted); font-weight:600}
-#panel-sbk_dca .sdca-kpi-value-row{display:flex; align-items:baseline; gap:2px 8px; flex-wrap:wrap}
+#panel-sbk_dca .sdca-kpi-label{font-size:12px; color:var(--sdca-text-secondary); font-weight:600}
+#panel-sbk_dca .sdca-kpi-value-row{display:flex; align-items:baseline; gap:2px 10px; flex-wrap:wrap}
 #panel-sbk_dca .sdca-kpi-value{white-space:nowrap; font-size:22px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
-#panel-sbk_dca .sdca-kpi-unit{font-size:12px; color:var(--sdca-text-muted); font-weight:600}
-#panel-sbk_dca .sdca-kpi-delta{white-space:nowrap; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:2px; font-variant-numeric:tabular-nums}
-#panel-sbk_dca .sdca-kpi-delta.up{color:var(--sdca-up)}
-#panel-sbk_dca .sdca-kpi-delta.dn{color:var(--sdca-dn)}
-#panel-sbk_dca .sdca-kpi-delta.nc{color:var(--sdca-text-muted)}
+#panel-sbk_dca .sdca-kpi-value small{font-size:12px; font-weight:600; color:var(--sdca-text-muted); letter-spacing:0}
+#panel-sbk_dca .sdca-kpi-delta{white-space:nowrap; font-size:12px; font-weight:600; color:var(--sdca-text-muted); font-variant-numeric:tabular-nums}
+#panel-sbk_dca .sdca-up{color:var(--sdca-up)}
+#panel-sbk_dca .sdca-dn{color:var(--sdca-dn)}
+#panel-sbk_dca .sdca-nc{color:var(--sdca-text-muted)}
+#panel-sbk_dca .sdca-strong{font-weight:700}
+#panel-sbk_dca .sdca-note{margin:0 0 32px; font-size:12px; line-height:18px; color:var(--sdca-text-muted); font-variant-numeric:tabular-nums}
 #panel-sbk_dca .sdca-kpi-spark-wrap{position:relative; margin-top:1px}
 #panel-sbk_dca .sdca-kpi-spark{width:100%; height:30px; display:block; cursor:crosshair}
 #panel-sbk_dca .sdca-kpi-spark path.sdca-line{fill:none; stroke-width:1.5; vector-effect:non-scaling-stroke}
@@ -142,8 +127,7 @@ html[data-theme="dark"] #panel-sbk_dca{
   transform:translate(-50%,-50%); box-shadow:0 0 0 1.5px var(--sdca-surface);
 }
 #panel-sbk_dca .sdca-kpi-dot-end{opacity:1}
-#panel-sbk_dca .sdca-kpi-foot{font-size:11px; color:var(--sdca-text-muted); display:flex; justify-content:space-between; align-items:baseline; font-variant-numeric:tabular-nums; gap:6px}
-#panel-sbk_dca .sdca-kpi-foot .fv{color:var(--sdca-text-secondary); font-weight:700}
+#panel-sbk_dca .sdca-kpi-foot{font-size:12px; color:var(--sdca-text-muted); display:flex; justify-content:space-between; align-items:baseline; font-variant-numeric:tabular-nums; gap:6px}
 #panel-sbk_dca .sdca-kpi-tooltip{
   position:absolute; pointer-events:none; background:var(--sdca-surface); border:1px solid var(--sdca-border-hair);
   border-radius:7px; padding:5px 8px; font-size:11px; box-shadow:var(--sdca-shadow); opacity:0;
@@ -167,10 +151,21 @@ html[data-theme="dark"] #panel-sbk_dca{
 }
 #panel-sbk_dca .sdca-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
 #panel-sbk_dca .sdca-card-title{font-size:13.5px; font-weight:700}
-/* 手機表格的「顯示」群組（只在手機出現，按鈕群組由 initPanelFilters 換成下拉） */
-#panel-sbk_dca .sdca-fgroup{align-items:center; gap:9px}
+/* 指標：範圍版 chip，放卡片外面 */
+#panel-sbk_dca .sdca-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-sbk_dca .sdca-chip-row{display:inline-flex; border:1px solid var(--sdca-border); border-radius:8px; overflow:hidden}
+#panel-sbk_dca .sdca-chip{
+  appearance:none; border:0; background:var(--sdca-surface); color:var(--sdca-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--sdca-border); transition:background .15s, color .15s;
+}
+#panel-sbk_dca .sdca-chip:last-child{border-right:0}
+#panel-sbk_dca .sdca-chip:hover:not(.active){background:var(--sdca-surface-2)}
+#panel-sbk_dca .sdca-chip.active{background:var(--sdca-primary); color:var(--sdca-primary-ink)}
+#panel-sbk_dca .sdca-chip:focus-visible{outline:2px solid var(--sdca-primary); outline-offset:-2px}
+#panel-sbk_dca .sdca-fgroup{display:flex; align-items:center; gap:9px}
 #panel-sbk_dca .sdca-flabel{font-size:12px; color:var(--sdca-text-muted); font-weight:600; white-space:nowrap}
-#panel-sbk_dca .sdca-ctrl-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+#panel-sbk_dca .sdca-ctrl-row{display:flex; gap:8px; align-items:center}
 #panel-sbk_dca .sdca-toggle-group{display:flex; gap:2px; background:var(--sdca-surface-2); border:1px solid var(--sdca-border); border-radius:8px; padding:2px}
 #panel-sbk_dca .sdca-toggle-btn{
   appearance:none; border:0; background:transparent; color:var(--sdca-text-secondary);
@@ -180,10 +175,6 @@ html[data-theme="dark"] #panel-sbk_dca{
 #panel-sbk_dca .sdca-toggle-btn:hover:not(.active){color:var(--sdca-text-primary)}
 #panel-sbk_dca .sdca-toggle-btn.active{background:var(--sdca-surface); color:var(--sdca-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
 #panel-sbk_dca .sdca-chart-canvas{position:relative; flex:1 1 auto; min-height:290px; overflow:hidden}
-#panel-sbk_dca .sdca-legend{display:flex; gap:16px; font-size:11.5px; color:var(--sdca-text-secondary); flex-wrap:wrap; margin-top:10px}
-#panel-sbk_dca .sdca-legend-item{display:flex; align-items:center; gap:6px}
-#panel-sbk_dca .sdca-legend-swatch{width:18px; height:2px; border-radius:1px; flex-shrink:0}
-#panel-sbk_dca .sdca-legend-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
 
 /* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
 /* 電腦版篩選列只剩筆數選單（「顯示」只在手機出現）：margin-left:auto 讓它靠右 */
@@ -196,11 +187,11 @@ html[data-theme="dark"] #panel-sbk_dca{
 #panel-sbk_dca .sdca-export-btn:hover{background:color-mix(in srgb, var(--sdca-primary) 10%, var(--sdca-surface)); border-color:var(--sdca-primary)}
 #panel-sbk_dca .sdca-export-btn svg{width:13px; height:13px; flex-shrink:0}
 #panel-sbk_dca .sdca-table-scroll{overflow-x:auto}
-#panel-sbk_dca .sdca-table{min-width:720px; table-layout:fixed}
-/* 手機表格（mobile-table.js）的分類表頭色 */
-#panel-sbk_dca .mt-table .sdca-uc1{color:var(--sdca-cat-1-ink)}
-#panel-sbk_dca .mt-table .sdca-uc2{color:var(--sdca-cat-2-ink)}
-#panel-sbk_dca .mt-table .sdca-uc3{color:var(--sdca-cat-3-ink)}
+#panel-sbk_dca .sdca-table{min-width:934px; table-layout:fixed}
+#panel-sbk_dca .sdca-table col.c-month{width:74px}
+#panel-sbk_dca .sdca-table col.c-sum{width:84px}
+#panel-sbk_dca .sdca-table col.c-pct{width:104px}
+#panel-sbk_dca .sdca-table col.c-first{width:96px}   /* 每組第一欄多 10px 左留白 */
 
 /* ── Loading / empty states ── */
 #panel-sbk_dca .sdca-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sdca-text-muted); font-size:13px}
@@ -210,17 +201,37 @@ html[data-theme="dark"] #panel-sbk_dca{
   border-top-color:var(--sdca-primary); animation:statusSpin .7s linear infinite;
 }
 
-@media (max-width:920px){
-  #panel-sbk_dca .sdca-kpi-row{grid-template-columns:1fr}
-}
 @media (prefers-reduced-motion: reduce){
   #panel-sbk_dca *{transition:none !important; animation:none !important}
 }
 
-/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+/* 小版（≤768px），規則見 panel-ui-system「手機版型」 */
 @media (max-width:768px){
   #panel-sbk_dca .sdca-header{flex-wrap:wrap}
+  #panel-sbk_dca .sdca-filters{gap:10px 12px}
+  #panel-sbk_dca .sdca-lg{display:none}
+  #panel-sbk_dca .sdca-kpi-cmp{display:none}
 }
-@media (min-width:600px) and (max-width:768px){
-  #panel-sbk_dca .sdca-kpi-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* <600：三項併成一張卡，一項一列，小折線在右邊 */
+@media (max-width:599px){
+  #panel-sbk_dca .sdca-kpi-row{
+    grid-template-columns:minmax(0,1fr); gap:0; padding:2px 16px;
+    background:var(--sdca-surface); border:1.5px solid var(--sdca-card-border); border-radius:12px; box-shadow:var(--sdca-shadow);
+  }
+  #panel-sbk_dca .sdca-kpi{
+    display:grid; grid-template-columns:minmax(0,1fr) 84px; column-gap:12px; row-gap:2px; padding:13px 0;
+    border:0; border-radius:0; background:none; box-shadow:none; transform:none;
+  }
+  #panel-sbk_dca .sdca-kpi + .sdca-kpi{border-top:1px solid var(--sdca-border-hair)}
+  #panel-sbk_dca .sdca-kpi > *{grid-column:1}
+  #panel-sbk_dca .sdca-kpi-spark-wrap{grid-column:2; grid-row:1 / span 3; align-self:center}
+  #panel-sbk_dca .sdca-kpi-spark{height:40px}
+  #panel-sbk_dca .sdca-kpi-tooltip{transform:translate(-100%,-100%)}
+  #panel-sbk_dca .sdca-kpi-foot{flex-direction:column; align-items:flex-start; gap:0; line-height:18px}
+}
+/* 窄版標題列（走勢＋區間＋匯出）維持同一列，跟 bt、sbk 同一套 */
+@media (max-width:389px){
+  #panel-sbk_dca .sdca-card-head{gap:6px}
+  #panel-sbk_dca .sdca-card-head .sdca-toggle-btn{padding:4px 7px}
+  #panel-sbk_dca .sdca-card-head .sdca-export-btn{padding:6px 10px}
 }

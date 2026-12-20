@@ -13,6 +13,10 @@
 //     connect,             // 可省略，只用在 stackbar：同一類別的上緣用淡虛線連到下一根（每年那種根數少的）
 //     xSub,                // 可省略，只用在年資料：i => X 軸第二行小字（例如最新一年「至 11 月」）
 //     surface,             // 可省略，只用在 stackbar：段與段之間縫隙的顏色＝卡片底色
+//     absolute,            // 可省略，只用在 stackbar：堆金額、不是百分比（Y 軸從 0 自動、不固定 100）
+//     pointLabels,         // 可省略：{ values?, fmt, sub? }，在每一期上方寫數值（線＝點上方；堆疊柱＝柱頂，values 給合計）；
+//                          //   sub: i => 第二行小字（名次，只有大版畫）。寬度放不下每一期時只標最高跟最新一期
+//     zero,                // 可省略，只用在 line：Y 軸從 0 起算
 //     endLabels,           // 可省略，只用在 line：每條線尾端寫「名稱 最新值」（比較圖；手機自動不畫）
 //   })
 // 規則（panel-ui-system.md「時序圖模板」）：
@@ -248,6 +252,12 @@ function tsComparePicker(el, o) {
   }
 }
 
+// 軸的標籤密度變了要重排一次。進場／切換動畫還在跑時不能用 'none'：'none' 只改當下的值，
+// 跑到一半的動畫會把點帶回舊座標，最後一點就超出繪圖區；用一般更新讓動畫改往新座標。
+function tsRefit(chart) {
+  chart.update(Chart.animator.running(chart) ? undefined : 'none')
+}
+
 // ── 月資料 X 軸 ──────────────────────────────────────────────────────────────
 // labels 是 'YYYY/MM'。從第一期起算每 step 期標一次（起點一定有標籤）；
 // short＝只寫數字不寫「月」。年份標在第一個標籤跟每年第一個有標的月份下面。
@@ -329,7 +339,7 @@ function tsFitMonthlyAxis(chart) {
   const ax = chart.$tsAxis
   if (ax && ax.step === step && ax.short === short && ax.yearGap === yearGap) return
   chart.$tsAxis = buildMonthlyAxis(m.labels, step, short, yearGap)
-  chart.update('none')
+  tsRefit(chart)
 }
 
 // 年資料（labels 是 'YYYY'）：手機上 7 年（投資人類別成交比重）「2020 年」會互相疊在一起
@@ -344,7 +354,7 @@ function tsFitYearlyAxis(chart) {
   const ax = chart.$tsAxis
   if (ax && ax.step === step && ax.short === short) return
   chart.$tsAxis = buildYearlyAxis(m.labels, m.sub, step, short)
-  chart.update('none')
+  tsRefit(chart)
 }
 
 // 日資料（axis:'day'）：月份標在該月中間。每個月的寬度放得下「12 月」＋8px 就照寫，
@@ -363,7 +373,7 @@ function tsFitDailyAxis(chart) {
   if (ax && ax.step === step && ax.short === short) return
   // m.keepNewYear（可省略）：跨年後第一個月不滿 4 天也照標，見 buildMonthAxis
   chart.$tsAxis = buildMonthAxis(m.labels, step, short, !!m.keepNewYear)
-  chart.update('none')
+  tsRefit(chart)
 }
 
 // ── 外掛：hover 垂直虛線 ────────────────────────────────────────────────────
@@ -474,6 +484,55 @@ const tsEndLabelPlugin = {
   },
 }
 
+// ── 外掛：每一期上方的數值（cfg.pointLabels）────────────────────────────────
+// 放得下（最寬的標籤＋4px ≤ 一期的寬度）每期都寫；放不下只寫最高跟最新一期，兩個疊到就只留最新。
+// 依繪圖區實際寬度當場決定，轉螢幕、收側欄都不用重算。
+const TS_PT_FONT = w => `${w} 12px ${TS_FF}`
+const TS_PT_SUB_FONT = `400 11px ${TS_FF}`
+function tsKeyIndexes(values) {
+  const last = tsLastIndex(values)
+  let hi = last
+  values.forEach((v, i) => { if (v != null && v > values[hi]) hi = i })
+  return { hi, last }
+}
+const tsPointLabelPlugin = {
+  id: 'tsPointLabel',
+  afterDatasetsDraw(chart) {
+    const cfg = chart.$tsPointLabels; if (!cfg) return
+    const { ctx, chartArea } = chart
+    const bar = chart.config.type === 'bar'
+    const metas = chart.data.datasets.map((_, k) => chart.getDatasetMeta(k).data)
+    const values = cfg.values || chart.data.datasets[0].data
+    const { hi, last } = tsKeyIndexes(values)
+    if (last < 0) return
+    const sub = cfg.sub && !TS_NARROW.matches ? cfg.sub : null
+    const clr = tsThemeColors()
+    ctx.save()
+    ctx.font = TS_PT_FONT(700)
+    const width = i => ctx.measureText(cfg.fmt(values[i])).width
+    const widest = Math.max(...values.map((v, i) => v == null ? 0 : width(i)))
+    const per = chartArea.width / (bar ? values.length : Math.max(1, values.length - 1))
+    const xOf = i => {   // 貼邊的標籤往內收，不超出畫布
+      const w = width(i) / 2
+      return Math.min(Math.max(metas[0][i].x, w), chart.width - w)
+    }
+    let show = values.map((v, i) => i).filter(i => values[i] != null)
+    if (per < widest + 4) {
+      show = hi !== last && Math.abs(xOf(hi) - xOf(last)) < (width(hi) + width(last)) / 2 + 6 ? [last] : [...new Set([hi, last])]
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+    show.forEach(i => {
+      const x = xOf(i)
+      let y = Math.min(...metas.map(m => m[i]?.y ?? Infinity)) - (bar ? 7 : 10)
+      const s = sub && sub(i)
+      if (s) { ctx.font = TS_PT_SUB_FONT; ctx.fillStyle = clr.tickY; ctx.fillText(s, x, y); y -= 14 }
+      ctx.font = TS_PT_FONT(i === hi || i === last ? 700 : 600); ctx.fillStyle = clr.tickX
+      ctx.fillText(cfg.fmt(values[i]), x, y)
+    })
+    ctx.restore()
+  },
+}
+
 // ── HTML tooltip ────────────────────────────────────────────────────────────
 // 「標籤：數值 單位」包在同一個 span，冒號跟數值不會被 flex gap 撐開；
 // 只有一條序列時不放色線圖示。
@@ -571,6 +630,7 @@ function tsDrawChart(chart, cfg) {
   const yearly = monthly && labels.length > 0 && /^\d{4}$/.test(String(labels[0]))
   const endLabels = !!cfg.endLabels && kind === 'line' && !TS_NARROW.matches
   const surface = cfg.surface || (document.documentElement.getAttribute('data-theme') === 'dark' ? '#111827' : '#FFFFFF')
+  const key = cfg.pointLabels && kind === 'line' ? tsKeyIndexes(cfg.pointLabels.values || series[0].data) : null
   const datasets = series.map((s, i) => {
     if (kind === 'stackbar') {
       // 根數多（36M）時柱子排密一點、縫細一點；borderRadius 在堆疊時只套在整根的頭尾
@@ -596,7 +656,8 @@ function tsDrawChart(chart, cfg) {
       fill: stack ? (i === 0 ? 'origin' : '-1') : single,
       borderWidth: stack ? 1 : 2, borderCapStyle: 'round', borderJoinStyle: 'round',
       // 只有一點（如剛跨年的「今年以來」）時一定要畫出來，不然整張圖空白
-      pointRadius: one ? 4 : (monthly && !stack ? 3 : 0),
+      // 有數值標籤的圖，最高跟最新一期的點大一點
+      pointRadius: one ? 4 : monthly && !stack ? (key ? s.data.map((_, j) => j === key.hi || j === key.last ? 4 : 3) : 3) : 0,
       pointHoverRadius: stack ? 0 : 5, pointHoverBorderWidth: 2,
       tension: .3, spanGaps: !cfg.gaps,   // cfg.gaps：缺的期別斷開，不連過去（dca_rank 掉出榜外的月份）
       clip: false,  // hover 圓點落在最左／最右一點時不被繪圖區裁掉一半
@@ -611,15 +672,16 @@ function tsDrawChart(chart, cfg) {
     ticks: {
       color: clr.tickY, font: { family: TS_FF, ...AXIS_Y_FONT }, callback: fmtTick, precision: 0,
       // 月資料：刻度文字跟繪圖區之間多留 14px，第一個點不貼 Y 軸；固定 px，切換區間不會跳
-      padding: monthly && kind === 'line' ? 14 : 3,
+      // 每期上方有數值時留 24px，第一期的數字才不會壓到刻度
+      padding: monthly && kind === 'line' ? (cfg.pointLabels && !TS_NARROW.matches ? 24 : 14) : 3,
     },
     grid: { color: clr.grid }, border: { display: false },
     afterFit: yAxisFlushLeft,  // 最寬的刻度貼齊左緣、跟卡片標題對齊（chart-axis.js）
   }
-  if (kind === 'stack' || kind === 'stackbar') { y.min = 0; y.max = 100; y.ticks.stepSize = 20 }
+  if (kind === 'stack' || (kind === 'stackbar' && !cfg.absolute)) { y.min = 0; y.max = 100; y.ticks.stepSize = 20 }
   else {
     y.grace = '8%'
-    if (kind === 'bar') y.beginAtZero = true
+    if (kind === 'bar' || kind === 'stackbar' || cfg.zero) y.beginAtZero = true
     // grace 不可以把全是正數的資料推到 0 以下（不然會出現「-10 億」）
     const vals = series.flatMap(s => s.data).filter(v => v != null && isFinite(v))
     if (vals.length) {
@@ -634,7 +696,8 @@ function tsDrawChart(chart, cfg) {
     transitions: { resize: { animation: { duration: 0 } } },
     interaction: { mode: 'index', intersect: false },
     // cfg.endLabels：線尾標籤要的右側留白（最寬的「名稱 數值」＋引線）
-    layout: { padding: { top: 8, right: endLabels ? TS_END_LEAD + tsEndLabelWidth(canvas, series, fmtTip) + 4 : 8 } },
+    // cfg.pointLabels：最高那一期的數字要有地方寫（大版可能有第二行）
+    layout: { padding: { top: cfg.pointLabels ? (cfg.pointLabels.sub && !TS_NARROW.matches ? 32 : 20) : 8, right: endLabels ? TS_END_LEAD + tsEndLabelWidth(canvas, series, fmtTip) + 4 : 8 } },
     onResize: ch => requestAnimationFrame(() => { tsFitMonthlyAxis(ch); tsFitDailyAxis(ch); tsFitYearlyAxis(ch) }),
     plugins: {
       legend: { display: false },
@@ -665,6 +728,7 @@ function tsDrawChart(chart, cfg) {
     chart.$tsAxis = ax
     chart.$tsConnect = kind === 'stackbar' && !!cfg.connect
     chart.$tsEndLabels = endLabels ? { fmt: fmtTip } : null
+    chart.$tsPointLabels = cfg.pointLabels || null
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
     chart.$tsYearly = yearly ? { labels, sub: cfg.xSub } : null
     chart.$tsDaily = monthly ? null : { labels }
@@ -673,10 +737,11 @@ function tsDrawChart(chart, cfg) {
     chart.options = opts
     chart.update()
   } else {
-    chart = new Chart(canvas, { type, data: { labels, datasets }, options: opts, plugins: [tsCrosshairPlugin, monthAxisYearPlugin, tsStackConnectPlugin, tsEndLabelPlugin] })
+    chart = new Chart(canvas, { type, data: { labels, datasets }, options: opts, plugins: [tsCrosshairPlugin, monthAxisYearPlugin, tsStackConnectPlugin, tsEndLabelPlugin, tsPointLabelPlugin] })
     chart.$tsAxis = ax
     chart.$tsConnect = kind === 'stackbar' && !!cfg.connect
     chart.$tsEndLabels = endLabels ? { fmt: fmtTip } : null
+    chart.$tsPointLabels = cfg.pointLabels || null
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
     chart.$tsYearly = yearly ? { labels, sub: cfg.xSub } : null
     chart.$tsDaily = monthly ? null : { labels }

@@ -1,16 +1,10 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 複委託月成交統計 (sbk_trading)
 //
-// 兩個視圖（券商排行／類型市佔）用分頁切換，沒有「管理」分頁，
-// 抓資料走右上角狀態標籤。月份用下拉選單挑。類型市佔的折線圖沿用 Chart.js。
+// 兩個視圖（券商排行／市佔走勢）用分頁切換，沒有「管理」分頁，抓資料走右上角狀態標籤。
+// 券商排行以元大為主角：市佔率走勢＋摘要、投資人類型、全部券商排行，三塊都跟著月份選單。
+// 元大的歷史一次拿齊（/api/sbk-trading/focus），換月份只在前端切，不再打 API。
 // ══════════════════════════════════════════════════════════════════════════════
-
-const _SBK_FF = "-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif"
-
-function _sbkVar(name) {
-  const el = document.getElementById('panel-sbk_trading')
-  return getComputedStyle(el).getPropertyValue(name).trim()
-}
 
 let _sbkMissing   = []
 let _sbkFetching   = false
@@ -18,6 +12,9 @@ let _sbkPeriods    = []
 let _sbkView       = 'rank'     // 'rank' | 'typeshare'
 let _sbkInited     = false
 let _sbkTableData  = null   // 目前月份的排行資料，表格重新渲染／匯出都讀這裡，不用重打 API
+let _sbkFocus      = null   // 元大每個月的成交、名次、各類型成交（舊到新）
+let _sbkFocusChart = null
+let _sbkFocusRange = 12     // 12 | 24 | 36（月），到選定月份為止
 
 // typeshare state
 let _sbkTypeChart   = null
@@ -32,25 +29,23 @@ let _sbkSlots       = new Map()   // 券商代碼 → 比較圖色號（chart-ti
 
 function sbkFmtPeriod(p) { return p.slice(0, 4) + '/' + p.slice(4) }
 
-function sbkFmtAmt(n) {
-  if (n == null) return '-'
-  const sign = n < 0 ? '−' : ''
-  const abs = Math.abs(n)
-  if (abs >= 1e8) return sign + (abs / 1e8).toFixed(1) + ' 億'
-  if (abs >= 1e4) return sign + (abs / 1e4).toFixed(1) + ' 萬'
-  return (n).toLocaleString('zh-TW')
-}
 function sbkFmtBil(n) {
   if (n == null) return '-'
   const sign = n < 0 ? '−' : ''
   return sign + (Math.abs(n) / 1e8).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' 億'
 }
-function sbkDltBadge(chg) {
-  if (chg == null) return '<span class="dlt-badge nw">NEW</span>'
-  if (chg === 0) return '<span class="dlt-badge nc">–</span>'
-  const cls = chg > 0 ? 'up' : 'dn'
-  const arr = chg > 0 ? '▲' : '▼'
-  return `<span class="dlt-badge ${cls}"><span>${arr}</span><span>${Math.abs(chg)}</span></span>`
+function sbkPct(v, d = 2) { return v == null ? '-' : v.toFixed(d) + '%' }
+// 增減：正紅負綠，正負號跟顏色照捨入後的數字；缺值 '-'
+function sbkChg(v, unit, d = 2) {
+  if (v == null || !isFinite(v)) return '<span class="sbk-nc">-</span>'
+  const r = Number(v.toFixed(d))
+  return `<span class="${r > 0 ? 'sbk-up' : r < 0 ? 'sbk-dn' : 'sbk-nc'}">${r > 0 ? '+' : r < 0 ? '−' : ''}${
+    Math.abs(r).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d })}${unit}</span>`
+}
+// 升降（照台股定期定額）：沒有變動、或沒有上個月可比（資料第一期）就不顯示
+function sbkMove(b) {
+  if (b.rank_chg == null) return _sbkTableData.prev_period ? { text: 'NEW', cls: 'nw' } : null
+  return b.rank_chg ? { text: (b.rank_chg > 0 ? '▲' : '▼') + Math.abs(b.rank_chg), cls: b.rank_chg > 0 ? 'up' : 'dn' } : null
 }
 function sbkDisplayName(name) {
   return name.replace(/證券$/, '').replace(/銀行$/, '').replace(/金融$/, '') || name
@@ -89,6 +84,7 @@ async function sbkStartFetch() {
     _sbkFetching = false
     if (d.ok) {
       _sbkHistoryData = null
+      _sbkFocus = null
       _sbkTypeChart?.destroy(); _sbkTypeChart = null
       await sbkCheckUpdate()
       await sbkLoadPeriods()
@@ -137,7 +133,7 @@ function sbkInitViewToggle() {
       document.getElementById('sbk-view-rank').classList.toggle('active', _sbkView === 'rank')
       document.getElementById('sbk-view-typeshare').classList.toggle('active', _sbkView === 'typeshare')
       // 月份選單只跟券商排行有關——用 display 藏起來，不是 visibility：
-      // visibility:hidden 元素還是會佔版面高度／margin，類型市佔視圖切過去
+      // visibility:hidden 元素還是會佔版面高度／margin，市佔走勢視圖切過去
       // 時會在視圖 chip 跟圖表卡片之間留一塊看不見的空白。
       const mg = document.getElementById('sbk-month-group')
       if (mg) mg.style.display = _sbkView === 'rank' ? '' : 'none'
@@ -146,7 +142,19 @@ function sbkInitViewToggle() {
         // 視圖從 display:none 切回來時容器寬度剛變動，等下一幀再量一次
         requestAnimationFrame(() => { _sbkTypeChart && _sbkTypeChart.resize() })
       }
+      if (_sbkView === 'rank') requestAnimationFrame(() => _sbkFocusChart?.resize())
     })
+  }
+  const fr = document.getElementById('sbk-focus-range')
+  if (fr && !fr.dataset.bound) {
+    fr.dataset.bound = '1'
+    fr.addEventListener('click', e => {
+      const b = e.target.closest('.sbk-toggle-btn'); if (!b) return
+      _sbkFocusRange = parseInt(b.dataset.v, 10)
+      fr.querySelectorAll('.sbk-toggle-btn').forEach(x => x.classList.toggle('active', x === b))
+      sbkDrawFocusChart()
+    })
+    document.getElementById('sbk-focus-export-btn').addEventListener('click', sbkExportFocusXlsx)
   }
   const tf = document.getElementById('sbk-type-filter')
   if (tf && !tf.dataset.bound) {
@@ -181,68 +189,153 @@ async function sbkLoad(period) {
   if (!period) return
   const sel = document.getElementById('sbk-month-select')
   if (sel && sel.value !== period) sel.value = period
-  sbkShowState('sbk-state-loading')
+  // 換月份時舊畫面留著，新資料到了直接換掉，不閃載入中
+  if (!_sbkTableData) sbkShowState('sbk-state-loading')
   try {
-    const d = await fetch('/api/sbk-trading/data?period=' + period).then(r => r.json())
-    if (!d.ok) {
-      document.getElementById('sbk-error-text').textContent = d.error || '載入失敗'
+    const get = url => fetch(url).then(r => r.json())
+    const [d, f] = await Promise.all([
+      get('/api/sbk-trading/data?period=' + period),
+      _sbkFocus || get('/api/sbk-trading/focus'),
+    ])
+    if (sel && sel.value !== period) return   // 等待時又換了月份，讓後面那次畫
+    if (!d.ok || !f.ok) {
+      document.getElementById('sbk-error-text').textContent = d.error || f.error || '載入失敗'
       sbkShowState('sbk-state-error')
       return
     }
-    sbkRenderSummary(d)
-    sbkRenderTypeRow(d)
     _sbkTableData = d
-    sbkRenderTable()
+    _sbkFocus = f
     sbkShowState('sbk-content')
+    sbkRenderSummary()
+    sbkRenderTypes()
+    sbkRenderTable()
+    sbkDrawFocusChart()
   } catch (e) {
     document.getElementById('sbk-error-text').textContent = '載入失敗：' + e.message
     sbkShowState('sbk-state-error')
   }
 }
 
-function sbkRenderSummary(d) {
-  const row = document.getElementById('sbk-summary')
-  if (!row) return
-  const stat = (label, chg, pct) => {
-    if (chg == null) return ''
-    const cls = chg > 0 ? 'sbk-up' : chg < 0 ? 'sbk-dn' : 'sbk-nc'
-    const sign = chg > 0 ? '+' : chg < 0 ? '−' : ''
-    const pctStr = pct != null ? `（${sign}${Math.abs(pct).toFixed(2)}%）` : ''
-    return `<span class="sbk-sum-sep">${label}</span><span class="${cls}">${sign}${sbkFmtBil(Math.abs(chg))}${pctStr}</span>`
-  }
-  row.innerHTML = `
-    <span class="sbk-sum-label">市場單月成交</span>
-    <span class="sbk-sum-val">${sbkFmtBil(d.total)}</span>
-    ${stat('月增', d.total_chg, d.total_pct_chg)}
-    ${stat('年增', d.yoy_chg, d.yoy_pct_chg)}`
+// ── 元大：摘要、走勢、投資人類型 ─────────────────────────────────────────────
+
+const sbkDiv = (a, b) => a == null || !b ? null : a / b * 100   // 百分比；缺值或市場是 0 就沒有
+const sbkSub = (a, b) => a == null || b == null ? null : a - b
+
+// 選定月份、上個月、去年同月在 _sbkFocus 裡的位置（沒有那個月就是 -1，取值得到 undefined → 缺值）
+function sbkFocusIdx() {
+  const p = _sbkTableData.period, at = (y, m) => _sbkFocus.labels.indexOf(`${y}/${String(m).padStart(2, '0')}`)
+  const y = +p.slice(0, 4), m = +p.slice(4)
+  return { cur: at(y, m), prev: m > 1 ? at(y, m - 1) : at(y - 1, 12), yago: at(y - 1, m) }
+}
+const sbkFocusShare = i => sbkDiv(_sbkFocus.amount[i], _sbkFocus.market[i])
+
+function sbkRenderSummary() {
+  const el = document.getElementById('sbk-focus-sum'), d = _sbkTableData, f = _sbkFocus
+  const { cur, prev, yago } = sbkFocusIdx()
+  const share = sbkFocusShare(cur), me = d.brokers.find(b => b.code === f.code)
+  const chgPt = i => sbkChg(sbkSub(share, sbkFocusShare(i)), ' 百分點')
+  const chgYi = (a, i) => sbkChg(a[i] == null ? null : (a[cur] - a[i]) / 1e8, ' 億')
+  const mkt = i => chgYi(f.market, i) + (f.market[i] ? `（${sbkChg((f.market[cur] / f.market[i] - 1) * 100, '%')}）` : '')
+  const val = s => { const m = /^(.*) (億)$/.exec(s); return m ? `${m[1]} <small>${m[2]}</small>` : s }
+
+  // 近 12 個月（到選定月份為止）市佔率最高的那個月
+  const win = f.labels.map((_, i) => i).slice(Math.max(0, cur - 11), cur + 1).filter(i => f.amount[i] != null)
+  const best = win.length ? win.reduce((a, b) => sbkFocusShare(b) > sbkFocusShare(a) ? b : a) : -1
+  const ytdRank = me && 1 + d.brokers.filter(b => b.ytd_amount > me.ytd_amount).length
+
+  const stat = (k, v, n) => `<div class="sbk-stat"><div class="sbk-stat-k">${k}</div><div class="sbk-stat-v">${v}</div><div class="sbk-stat-n">${n}</div></div>`
+  const fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`
+  el.innerHTML = `
+    <div class="sbk-card-title sbk-lg">元大摘要</div>
+    <div class="sbk-hero">
+      <div class="sbk-stat-k"><span class="sbk-lg">本月市佔率（${sbkFmtPeriod(d.period)}）</span><span class="sbk-sm">元大市佔率</span></div>
+      <div class="sbk-hero-v">${sbkPct(share)}${f.rank[cur] ? `<span class="sbk-hero-rank">第 ${f.rank[cur]} 名</span>` : ''}</div>
+      <div class="sbk-hero-n sbk-lg"><span>較上月 ${chgPt(prev)}</span><span>較去年同月 ${chgPt(yago)}</span></div>
+    </div>
+    <div class="sbk-stats sbk-lg">
+      ${stat('元大成交', val(sbkFmtBil(f.amount[cur])), `較上月 ${chgYi(f.amount, prev)}<br>較去年同月 ${chgYi(f.amount, yago)}`)}
+      ${stat('市場成交', val(sbkFmtBil(d.total)), `較上月 ${mkt(prev)}<br>較去年同月 ${mkt(yago)}`)}
+      ${stat('今年以來市佔率', sbkPct(me ? me.ytd_share : null), me ? `第 ${ytdRank} 名` : '-')}
+      ${stat(`近 ${win.length} 個月最高`, sbkPct(best < 0 ? null : sbkFocusShare(best)), best < 0 ? '-' : `${f.labels[best]}，第 ${f.rank[best]} 名`)}
+    </div>
+    <dl class="sbk-facts sbk-sm">
+      ${fact('較上月', chgPt(prev))}${fact('較去年同月', chgPt(yago))}
+      ${fact('元大成交', f.amount[cur] == null ? '-' : mtYi(f.amount[cur] / 1e8))}${fact('市場成交', mtYi(d.total / 1e8))}
+      ${fact('市場較上月', mkt(prev))}${fact('市場較去年同月', mkt(yago))}
+    </dl>`
 }
 
-function sbkRenderTypeRow(d) {
-  const row = document.getElementById('sbk-type-row')
-  if (!row) return
-  const total = d.total || 1
-  const yuanta = d.brokers.find(b => b.name.includes('元大'))
-  row.innerHTML = (d.by_type || []).map((t, idx) => {
-    const pct = total > 0 ? (t.trade_amount / total * 100).toFixed(1) : '0.0'
-    const yAmt = yuanta?.by_type?.[idx]?.trade_amount ?? null
-    const yPct = (yAmt != null && t.trade_amount > 0) ? (yAmt / t.trade_amount * 100).toFixed(1) : null
-    const yRow = (yuanta && yPct != null) ? `
-      <div class="sbk-type-yuanta">
-        <span class="sbk-type-yuanta-lbl">元大</span>
-        <span class="sbk-type-yuanta-pct">${yPct}%</span>
-        <span class="sbk-type-yuanta-amt">${sbkFmtAmt(yAmt)}</span>
-      </div>` : ''
-    return `
-      <div class="sbk-type-card">
-        <div class="sbk-type-label">${t.label}</div>
-        <div class="sbk-type-main">
-          <span class="sbk-type-pct">${pct}%</span>
-          <span class="sbk-type-amt">${sbkFmtAmt(t.trade_amount)}</span>
-        </div>
-        ${yRow}
-      </div>`
-  }).join('')
+// 走勢圖跟匯出共用：到選定月份為止的近 N 個月
+function sbkCurrentFocusData() {
+  if (!_sbkFocus || !_sbkTableData) return null
+  const end = sbkFocusIdx().cur + 1, from = Math.max(0, end - _sbkFocusRange)
+  return _sbkFocus.labels.slice(from, end).map((label, k) => ({
+    label, share: sbkFocusShare(from + k), rank: _sbkFocus.rank[from + k], amount: _sbkFocus.amount[from + k],
+  }))
 }
+
+function sbkDrawFocusChart() {
+  const rows = sbkCurrentFocusData()
+  if (!rows?.length) return
+  _sbkFocusChart = tsDrawChart(_sbkFocusChart, {
+    canvas: document.getElementById('sbk-focus-canvas'),
+    labels: rows.map(r => r.label),
+    series: [{ label: '元大市佔率', color: tsSeriesColor(), data: rows.map(r => r.share) }],
+    unit: '%', zero: true,
+    pointLabels: { fmt: v => sbkPct(v, 1), sub: i => rows[i].rank ? `第 ${rows[i].rank}` : '' },
+    tipExtra: i => [
+      { label: '名次', text: rows[i].rank ? `第 ${rows[i].rank} 名` : '-' },
+      { label: '成交', text: sbkFmtBil(rows[i].amount) },
+    ],
+  })
+}
+
+function sbkExportFocusXlsx() {
+  const rows = sbkCurrentFocusData()
+  if (!rows?.length) return
+  exportTableXlsx(xlsxFilename(['複委託月成交統計', '元大市佔率走勢'], rows[0].label, rows[rows.length - 1].label), '元大市佔率走勢',
+    ['月份', '元大市佔率 (%)', '名次', '元大成交 (元)'],
+    rows.map(r => [r.label, r.share == null ? '' : Number(r.share.toFixed(2)), r.rank ?? '', r.amount ?? '']))
+}
+
+// 近 12 個月的小折線（缺的月份跳過），最後一點加圓點
+function sbkSpark(vals) {
+  const pts = vals.map((v, i) => [i, v]).filter(p => p[1] != null)
+  if (pts.length < 2) return ''
+  const W = 120, H = 26, ys = pts.map(p => p[1]), lo = Math.min(...ys), span = Math.max(...ys) - lo || 1
+  const xy = pts.map(([i, v]) => [3 + (W - 6) * i / (vals.length - 1), H - 4 - (H - 8) * (v - lo) / span].map(n => n.toFixed(1)))
+  const [x, y] = xy[xy.length - 1]
+  return `<svg class="sbk-spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${xy.map(p => p.join(',')).join(' ')}"/><circle cx="${x}" cy="${y}" r="2.6"/></svg>`
+}
+
+function sbkRenderTypes() {
+  const { cur, prev, yago } = sbkFocusIdx(), total = _sbkFocus.market[cur]
+  const rows = _sbkFocus.types.map(t => {
+    const share = i => sbkDiv(t.amount[i], t.market[i])
+    const from = Math.max(0, cur - 11)
+    return {
+      label: t.label, market: t.market[cur], ofMarket: sbkDiv(t.market[cur], total), amount: t.amount[cur], share: share(cur),
+      mom: sbkSub(share(cur), share(prev)), yoy: sbkSub(share(cur), share(yago)),
+      trend: t.market.slice(from, cur + 1).map((_, k) => share(from + k)),
+    }
+  })
+  document.getElementById('sbk-type-spark-th').textContent = `元大近 ${rows[0]?.trend.length ?? 12} 個月`
+  document.getElementById('sbk-type-tbody').innerHTML = rows.map(r => `<tr>
+      <td>${r.label}</td><td>${sbkFmtBil(r.market)}</td><td>${sbkPct(r.ofMarket)}</td><td>${sbkFmtBil(r.amount)}</td>
+      <td class="sbk-strong">${sbkPct(r.share)}</td><td>${sbkChg(r.mom, ' 點')}</td><td>${sbkChg(r.yoy, ' 點')}</td>
+      <td>${sbkSpark(r.trend)}</td></tr>`).join('')
+
+  // 小版：兩行一格，四類各一列
+  const yi = n => n == null ? '-' : mtYi(n / 1e8)
+  const two = (a, b) => ({ html: `<span class="sbk-two"><span>${a}</span><span>${b}</span></span>` })
+  mtRender('sbk-type-mtable', ['類型', two('元大市佔率', '成交'), two('較上月', '較去年同月')], rows.map(r => [
+    { name: r.label, sub: `市場 ${yi(r.market)} · ${sbkPct(r.ofMarket, 1)}` },
+    two(sbkPct(r.share), yi(r.amount)),
+    two(sbkChg(r.mom, ' 點'), sbkChg(r.yoy, ' 點')),
+  ]))
+}
+
+// ── 全部券商排行 ─────────────────────────────────────────────────────────────
 
 function sbkCurrentTableRows() {
   if (!_sbkTableData) return []
@@ -252,34 +345,38 @@ function sbkCurrentTableRows() {
 function sbkRenderTable() {
   const tbody = document.getElementById('sbk-tbody')
   if (!tbody) return
-  const rows = sbkCurrentTableRows()
-  tbody.innerHTML = rows.map((b, i) => `
-    <tr>
-      <td class="td-l"><span class="sbk-rank-num">${b.rank}</span></td>
-      <td class="td-c">${sbkDltBadge(b.rank_chg)}</td>
+  const rows = sbkCurrentTableRows(), top = rows[0]?.trade_amount || 1
+  const me = b => b.code === _sbkFocus?.code
+  tbody.innerHTML = rows.map(b => {
+    const mv = sbkMove(b)
+    return `
+    <tr${me(b) ? ' class="sbk-me"' : ''}>
+      <td><span class="sbk-rk"><span class="sbk-rk-n">${b.rank}</span>${mv ? `<span class="dlt-badge ${mv.cls}">${mv.text}</span>` : ''}</span></td>
       <td class="td-l"><span class="td-code-val">${b.code}</span></td>
       <td class="td-l"><span class="td-name-val" title="${b.name}">${b.name}</span></td>
+      <td class="sbk-bar-cell"><div class="sbk-bar" style="width:${(b.trade_amount / top * 100).toFixed(2)}%"></div></td>
+      <td class="sbk-strong">${b.market_share.toFixed(2)}%</td>
+      <td>${sbkChg(b.share_chg, ' 點')}</td>
       <td>${sbkFmtBil(b.trade_amount)}</td>
-      <td><span class="td-pct-val">${b.market_share.toFixed(2)}%</span></td>
       <td>${sbkFmtBil(b.ytd_amount)}</td>
-      <td><span class="td-pct-val">${b.ytd_share.toFixed(2)}%</span></td>
-    </tr>`).join('')
+      <td>${b.ytd_share.toFixed(2)}%</td>
+    </tr>`
+  }).join('')
 
-  // 手機版（mobile-table.js）：名次＋名稱收成兩行名稱欄（升降在名次底下、代號在名稱底下），
-  // 「顯示」切本月／今年以來：成交（整數億）｜市佔率（使用者 2026-12-18 定案）
+  // 小版（mobile-table.js）：名次／升降、名稱／代號收進第一欄。「顯示」本月＝金額放代號旁邊，
+  // 留市佔率跟較上月；今年以來沒有較上月，改放累計成交跟市佔率
   const ytd = _sbkMSlice === 'ytd'
-  mtRender('sbk-mtable', ['券商', '成交', '市佔率'], rows.map(b => {
-    const chg = b.rank_chg
-    const mv = chg == null ? { move: 'NEW', moveCls: 'mt-new' }
-      : chg === 0 ? {} : { move: (chg > 0 ? '▲' : '▼') + Math.abs(chg), moveCls: 'dlt-badge ' + (chg > 0 ? 'up' : 'dn') }
-    const amt = ytd ? b.ytd_amount : b.trade_amount
-    const share = ytd ? b.ytd_share : b.market_share
-    return [
-      { rank: b.rank, name: b.name, sub: b.code, ...mv },
-      amt == null ? '-' : mtYi(amt / 1e8),
-      { v: share == null ? '-' : share.toFixed(2) + '%', cls: 'td-pct-val' },
-    ]
+  mtRender('sbk-mtable', ytd ? ['券商', '成交', '市佔率'] : ['券商', '市佔率', '較上月'], rows.map(b => {
+    const mv = sbkMove(b), yi = n => n == null ? '-' : mtYi(n / 1e8)
+    const name = {
+      rank: b.rank, name: b.name, sub: ytd ? b.code : `${b.code} · ${yi(b.trade_amount)}`,
+      ...(mv ? { move: mv.text, moveCls: mv.cls === 'nw' ? 'mt-new' : 'dlt-badge ' + mv.cls } : {}),
+    }
+    return ytd ? [name, yi(b.ytd_amount), b.ytd_share.toFixed(2) + '%']
+      : [name, b.market_share.toFixed(2) + '%', { html: sbkChg(b.share_chg, ' 點') }]
   }), { rank: true })
+  const at = rows.findIndex(me)
+  if (at >= 0) document.querySelectorAll('#sbk-mtable tbody tr')[at].classList.add('sbk-me')
 }
 let _sbkMSlice = 'month'   // 手機表格「顯示」：month 本月／ytd 今年以來
 
@@ -298,17 +395,17 @@ function sbkInitTableControls() {
 function sbkExportTableXlsx() {
   const rows = sbkCurrentTableRows()
   if (!rows.length) return
-  const headers = ['排名', '代號', '名稱', '本月成交(億)', '月市佔率(%)', '今年以來成交(億)', '年市佔率(%)']
+  const headers = ['排名', '升降', '代號', '名稱', '月市佔率 (%)', '較上月 (百分點)', '本月成交 (億)', '今年以來成交 (億)', '年市佔率 (%)']
   const dataRows = rows.map(b => [
-    b.rank, b.code, b.name,
-    Math.round(b.trade_amount / 1e6) / 100, b.market_share,
-    Math.round(b.ytd_amount / 1e6) / 100, b.ytd_share,
+    b.rank, sbkMove(b)?.text ?? '', b.code, b.name, b.market_share,
+    b.share_chg == null ? '' : Number(b.share_chg.toFixed(2)),
+    Math.round(b.trade_amount / 1e6) / 100, Math.round(b.ytd_amount / 1e6) / 100, b.ytd_share,
   ])
   const period = document.getElementById('sbk-month-select')?.value || ''
   exportTableXlsx(xlsxFilename(['複委託月成交統計', '券商排行'], period), '券商排行', headers, dataRows)
 }
 
-// ── 類型市佔 ─────────────────────────────────────────────────────────────────
+// ── 市佔走勢 ─────────────────────────────────────────────────────────────────
 
 function sbkBrokerColor(code) {
   return tsCompareColor(_sbkSlots.get(code) ?? 0)
@@ -403,6 +500,7 @@ function sbkDrawTypeShareChart() {
 
 document.addEventListener('themechange', () => {
   if (_sbkTypeChart) sbkDrawTypeShareChart()
+  if (_sbkFocusChart) sbkDrawFocusChart()
 })
 
 function sbkExportTypeShareXlsx() {

@@ -196,7 +196,11 @@ function btRenderStatus(d) {
     const fmtP = p => p.slice(0, 4) + '/' + p.slice(4)
     const tw = d.twse_ok ? '✓' : '待發布'
     const tp = d.tpex_ok ? '✓' : '待發布'
-    renderStatusBadge('bt-update-status', 'partial', { text: `${fmtP(d.latest)}　上市 ${tw}　上櫃 ${tp}` })
+    renderStatusBadge('bt-update-status', 'partial', {
+      text: `${fmtP(d.latest)}　上市 ${tw}　上櫃 ${tp}`,
+      short: fmtP(d.latest),
+      note: `上市${d.twse_ok ? '已公布' : '待發布'}，上櫃${d.tpex_ok ? '已公布' : '待發布'}`,
+    })
   }
 }
 

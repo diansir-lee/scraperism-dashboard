@@ -192,20 +192,16 @@ html[data-theme="dark"] #panel-investor_agegroup{
 /* 16 欄——table-layout:fixed + colgroup 定寬，切筆數時欄寬不跳（見
    panel-ui-system.md）；9 欄以上 data-table.css 會自動收窄左右留白。 */
 /* 欄寬＝最長資料＋左右 padding（9 欄以上 8px、分組第一欄左邊 18px），Playwright 量測。
-   增減模式的貢獻（-1490.90%、+2244.32%）比佔比（28.60%）寬 25px，兩種模式共用一組會把總計擠出卡片，
-   所以分開給；min-width＝各欄合計。iaRenderTable() 切 .iag-chg。 */
-#panel-investor_agegroup .iag-table{min-width:1284px; table-layout:fixed}
+   切期間、切月底值／增減時欄寬不可以動（使用者定案）：每欄取四種組合裡最長的那個，
+   例如佔比欄照增減模式的貢獻（-569.53%）留寬。min-width＝各欄合計。 */
+#panel-investor_agegroup .iag-table{min-width:1411px; table-layout:fixed}
 #panel-investor_agegroup .iag-c-key{width:74px}
 #panel-investor_agegroup .iag-c-n{width:93px}
-#panel-investor_agegroup .iag-c-p{width:67px}
+#panel-investor_agegroup .iag-c-p{width:84px}
+#panel-investor_agegroup .iag-c-p.iag-c-wide{width:92px}   /* 20-30、61+ 的貢獻有四位數 %（+2244.32%） */
 #panel-investor_agegroup .iag-c-n.iag-c-corp{width:81px}
+#panel-investor_agegroup .iag-c-p.iag-c-corp{width:76px}
 #panel-investor_agegroup .iag-c-tot{width:102px}
-#panel-investor_agegroup .iag-table.iag-chg{min-width:1393px}
-#panel-investor_agegroup .iag-chg .iag-c-n{width:90px}
-#panel-investor_agegroup .iag-chg .iag-c-p{width:84px}
-#panel-investor_agegroup .iag-chg .iag-c-p.iag-c-wide{width:92px}   /* 20-30、61+ 的貢獻有四位數 % */
-#panel-investor_agegroup .iag-chg .iag-c-n.iag-c-corp{width:81px}
-#panel-investor_agegroup .iag-chg .iag-c-p.iag-c-corp{width:76px}
 /* 手機表格放不下、保留左右滑時的提示（只在手機顯示） */
 #panel-investor_agegroup .iag-mt-hint{display:none; margin:8px 2px 0; font-size:11.5px; color:var(--iag-text-muted)}
 #panel-investor_agegroup .iag-up{color:var(--iag-up)}

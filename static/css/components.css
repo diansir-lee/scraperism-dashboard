@@ -197,6 +197,8 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   border:1.5px solid color-mix(in srgb, var(--blue) 30%, transparent);
   border-top-color:var(--blue);animation:statusSpin .7s linear infinite}
 @keyframes statusSpin{to{transform:rotate(360deg)}}
+.status-icon{width:12px;height:12px;flex-shrink:0}
+.status-short,.status-note{display:none}   /* 小版的寫法，見下方「狀態標籤同列」 */
 
 /* ── Theme toggle ──────────────────────────────────────────────────────────── */
 /* 純滑動開關，不帶文字標籤——滑鈕本身帶太陽/月亮圖示，跟 updateToggleIcon()
@@ -265,6 +267,9 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   width:30px; height:30px; border-radius:8px; cursor:pointer; display:grid; place-items:center}
 .mn-dr-close:hover{border-color:var(--mn-primary); color:var(--mn-primary)}
 .mn-dr-body{flex:1; overflow-y:auto; padding:18px 20px 28px; display:grid; align-content:start; gap:22px; scrollbar-width:thin}
+/* 段落左右對齊：標點不能放行首、英數不能拆開，靠左排時每行長短不一；算式有空格，拉開會鬆散，維持靠左 */
+.mn-dr-body :is(.mn-summary,li,dd){text-align:justify}
+.mn-dr-body .mn-calc{text-align:left}
 .mn-dr-body h3{margin:0 0 12px; font-size:13px; font-weight:700; color:var(--mn-accent); letter-spacing:.04em}
 .mn-dr-body ul{margin:0; padding-left:18px; display:grid; gap:7px}
 .mn-dr-body li{font-size:13px; line-height:1.7; color:var(--mn-text-2)}
@@ -323,10 +328,10 @@ body.conn-lost .scraper-panel [id$="-state-empty"]::after{content:'伺服器連�
 .menu-dot[data-state="unread"]{background:var(--g600)}
 .menu-dot[data-state="error"]{background:var(--r600)}
 html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
-/* 電腦版收合／展開是推門（使用者定案）：以左緣為門軸轉 90 度，內容區邊推邊縮、右緣不動
-   （margin-right 跟 transform 同一段時間、同一條曲線）。寬度不要改成一次到位再平移：放在開頭
-   右邊會突然空出一條，放在結尾會推出去再彈回來。
-   圖表這段時間只撐滿卡片跟著伸縮，停下來才重畫（chart-axis.js 的 holdChartResize）。
+/* 大版收合／展開是推門（使用者定案）：以左緣為門軸轉 90 度。內容寬度不變、整塊平移：收合後停在
+   畫面正中間，空出來的側欄寬度平分到左右留白（.main-area 的左右 padding 各加一半）。
+   margin-right、padding 跟 transform 同一段時間、同一條曲線，三個要一起改，不然移動途中寬度會變、
+   表格跟圖表都得重排。
    側欄本身寬度不變——縮寬度的話模組名稱會一路換行、被擠扁。動畫只在使用者開關時掛上
    （main.js 的 .sidebar.sb-anim；不要掛在 <html>，大表格的面板會整頁重算樣式卡住），
    重新整理、視窗跨過 768px 都直接切換。透視寫在 transform 裡，不要在 .app-layout 加 perspective：
@@ -337,7 +342,8 @@ html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
   .sidebar.sb-anim{position:relative;z-index:1;
     transition:transform .32s cubic-bezier(.4,0,.2,1),margin-right .32s cubic-bezier(.4,0,.2,1),box-shadow .32s,visibility .32s}
   html[data-sidebar="collapsed"] .sidebar.sb-anim{box-shadow:12px 0 32px rgba(12,35,85,.25)}
-  .sidebar.sb-anim ~ .main-area canvas{width:100%!important}
+  html[data-sidebar="collapsed"] .main-area{padding-left:calc(24px + var(--sidebar-w) / 2);padding-right:calc(24px + var(--sidebar-w) / 2)}
+  .sidebar.sb-anim ~ .main-area{transition:padding .32s cubic-bezier(.4,0,.2,1)}
 }
 .sidebar-scrim{display:none;opacity:0}
 
@@ -358,11 +364,6 @@ html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
   .scraper-item{padding:11px 10px}
   .si-name{font-size:14px}
 
-  /* 面板標題區（<h1>＋說明）自己一行，狀態標籤換到下一行 */
-  .scraper-panel :has(> .mn-title-block){flex-wrap:wrap;row-gap:8px}
-  .scraper-panel .mn-title-block{flex-basis:100%}
-  .scraper-panel .status-badge{margin-left:0}
-
   /* 說明：從底部滑上來的面板（使用者 2026-11-27 選定，不蓋滿整個畫面）。高度依內容，
      最高 85%，上方留一段看得到面板（暗色遮罩，點了關閉）；標題列往下拉也會關閉
      （module-notes.js）。關閉鍵在右上 44px。 */
@@ -381,6 +382,31 @@ html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
      直接包住 canvas 的那層就是 Chart.js 量高度的容器；各面板的高度規則帶
      #panel-<id>，這裡用 !important 一次統一，不用 15 個面板各寫一次。 */
   .scraper-panel :has(> canvas){height:220px !important;min-height:0 !important;flex:none !important}
+}
+
+/* ── 狀態標籤同列（<600px，使用者定案）─────────────────────────────────────────
+   標籤跟模組名稱同一列、靠右，只放日期或一個動作；說明按鈕只留圖示；原因寫在標題下面一行。
+   600px 以上放得下整句，照大版排。頁首＝包住 <p>-badges 的那一層；!important 是因為
+   各面板的 #panel-x .x-header 權重比這裡高。文字與省略規則在 status-badge.js。 */
+@media (max-width:599px){
+  .scraper-panel :has(> [class$="-badges"]){display:grid !important;grid-template-columns:minmax(0,1fr) auto;
+    align-items:start;gap:0 8px !important}
+  .scraper-panel .mn-title-row{flex-wrap:nowrap;align-items:flex-start;gap:6px}
+  .scraper-panel .mn-title-row h1{min-width:0}
+  .scraper-panel .mn-help-btn{position:relative;flex:none;width:28px;height:28px;margin-top:2px;padding:0;justify-content:center;gap:0}
+  .scraper-panel .mn-help-btn svg{width:16px;height:16px}
+  .mn-help-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* 看不到，報讀軟體照樣讀得到 */
+  .scraper-panel .status-badge{position:relative;height:28px;margin-top:2px;padding:0 9px;box-sizing:border-box;white-space:nowrap}
+  .status-full{display:none}
+  .status-short{display:inline}
+  .status-tight .status-drop{display:none}
+  .status-badge:has(> .status-icon).status-tight{gap:0}
+  .status-badge .status-spin{margin-right:-3px}   /* 轉圈比圓點寬 3px，抵掉後跟其他狀態同寬 */
+  /* 看起來 28px 高，點擊範圍補到 44px */
+  .scraper-panel .mn-help-btn::after,.scraper-panel .status-badge.clickable::after{content:"";position:absolute;inset:-9px 0 -9px -4px}
+  .status-note{display:block;grid-column:1/-1;margin:4px 0 0;font-size:12px;line-height:18px;color:var(--tx2);overflow-wrap:anywhere}
+  .status-note.error{color:var(--r-ink)}
+  .status-note.partial{color:var(--a-ink)}
 }
 
 @media (prefers-reduced-motion:reduce){

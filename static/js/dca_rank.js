@@ -202,9 +202,8 @@ function drCard(market) {
   const names = a => `<b>${a.map(drEsc).join('、') || '-'}</b>`
   const note = drShortNote(market, list.rows.length)
   const foot = (note ? `<span>${note}</span>` : '')
-    + (!list.compared ? '' : list.inn.length || list.out.length
-      ? `<span>本月進榜${names(list.inn)}</span><span>掉出${names(list.out)}</span>`
-      : '<span>本月上榜名單跟上月相同</span>')
+    + (list.compared && (list.inn.length || list.out.length)
+      ? `<span>本月進榜${names(list.inn)}</span><span>掉出${names(list.out)}</span>` : '')
   return `<div class="dr-colwrap" data-market="${market.id}">${head}
   <div class="dr-col dt-card">
     <div class="mt-wrap" id="dr-mt-${market.id}"></div>

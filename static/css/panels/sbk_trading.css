@@ -1,8 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════════════
    複委託月成交統計 (sbk_trading)
 
-   全站設計系統（每個 panel 獨立 token）。兩個視圖（券商排行／類型市佔）用分頁
-   切換，沒有「管理」分頁，抓資料走右上角狀態標籤。token 前綴 --sbk-*，
+   全站設計系統（每個 panel 獨立 token）。兩個視圖（券商排行／市佔走勢）用分頁
+   切換，券商排行以元大為主角（走勢＋摘要、投資人類型、全部券商），沒有「管理」分頁，抓資料走右上角狀態標籤。token 前綴 --sbk-*，
    數值對應 --iao-* 那組。詳見 panel-ui-system「共同樣式規範」。
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -26,7 +26,8 @@
   --sbk-status-good:  #0ca30c;
   --sbk-up:   #c62f2e;   /* 排名上升／金額增加（台股紅漲慣例） */
   --sbk-dn:   #007a00;
-  --sbk-accent: #1d4ed8; /* 市佔率數字 */
+  --sbk-me:   #E8F4FB;   /* 元大那一列的底色 */
+  --sbk-bar:  #9CC3DB;   /* 市佔率長條；元大用主色 */
 
   background:var(--sbk-bg); color:var(--sbk-text-primary);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
@@ -53,7 +54,8 @@
     --sbk-status-good:  #16c95f;
     --sbk-up:   #e66767;
     --sbk-dn:   #3fb87f;
-    --sbk-accent: #7dade8;
+    --sbk-me:   #14283A;
+    --sbk-bar:  #2F6384;
   }
 }
 html[data-theme="dark"] #panel-sbk_trading{
@@ -75,16 +77,21 @@ html[data-theme="dark"] #panel-sbk_trading{
   --sbk-status-good:  #16c95f;
   --sbk-up:   #e66767;
   --sbk-dn:   #3fb87f;
-  --sbk-accent: #7dade8;
+  --sbk-me:   #14283A;
+  --sbk-bar:  #2F6384;
 }
 
 #panel-sbk_trading *{box-sizing:border-box}
-#panel-sbk_trading .sbk-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+#panel-sbk_trading .sbk-wrap{container:sbk-wrap / inline-size; max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
 
 /* ── Header ── */
 #panel-sbk_trading .sbk-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
 #panel-sbk_trading .sbk-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
 #panel-sbk_trading .sbk-badges{display:flex; gap:8px; flex-wrap:wrap}
+#panel-sbk_trading .sbk-sm{display:none}   /* .sbk-lg 只在大版、.sbk-sm 只在小版，切換寫在檔尾 */
+#panel-sbk_trading .sbk-up{color:var(--sbk-up)}
+#panel-sbk_trading .sbk-dn{color:var(--sbk-dn)}
+#panel-sbk_trading .sbk-nc{color:var(--sbk-text-muted)}
 
 /* ── View toggle + filters ── */
 #panel-sbk_trading .sbk-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
@@ -117,42 +124,33 @@ html[data-theme="dark"] #panel-sbk_trading{
 #panel-sbk_trading .sbk-view{display:none}
 #panel-sbk_trading .sbk-view.active{display:block}
 
-/* ── Summary bar ── */
-#panel-sbk_trading .sbk-summary{
-  background:var(--sbk-surface); border:1.5px solid var(--sbk-card-border); border-radius:12px;
-  box-shadow:var(--sbk-shadow); padding:16px 18px; margin-bottom:20px;
-  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
-  transition:border-color .15s, box-shadow .15s, transform .15s;
-}
-@media (hover:hover){
-  #panel-sbk_trading .sbk-summary:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
-}
-#panel-sbk_trading .sbk-sum-label{font-size:12px; color:var(--sbk-text-muted); font-weight:600}
-#panel-sbk_trading .sbk-sum-val{font-size:22px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums; margin-right:6px}
-#panel-sbk_trading .sbk-sum-sep{font-size:11.5px; color:var(--sbk-text-muted); font-weight:600; margin-left:8px}
-#panel-sbk_trading .sbk-summary .sbk-up{color:var(--sbk-up); font-weight:700; font-size:12.5px; font-variant-numeric:tabular-nums}
-#panel-sbk_trading .sbk-summary .sbk-dn{color:var(--sbk-dn); font-weight:700; font-size:12.5px; font-variant-numeric:tabular-nums}
-#panel-sbk_trading .sbk-summary .sbk-nc{color:var(--sbk-text-muted); font-weight:700; font-size:12.5px}
+/* ── 元大：走勢圖＋摘要 ── */
+#panel-sbk_trading .sbk-top{display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:16px; align-items:stretch; margin-bottom:32px}
+@container sbk-wrap (max-width:940px){ #panel-sbk_trading .sbk-top{grid-template-columns:minmax(0,1fr)} }
+#panel-sbk_trading .sbk-focus-sum{gap:12px; padding-bottom:18px}
+#panel-sbk_trading .sbk-hero, #panel-sbk_trading .sbk-stat{background:var(--sbk-surface-2); border-radius:8px; padding:12px 14px; min-width:0}
+#panel-sbk_trading .sbk-hero-v{display:flex; align-items:baseline; gap:12px; margin:4px 0; font-size:32px; font-weight:700; line-height:40px; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-hero-rank{font-size:16px; color:var(--sbk-primary); letter-spacing:0}
+#panel-sbk_trading .sbk-hero-n{display:flex; flex-wrap:wrap; gap:2px 18px; font-size:12px; font-weight:600; color:var(--sbk-text-muted)}
+#panel-sbk_trading .sbk-stats{flex:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:10px}
+#panel-sbk_trading .sbk-stat{display:flex; flex-direction:column; justify-content:center; gap:3px; padding:10px 12px}
+#panel-sbk_trading .sbk-stat-k{font-size:12px; font-weight:600; color:var(--sbk-text-muted)}
+#panel-sbk_trading .sbk-stat-v{font-size:16px; font-weight:700; line-height:22px; white-space:nowrap; font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-stat-v small{font-size:12px; font-weight:600; color:var(--sbk-text-secondary)}
+#panel-sbk_trading .sbk-stat-n{font-size:11.5px; line-height:17px; color:var(--sbk-text-muted); font-variant-numeric:tabular-nums}
+#panel-sbk_trading .sbk-hero-n span, #panel-sbk_trading .sbk-stat-n span{font-variant-numeric:tabular-nums}
 
-/* ── Type-share row (4 cards) ── */
-#panel-sbk_trading .sbk-type-row{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:32px}
-@media (max-width:860px){ #panel-sbk_trading .sbk-type-row{grid-template-columns:repeat(2,1fr)} }
-#panel-sbk_trading .sbk-type-card{
-  background:var(--sbk-surface); border:1.5px solid var(--sbk-card-border); border-radius:10px;
-  padding:13px 15px; box-shadow:var(--sbk-shadow);
-  transition:border-color .15s, box-shadow .15s, transform .15s;
-}
-@media (hover:hover){
-  #panel-sbk_trading .sbk-type-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
-}
-#panel-sbk_trading .sbk-type-label{font-size:11.5px; color:var(--sbk-text-secondary); font-weight:600; margin-bottom:6px}
-#panel-sbk_trading .sbk-type-main{display:flex; align-items:baseline; gap:8px}
-#panel-sbk_trading .sbk-type-pct{font-size:20px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
-#panel-sbk_trading .sbk-type-amt{font-size:11.5px; color:var(--sbk-text-muted); font-variant-numeric:tabular-nums}
-#panel-sbk_trading .sbk-type-yuanta{display:flex; align-items:baseline; gap:6px; margin-top:7px; padding-top:7px; border-top:1px solid var(--sbk-border-hair); font-size:11px; font-variant-numeric:tabular-nums}
-#panel-sbk_trading .sbk-type-yuanta-lbl{color:var(--sbk-text-muted); font-weight:600}
-#panel-sbk_trading .sbk-type-yuanta-pct{color:var(--sbk-text-secondary); font-weight:700}
-#panel-sbk_trading .sbk-type-yuanta-amt{color:var(--sbk-text-muted); margin-left:auto}
+/* ── 投資人類型 ── */
+#panel-sbk_trading .sbk-type-card{margin-bottom:32px}
+#panel-sbk_trading .sbk-type-table{min-width:900px; table-layout:fixed}
+#panel-sbk_trading .sbk-type-table col.c-amt{width:126px}
+#panel-sbk_trading .sbk-type-table col.c-pct{width:100px}
+#panel-sbk_trading .sbk-type-table col.c-chg{width:110px}
+#panel-sbk_trading .sbk-type-table col.c-spark{width:152px}
+#panel-sbk_trading .sbk-spark{display:block; margin-left:auto}
+#panel-sbk_trading .sbk-spark polyline{fill:none; stroke:var(--sbk-primary); stroke-width:1.6; stroke-linejoin:round}
+#panel-sbk_trading .sbk-spark circle{fill:var(--sbk-primary)}
+#panel-sbk_trading .sbk-strong{font-weight:700}
 
 /* ── 券商排行（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
 #panel-sbk_trading .sbk-card-title{font-size:13.5px; font-weight:700}
@@ -165,21 +163,40 @@ html[data-theme="dark"] #panel-sbk_trading{
 #panel-sbk_trading .sbk-export-btn:hover{background:color-mix(in srgb, var(--sbk-primary) 10%, var(--sbk-surface)); border-color:var(--sbk-primary)}
 #panel-sbk_trading .sbk-export-btn svg{width:13px; height:13px; flex-shrink:0}
 #panel-sbk_trading .sbk-table-scroll{overflow-x:auto}
-#panel-sbk_trading .sbk-table{min-width:720px; table-layout:fixed}
-#panel-sbk_trading .sbk-table col.c-no{width:54px}
-#panel-sbk_trading .sbk-table col.c-dlt{width:58px}   /* data-table.css 左右留白 12px，NEW 標籤要 58px 才不溢出 */
-#panel-sbk_trading .sbk-table col.c-code{width:62px}
-#panel-sbk_trading .sbk-table col.c-amt{width:15%}
-#panel-sbk_trading .sbk-table col.c-pct{width:10%}
-/* 升降欄置中、代號／名稱欄靠左（第一欄的名次由 data-table.css 的 .dt-ranked 處理） */
-#panel-sbk_trading .sbk-table thead th.th-c{text-align:center}
-#panel-sbk_trading .sbk-table thead th.th-l{text-align:left}
-#panel-sbk_trading .sbk-table tbody td.td-c{text-align:center}
-#panel-sbk_trading .sbk-table tbody td.td-l{text-align:left}
+#panel-sbk_trading .sbk-table{min-width:936px; table-layout:fixed}
+#panel-sbk_trading .sbk-table col.c-no{width:82px}   /* 名次＋旁邊的升降，NEW 最寬 */
+#panel-sbk_trading .sbk-table col.c-code{width:66px}
+#panel-sbk_trading .sbk-table col.c-name{width:136px}
+#panel-sbk_trading .sbk-table col.c-pct{width:84px}
+#panel-sbk_trading .sbk-table col.c-chg{width:94px}
+#panel-sbk_trading .sbk-table col.c-amt{width:116px}
+#panel-sbk_trading .sbk-table col.c-ytd{width:124px}
+/* 代號／名稱欄靠左（第一欄的名次由 data-table.css 的 .dt-ranked 處理） */
+#panel-sbk_trading .sbk-table thead th.th-l, #panel-sbk_trading .sbk-table tbody td.td-l{text-align:left}
+#panel-sbk_trading .sbk-rk{display:inline-flex; align-items:center; gap:7px}
+#panel-sbk_trading .sbk-rk-n{min-width:15px}
+#panel-sbk_trading .sbk-bar{height:8px; border-radius:2px; background:var(--sbk-bar)}
+#panel-sbk_trading .sbk-me .sbk-bar{background:var(--sbk-primary)}
+#panel-sbk_trading .sbk-me > *{background:var(--sbk-me)}
+#panel-sbk_trading .sbk-me .td-name-val, #panel-sbk_trading .sbk-me .mt-name-main{font-weight:700}
+/* 面板窄（1024 寬、側欄開著）：長條跟小折線只是輔助，先收掉、欄寬收緊，數字欄不用左右捲 */
+@container sbk-wrap (max-width:930px){
+  #panel-sbk_trading .sbk-type-table{min-width:740px}
+  #panel-sbk_trading .sbk-type-table col.c-amt{width:116px}
+  #panel-sbk_trading .sbk-type-table :is(col.c-spark, th:last-child, td:last-child){display:none}
+  #panel-sbk_trading .sbk-table{min-width:740px}
+  #panel-sbk_trading .sbk-table col.c-no{width:78px}
+  #panel-sbk_trading .sbk-table col.c-code{width:58px}
+  #panel-sbk_trading .sbk-table col.c-name{width:auto}
+  #panel-sbk_trading .sbk-table col.c-pct{width:80px}
+  #panel-sbk_trading .sbk-table col.c-chg{width:88px}
+  #panel-sbk_trading .sbk-table col.c-amt{width:112px}
+  #panel-sbk_trading .sbk-table col.c-ytd{width:120px}
+  #panel-sbk_trading .sbk-table col.c-bar, #panel-sbk_trading .sbk-table .sbk-bar-cell{display:none}
+}
 #panel-sbk_trading .dlt-badge{display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; line-height:1; gap:3px}
 #panel-sbk_trading .dlt-badge.up{color:var(--sbk-up)}
 #panel-sbk_trading .dlt-badge.dn{color:var(--sbk-dn)}
-#panel-sbk_trading .dlt-badge.nc{color:var(--sbk-text-muted)}
 #panel-sbk_trading .dlt-badge.nw{
   background:color-mix(in srgb, var(--sbk-primary) 12%, var(--sbk-surface)); color:var(--sbk-primary);
   border:1px solid color-mix(in srgb, var(--sbk-primary) 30%, transparent);
@@ -187,8 +204,6 @@ html[data-theme="dark"] #panel-sbk_trading{
 }
 #panel-sbk_trading .td-code-val{color:var(--sbk-text-secondary)}
 #panel-sbk_trading .td-name-val{font-weight:600; color:var(--sbk-text-primary); display:inline-block; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom}
-/* 市佔率強調色只留在手機表格（mobile-table.js）；電腦版表格一律中性色 */
-#panel-sbk_trading .mt-table .td-pct-val{color:var(--sbk-accent); font-weight:600}
 
 /* ── Type-share chart card ── */
 #panel-sbk_trading .sbk-card{
@@ -229,6 +244,27 @@ html[data-theme="dark"] #panel-sbk_trading{
 @media (max-width:768px){
   #panel-sbk_trading .sbk-header{flex-wrap:wrap}
   #panel-sbk_trading .sbk-filters{gap:10px 12px}
+  #panel-sbk_trading .sbk-lg{display:none}
+  #panel-sbk_trading .sbk-sm{display:revert}
+  /* 元大摘要＋走勢併成一張卡：摘要在上，走勢在下 */
+  #panel-sbk_trading .sbk-top{
+    display:flex; flex-direction:column; gap:14px; padding:16px;
+    background:var(--sbk-surface); border:1.5px solid var(--sbk-card-border); border-radius:12px; box-shadow:var(--sbk-shadow);
+  }
+  #panel-sbk_trading .sbk-top > .sbk-card{border:0; border-radius:0; box-shadow:none; background:none; padding:0; transform:none}
+  #panel-sbk_trading .sbk-focus-sum{order:-1; gap:8px}
+  #panel-sbk_trading .sbk-top > .sbk-focus-chart{border-top:1px solid var(--sbk-border-hair); padding-top:12px}
+  #panel-sbk_trading .sbk-hero{background:none; padding:0}
+  #panel-sbk_trading .sbk-hero-v{margin-bottom:0}
+  #panel-sbk_trading .sbk-facts{margin:0; display:flex; flex-direction:column; gap:4px; font-size:13px; line-height:20px}
+  #panel-sbk_trading .sbk-facts > div{display:flex; justify-content:space-between; gap:8px}
+  #panel-sbk_trading .sbk-facts dt{color:var(--sbk-text-muted)}
+  #panel-sbk_trading .sbk-facts dd{margin:0; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums}
+  /* 投資人類型一格兩行 */
+  #panel-sbk_trading .sbk-two{display:inline-flex; flex-direction:column; align-items:flex-end; line-height:19px}
+  #panel-sbk_trading td .sbk-two > :first-child{font-weight:600}
+  #panel-sbk_trading td .sbk-two > :last-child{font-size:11.5px; line-height:16px; color:var(--sbk-text-muted)}
+  #panel-sbk_trading th .sbk-two{line-height:15px}
 }
 
 /* 窄手機：標題＋12M／24M／36M＋匯出要維持同一列（使用者定案）。389 以下收窄間距跟左右留白，

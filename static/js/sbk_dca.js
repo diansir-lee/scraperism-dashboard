@@ -1,31 +1,20 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 複委託定額定股 (sbk_dca)
 //
-// 比照 investor_account_openings / securities_deposits /
-// sfb_investor_structure / sfb_sbl / investor_agegroup 的儀表板視覺語言。
-// 純儀表板（沒有「管理」分頁），抓資料走右上角狀態標籤。趨勢圖用 Chart.js，
-// KPI 卡 sparkline 是手刻 SVG。
+// 純儀表板（沒有「管理」分頁），抓資料走右上角狀態標籤。總成交＝定期定額＋定期定股＋投顧合作；
+// 投顧合作金額很小（幾百萬），KPI 只寫一行。走勢圖用 tsDrawChart：成交金額是堆疊柱（柱頂寫合計），
+// 累計戶數是折線（同一人可能兩種都辦，戶數不加總）。KPI 卡 sparkline 是手刻 SVG。
 // ══════════════════════════════════════════════════════════════════════════════
-
-const _SDCA_FF = "-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif"
 
 function _sdcaVar(name) {
   const el = document.getElementById('panel-sbk_dca')
   return getComputedStyle(el).getPropertyValue(name).trim()
 }
-function sdcaThemeColors() {
-  return {
-    c1: _sdcaVar('--sdca-cat-1'), c2: _sdcaVar('--sdca-cat-2'), c3: _sdcaVar('--sdca-cat-3'),
-    grid: _sdcaVar('--sdca-grid'), ...axisTickColors(),  // tickX／tickYear／tickY，見 static/js/chart-axis.js
-    surface: _sdcaVar('--sdca-surface'), border: _sdcaVar('--sdca-border-hair'),
-    txt: _sdcaVar('--sdca-text-primary'), txt2: _sdcaVar('--sdca-text-secondary'),
-  }
-}
-
+// 順序＝表格、圖例、柱子由下往上（最多的放最底）
 const SDCA_CATS = [
-  { key: 'dcs',  label: '定期定股',     cls: 'sdca-kpi-k1', var: '--sdca-cat-1' },
-  { key: 'dca',  label: '定期定額',     cls: 'sdca-kpi-k2', var: '--sdca-cat-2' },
-  { key: 'dca3', label: '定期定額（投顧合作）', cls: 'sdca-kpi-k3', var: '--sdca-cat-3' },
+  { key: 'dca',  label: '定期定額', var: '--sdca-cat-1' },
+  { key: 'dcs',  label: '定期定股', var: '--sdca-cat-2' },
+  { key: 'dca3', label: '定期定額（投顧合作）', short: '投顧合作', var: '--sdca-cat-3' },
 ]
 
 let _sdcaMissing   = []
@@ -43,13 +32,20 @@ function sdcaFmtAmt(n) {
   if (n == null) return '-'
   const sign = n < 0 ? '−' : ''
   const abs = Math.abs(n)
-  if (abs >= 1e8) return sign + (abs / 1e8).toFixed(2) + ' 億'
-  if (abs >= 1e4) return sign + (abs / 1e4).toFixed(1) + ' 萬'
+  if (abs >= 1e8) return sign + sdcaYi(abs)
+  if (abs >= 1e4) return sign + (abs / 1e4).toLocaleString('zh-TW', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' 萬'
   return (n).toLocaleString('zh-TW')
 }
 function sdcaFmtAccts(n) { return n == null ? '-' : Math.round(n).toLocaleString('zh-TW') }
-function sdcaDeltaCls(v) { return v == null || v === 0 ? 'nc' : v > 0 ? 'up' : 'dn' }
-function sdcaDeltaArrow(v) { return v == null || v === 0 ? '–' : v > 0 ? '▲' : '▼' }
+function sdcaYi(n) { return n == null ? '-' : (n / 1e8).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' 億' }
+// 增減：正紅負綠，正負號跟顏色照捨入後的數字；缺值 '-'
+function sdcaChg(v, unit = '', d = 0) {
+  if (v == null || !isFinite(v)) return '<span class="sdca-nc">-</span>'
+  const r = Number(v.toFixed(d))
+  return `<span class="${r > 0 ? 'sdca-up' : r < 0 ? 'sdca-dn' : 'sdca-nc'}">${r > 0 ? '+' : r < 0 ? '−' : ''}${
+    Math.abs(r).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d })}${unit}</span>`
+}
+function sdcaPct(v) { return v == null ? '-' : v.toFixed(2) + '%' }
 function sdcaDelta(arr, i) {
   return (i > 0 && arr[i] != null && arr[i - 1] != null) ? arr[i] - arr[i - 1] : null
 }
@@ -109,10 +105,17 @@ async function sdcaLoadTrend() {
   } catch {}
 }
 
-// column accessors — trend response uses dcs_/dca_/dca3_ + _accts/_amt
-function sdcaCol(key, metric) {
-  const k = key === 'dca3' ? 'dca3' : key
-  return _sdcaTrend[`${k}_${metric === 'amt' ? 'amt' : 'accts'}`] || []
+// trend 回傳的欄位是 dcs_／dca_／dca3_ + _accts／_amt
+function sdcaCol(key, metric) { return _sdcaTrend[`${key}_${metric}`] || [] }
+// 三類成交加總；任何一類缺就不算
+function sdcaTotal() {
+  const cols = SDCA_CATS.map(c => sdcaCol(c.key, 'amt'))
+  return _sdcaTrend.labels.map((_, i) => cols.some(c => c[i] == null) ? null : cols.reduce((s, c) => s + c[i], 0))
+}
+// 占同月複委託總成交（sbk_trading 的資料；那個月還沒抓到就是 null）
+function sdcaOfMarket(i, total = sdcaTotal()) {
+  const m = _sdcaTrend.market_amt?.[i]
+  return total[i] == null || !m ? null : total[i] / m * 100
 }
 
 // ── Toggles ──────────────────────────────────────────────────────────────────
@@ -122,9 +125,9 @@ function sdcaInitToggles() {
   if (mt && !mt.dataset.bound) {
     mt.dataset.bound = '1'
     mt.addEventListener('click', e => {
-      const b = e.target.closest('.sdca-toggle-btn'); if (!b) return
+      const b = e.target.closest('.sdca-chip'); if (!b) return
       _sdcaMetric = b.dataset.v
-      mt.querySelectorAll('.sdca-toggle-btn').forEach(x => x.classList.toggle('active', x === b))
+      mt.querySelectorAll('.sdca-chip').forEach(x => x.classList.toggle('active', x === b))
       sdcaDrawChart()
     })
   }
@@ -137,6 +140,11 @@ function sdcaInitToggles() {
       rt.querySelectorAll('.sdca-toggle-btn').forEach(x => x.classList.toggle('active', x === b))
       sdcaDrawChart()
     })
+  }
+  const ex = document.getElementById('sdca-chart-export-btn')
+  if (ex && !ex.dataset.bound) {
+    ex.dataset.bound = '1'
+    ex.addEventListener('click', sdcaExportChartXlsx)
   }
 }
 
@@ -158,36 +166,37 @@ function sdcaInitTableControls() {
 
 function sdcaRenderKPI() {
   const d = _sdcaTrend; if (!d || !d.labels.length) return
-  const n = d.labels.length, i = n - 1
+  const i = d.labels.length - 1, total = sdcaTotal()
+  const yago = d.labels.indexOf(`${+d.labels[i].slice(0, 4) - 1}${d.labels[i].slice(4)}`)
+  const acctFoot = key => {
+    const a = sdcaCol(key, 'accts')
+    return [`累計 ${sdcaFmtAccts(a[i])} 戶`, `較上月 ${sdcaChg(sdcaDelta(a, i), ' 戶')}`]
+  }
+  const cards = [
+    { label: '總成交', color: '--sdca-primary', amt: total,
+      foot: [`占複委託總成交 ${sdcaPct(sdcaOfMarket(i, total))}`, `去年同月 ${sdcaPct(yago < 0 ? null : sdcaOfMarket(yago, total))}`] },
+    ...SDCA_CATS.slice(0, 2).map(c => ({ label: c.label, color: c.var, amt: sdcaCol(c.key, 'amt'), foot: acctFoot(c.key) })),
+  ]
   const el = document.getElementById('sdca-kpi-row')
   el.innerHTML = ''
-  SDCA_CATS.forEach(cat => {
-    const accts = sdcaCol(cat.key, 'accts')
-    const amt = sdcaCol(cat.key, 'amt')
-    const v = accts[i], dlt = sdcaDelta(accts, i)
-    const amtV = amt[i], amtDlt = sdcaDelta(amt, i)
-    const color = _sdcaVar(cat.var)
-    const spark = accts.slice(-24)
-    const sparkLabels = d.labels.slice(-24)
-
+  cards.forEach(c => {
+    const dlt = sdcaDelta(c.amt, i)
     const div = document.createElement('div')
-    div.className = `sdca-kpi ${cat.cls}`
+    div.className = 'sdca-kpi'
     div.innerHTML = `
-      <div class="sdca-kpi-label">${cat.label}</div>
-      <div class="sdca-kpi-sub">累計戶數</div>
+      <div class="sdca-kpi-label">${c.label}</div>
       <div class="sdca-kpi-value-row">
-        <span class="sdca-kpi-value">${sdcaFmtAccts(v)}</span>
-        <span class="sdca-kpi-unit">戶</span>
-        <span class="sdca-kpi-delta ${sdcaDeltaCls(dlt)}">${sdcaDeltaArrow(dlt)} ${dlt == null ? '-' : (dlt > 0 ? '+' : '−') + Math.abs(dlt).toLocaleString('zh-TW')}</span>
+        <span class="sdca-kpi-value">${sdcaYi(c.amt[i]).replace(/ 億$/, ' <small>億</small>')}</span>
+        <span class="sdca-kpi-delta"><span class="sdca-kpi-cmp">較上月 </span>${sdcaChg(dlt == null ? null : dlt / 1e8, ' 億', 2)}</span>
       </div>
       <div class="sdca-kpi-spark-wrap"></div>
-      <div class="sdca-kpi-foot">
-        <span>當月成交 <span class="fv">${sdcaFmtAmt(amtV)}</span></span>
-        <span class="sdca-kpi-delta ${sdcaDeltaCls(amtDlt)}">${sdcaDeltaArrow(amtDlt)} ${amtDlt == null ? '-' : (amtDlt > 0 ? '+' : '−') + sdcaFmtAmt(Math.abs(amtDlt))}</span>
-      </div>`
-    div.querySelector('.sdca-kpi-spark-wrap').append(sdcaBuildSpark(spark, sparkLabels, color))
+      <div class="sdca-kpi-foot"><span>${c.foot[0]}</span><span>${c.foot[1]}</span></div>`
+    div.querySelector('.sdca-kpi-spark-wrap').append(sdcaBuildSpark(c.amt.slice(-24), d.labels.slice(-24), _sdcaVar(c.color)))
     el.appendChild(div)
   })
+  const a3 = sdcaCol('dca3', 'accts'), v3 = sdcaCol('dca3', 'amt'), dv = sdcaDelta(v3, i)
+  document.getElementById('sdca-note').innerHTML = `另有定期定額（投顧合作）：累計 ${sdcaFmtAccts(a3[i])} 戶，當月成交 ${sdcaFmtAmt(v3[i])}`
+    + `（較上月 ${sdcaChg(sdcaDelta(a3, i), ' 戶')}、${sdcaChg(dv == null ? null : dv / 1e4, ' 萬', 1)}）`
 }
 
 function sdcaBuildSpark(vals, labels, color) {
@@ -233,7 +242,7 @@ function sdcaBuildSpark(vals, labels, color) {
     idx = Math.max(0, Math.min(pts.length - 1, idx))
     const [px, py] = pts[idx]
     dot.style.left = `${px}%`; dot.style.top = `${(py / 30) * 100}%`; dot.style.opacity = '1'
-    tip.innerHTML = `<span class="tt-m">${labels[idx]}</span><span class="tt-v">${sdcaFmtAccts(vals[idx])} 戶</span>`
+    tip.innerHTML = `<span class="tt-m">${labels[idx]}</span><span class="tt-v">${sdcaYi(vals[idx])}</span>`
     tip.style.left = `${(px / 100) * rect.width}px`
     tip.classList.add('show')
   })
@@ -244,25 +253,44 @@ function sdcaBuildSpark(vals, labels, color) {
 
 // ── Trend chart (Chart.js) ───────────────────────────────────────────────────
 
+// 畫圖跟匯出共用：目前指標、區間內的三類數字
+function sdcaCurrentChartData() {
+  if (!_sdcaTrend) return null
+  const n = _sdcaRange, cut = a => a.slice(-n)
+  return {
+    labels: cut(_sdcaTrend.labels), total: cut(sdcaTotal()),
+    series: SDCA_CATS.map(c => ({ ...c, data: cut(sdcaCol(c.key, _sdcaMetric)) })),
+  }
+}
+
 function sdcaDrawChart() {
-  if (!_sdcaTrend) return
-  const d = _sdcaTrend
-  const clr = sdcaThemeColors()
+  const cur = sdcaCurrentChartData()
+  if (!cur) return
   const isAmt = _sdcaMetric === 'amt'
-  const n = _sdcaRange > 0 ? _sdcaRange : d.labels.length
-  // 成交金額原始單位是元，畫圖換成億（刻度「80 億」）；tooltip 換回元交給 sdcaFmtAmt 自己挑億／萬
-  const k = isAmt ? 1e-8 : 1
+  // 金額原始單位是元，畫圖換成億（刻度「80 億」）；tooltip 換回元交給 sdcaFmtAmt 自己挑億／萬
+  const yi = a => a.map(v => v == null ? null : v / 1e8)
   _sdcaChart = tsDrawChart(_sdcaChart, {
     canvas: document.getElementById('sdca-chart'),
-    labels: d.labels.slice(-n),
-    series: SDCA_CATS.map((cat, ci) => ({
-      label: cat.label,
-      color: [clr.c1, clr.c2, clr.c3][ci],
-      data: sdcaCol(cat.key, _sdcaMetric).slice(-n).map(v => v == null ? null : v * k),
-    })),
+    kind: isAmt ? 'stackbar' : 'line', absolute: isAmt, surface: _sdcaVar('--sdca-surface'),
+    labels: cur.labels,
+    series: cur.series.map(s => ({ label: s.label, color: _sdcaVar(s.var), data: isAmt ? yi(s.data) : s.data })),
     unit: isAmt ? '億' : '戶',
     fmtTip: isAmt ? (v => v == null ? '-' : sdcaFmtAmt(v * 1e8)) : (v => sdcaFmtAccts(v) + ' 戶'),
+    legendEl: document.getElementById('sdca-legend'),
+    ...(isAmt ? {
+      pointLabels: { values: yi(cur.total), fmt: v => v.toFixed(1) },
+      tipExtra: i => [{ label: '合計', text: sdcaYi(cur.total[i]) }],
+    } : {}),
   })
+}
+
+function sdcaExportChartXlsx() {
+  const cur = sdcaCurrentChartData()
+  if (!cur) return
+  const isAmt = _sdcaMetric === 'amt', name = isAmt ? '成交金額' : '累計戶數', unit = isAmt ? ' (元)' : ' (戶)'
+  const headers = ['月份', ...cur.series.map(s => s.label + unit), ...(isAmt ? ['合計 (元)'] : [])]
+  const rows = cur.labels.map((m, i) => [m, ...cur.series.map(s => s.data[i] ?? ''), ...(isAmt ? [cur.total[i] ?? ''] : [])])
+  exportTableXlsx(xlsxFilename(['複委託定額定股', '定額定股走勢', name], cur.labels[0], cur.labels[cur.labels.length - 1]), '定額定股走勢', headers, rows)
 }
 
 document.addEventListener('themechange', () => { if (_sdcaTrend) sdcaRenderAll() })
@@ -275,50 +303,45 @@ function sdcaTableStartIdx(n) {
 
 function sdcaRenderTable() {
   if (!_sdcaTrend) return
-  const d = _sdcaTrend
-  const n = d.labels.length
-  const start = sdcaTableStartIdx(n)
-  let rows = ''
-  for (let i = n - 1; i >= start; i--) {
-    rows += `<tr><td class="sdca-td-period">${d.labels[i]}</td>` + SDCA_CATS.map(cat =>
-      `<td class="sdca-grp-sep">${sdcaFmtAccts(sdcaCol(cat.key, 'accts')[i])}</td>` +
-      `<td>${sdcaFmtAmt(sdcaCol(cat.key, 'amt')[i])}</td>`
-    ).join('') + `</tr>`
-  }
-  const tbody = document.getElementById('sdca-tbody')
-  if (tbody) tbody.innerHTML = rows
+  const d = _sdcaTrend, n = d.labels.length, total = sdcaTotal()
+  const idx = []
+  for (let i = n - 1; i >= sdcaTableStartIdx(n); i--) idx.push(i)
+  const col = (key, metric, i) => sdcaCol(key, metric)[i]
+  const chg = (key, i) => sdcaChg(sdcaDelta(sdcaCol(key, 'accts'), i))
 
-  // 手機版（mobile-table.js）：7 欄切成兩個切面，「顯示」切累計戶數／成交金額，三類並排。
-  // 成交金額沿用 sdcaFmtAmt（自己挑億／萬）：這個模組金額小（7.11 億、533.3 萬），整數億會失真
-  const metric = _sdcaMSlice
-  const mrows = []
-  for (let i = n - 1; i >= start; i--) {
-    mrows.push([d.labels[i], ...SDCA_CATS.map(cat => {
-      const v = sdcaCol(cat.key, metric)[i]
-      return metric === 'amt' ? sdcaFmtAmt(v) : sdcaFmtAccts(v)
-    })])
-  }
-  mtRender('sdca-mtable', ['月份', ...SDCA_CATS.map((cat, ci) =>
-    ({ v: cat.key === 'dca3' ? '投顧合作' : cat.label, cls: `sdca-uc${ci + 1}` }))], mrows)
+  const tbody = document.getElementById('sdca-tbody')
+  if (tbody) tbody.innerHTML = idx.map(i => `<tr><td>${d.labels[i]}</td>
+      <td class="dt-tot sdca-strong">${sdcaYi(total[i])}</td><td>${sdcaPct(sdcaOfMarket(i, total))}</td>`
+    + ['dca', 'dcs'].map(k => `<td class="sdca-grp-sep">${sdcaYi(col(k, 'amt', i))}</td><td>${sdcaFmtAccts(col(k, 'accts', i))}</td><td>${chg(k, i)}</td>`).join('')
+    + `<td class="sdca-grp-sep">${sdcaFmtAmt(col('dca3', 'amt', i))}</td><td>${sdcaFmtAccts(col('dca3', 'accts', i))}</td></tr>`).join('')
+
+  // 小版（mobile-table.js）：大版 11 欄切成四個切面，「顯示」切換
+  const cats = SDCA_CATS.map(c => c.short || c.label)
+  const wan = v => v == null ? '-' : Math.round(v / 1e4).toLocaleString('zh-TW') + ' 萬'
+  const [head, row] = {
+    amt: [['合計', ...cats], i => [{ v: sdcaYi(total[i]), cls: 'sdca-strong' }, sdcaYi(col('dca', 'amt', i)), sdcaYi(col('dcs', 'amt', i)), wan(col('dca3', 'amt', i))]],
+    accts: [cats, i => SDCA_CATS.map(c => sdcaFmtAccts(col(c.key, 'accts', i)))],
+    chg: [cats, i => SDCA_CATS.map(c => ({ html: chg(c.key, i) }))],
+    pct: [['定額定股', '複委託總成交', '占比'], i => [sdcaYi(total[i]), d.market_amt?.[i] == null ? '-' : mtYi(d.market_amt[i] / 1e8), sdcaPct(sdcaOfMarket(i, total))]],
+  }[_sdcaMSlice]
+  mtRender('sdca-mtable', ['月份', ...head], idx.map(i => [d.labels[i], ...row(i)]))
 }
-let _sdcaMSlice = 'accts'   // 手機表格「顯示」：accts 累計戶數／amt 成交金額
+let _sdcaMSlice = 'amt'   // 小版表格「顯示」：amt 成交金額／accts 累計戶數／chg 戶數增減／pct 占複委託總成交
 
 function sdcaExportTableXlsx() {
   if (!_sdcaTrend) return
-  const d = _sdcaTrend
-  const n = d.labels.length
-  const start = sdcaTableStartIdx(n)
-  const headers = ['月份']
-  SDCA_CATS.forEach(c => { headers.push(`${c.label} 累計戶數`, `${c.label} 成交金額`) })
+  const d = _sdcaTrend, n = d.labels.length, start = sdcaTableStartIdx(n), total = sdcaTotal()
+  const headers = ['月份', '合計 成交金額 (元)', '占複委託總成交 (%)',
+    ...SDCA_CATS.flatMap(c => [`${c.label} 成交金額 (元)`, `${c.label} 累計戶數`, ...(c.key === 'dca3' ? [] : [`${c.label} 戶數增減`])])]
   const dataRows = []
   for (let i = n - 1; i >= start; i--) {
-    const row = [d.labels[i]]
-    SDCA_CATS.forEach(cat => {
-      row.push(sdcaCol(cat.key, 'accts')[i] ?? '', sdcaCol(cat.key, 'amt')[i] ?? '')
-    })
-    dataRows.push(row)
+    const pct = sdcaOfMarket(i, total)
+    dataRows.push([d.labels[i], total[i] ?? '', pct == null ? '' : Number(pct.toFixed(2)), ...SDCA_CATS.flatMap(c => {
+      const a = sdcaCol(c.key, 'accts')
+      return [sdcaCol(c.key, 'amt')[i] ?? '', a[i] ?? '', ...(c.key === 'dca3' ? [] : [sdcaDelta(a, i) ?? ''])]
+    })])
   }
-  exportTableXlsx(xlsxFilename(['複委託定額定股'], d.labels[start], d.labels[n - 1]), '逐期資料', headers, dataRows)
+  exportTableXlsx(xlsxFilename(['複委託定額定股', '逐期資料'], d.labels[start], d.labels[n - 1]), '逐期資料', headers, dataRows)
 }
 
 // ── Render all ───────────────────────────────────────────────────────────────
@@ -360,6 +383,8 @@ window.selectScraper = function (id) {
   _sdcaOrigSelect(id)
   if (id !== 'sbk_dca') return
   sdcaPreload()
+  // 複委託總成交是另一個模組抓的，可能比這裡晚到：最新一期還沒有占比時，切回來再讀一次
+  if (_sdcaTrend && _sdcaTrend.market_amt?.at(-1) == null) sdcaLoadTrend()
   // 要不要重新檢查更新由 boot.js 決定（開場剛檢查過就不重查）
   if (window.Boot) Boot.panelShown('sbk_dca', sdcaCheckUpdate)
   else sdcaCheckUpdate()

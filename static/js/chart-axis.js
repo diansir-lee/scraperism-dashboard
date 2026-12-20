@@ -171,21 +171,11 @@ function measureAxisText(text, font, family) {
 // 等下一次重畫才套用；動畫剛好結束或被取消就沒有下一次，圖表停在舊寬度、超出卡片。
 // 尺寸真的有變才停掉動畫再量；沒變就不停，不然切換區間後的補量（requestAnimationFrame → resize）
 // 會把進場動畫切掉。
-let _chartsHeld = false
 if (window.Chart) {
   const resize = Chart.prototype.resize
   Chart.prototype.resize = function (w, h) {
-    if (_chartsHeld && this.width) return
     const box = this.canvas?.parentNode
     if (box && this.width && (Math.abs((w ?? box.clientWidth) - this.width) > 1 || Math.abs((h ?? box.clientHeight) - this.height) > 1)) this.stop()
     return resize.call(this, w, h)
   }
-}
-
-// 側欄開合期間（main.js 的 toggleSidebar）圖表先不重畫，由 CSS 把畫布撐滿卡片跟著伸縮，停下來再
-// 重畫一次：每一格都重新配置畫布會掉到一秒十幾格。
-function holdChartResize(on) {
-  if (on === _chartsHeld) return
-  _chartsHeld = on
-  if (!on) for (const c of Object.values(window.Chart?.instances || {})) if (c.canvas?.offsetParent) c.resize()
 }

@@ -25,8 +25,8 @@ function sfmThemeColors() {
   }
 }
 
-// KPI 三類——融資／融券沿用這個模組原本就在用的藍／粉紅，資券相抵是新增的
-// 第三類，比照 sbk_dca 的綠。顯示順序：融資／融券／資券相抵（跟色彩識別
+// KPI 三類——融資／融券沿用這個模組原本就在用的藍／粉紅，資券相抵是
+// 第三類，用綠。顯示順序：融資／融券／資券相抵（跟色彩識別
 // cls/var 綁在類別本身，不綁順序，所以調換順序不影響配色）。
 const SFM_CATS = [
   { key: 'mp', label: '融資買進', cls: 'sfm-kpi-k1', var: '--sfm-cat-1', valField: 'margin_purchasing' },

@@ -161,7 +161,6 @@ function _syncToggleBtn() {
 let _sbAnimTimer = 0
 function _sbAnimEnd() {
   document.getElementById('sidebar').classList.remove('sb-anim')
-  holdChartResize(false)
 }
 function _sbAnimate() {
   const sb = document.getElementById('sidebar')
@@ -187,9 +186,7 @@ function toggleSidebar() {
   _sbAnimate()
   if (collapse) html.dataset.sidebar = 'collapsed'
   else delete html.dataset.sidebar
-  // 內容區邊推邊縮：寬度由側欄的 margin-right 過渡帶著走（components.css），右緣不動。
-  // 圖表這段時間跟著卡片伸縮，停下來才重畫
-  holdChartResize(true)
+  // 內容整塊平移、寬度不變（components.css），表格跟圖表都不用重排
   sb.offsetWidth   // 先把重排做完再重新計時，重排久的面板動畫才不會被提早切掉
   _sbAnimate()
   if (!parseFloat(getComputedStyle(sb).transitionDuration)) _sbAnimEnd()   // 系統設定減少動態：直接切換
