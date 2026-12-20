@@ -338,7 +338,7 @@ function btRenderBranchMobile(rows, typeLabel) {
 
 function btExportRankingXlsx() {
   if (!_btRankData || !_btRankData.families.length) return
-  const headers = ['排名', '券商代碼', '券商名稱', '上市經紀 (買賣合計)', '上市自營 (買賣合計)', '上市小計 (買賣合計)', '上櫃經紀 (買賣合計)', '上櫃自營 (買賣合計)', '上櫃小計 (買賣合計)', '金額 (買賣合計)', '當月市占率 (含自營)', '當月經紀市占率 (不含自營)', '年度經紀市占率 (不含自營)']
+  const headers = ['排名', '券商代碼', '券商名稱', '上市經紀（買賣合計）', '上市自營（買賣合計）', '上市小計（買賣合計）', '上櫃經紀（買賣合計）', '上櫃自營（買賣合計）', '上櫃小計（買賣合計）', '金額（買賣合計）', '當月市占率（含自營）', '當月經紀市占率（不含自營）', '年度經紀市占率（不含自營）']
   const dataRows = _btRankData.families.map(f => [
     f.rank, f.family_code, f.name,
     f.twse_broker, f.twse_prop, f.twse_total,
@@ -363,9 +363,9 @@ let _btTrendMode     = 'total'   // 'total' | 'broker' | 'ytd_broker'
 let _btTrendRange    = 12        // 顯示最近幾個月：12 | 24 | 36
 let _btTrendFull     = null      // 後端回傳的完整月份序列（未截取期間）
 const BT_TREND_MODE_LABEL = {
-  total: '當月市占率 (含自營)',
-  broker: '當月經紀市占率 (不含自營)',
-  ytd_broker: '年度經紀市占率 (不含自營)',
+  total: '當月市占率（含自營）',
+  broker: '當月經紀市占率（不含自營）',
+  ytd_broker: '年度經紀市占率（不含自營）',
 }
 
 async function btTrendInit() {

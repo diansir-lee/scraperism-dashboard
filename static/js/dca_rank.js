@@ -1,11 +1,12 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 台股定期定額 (dca_rank)
 //
-// 排行類面板。純儀表板（沒有「管理」分頁），抓資料走右上角狀態標籤。
-// 上市（證交所）跟上櫃（櫃買中心）同一份報表、各自公布，一次顯示四張排行卡：
-// 上市／上櫃 × 個股／ETF。「分組」切換類型／市場（預設類型，使用者 2026/10
-// 決定），只是重新排列，不重打 API。每張卡顯示來源公布的全部名次
-// （10 或 20 名），不截斷、不加合計。
+// 兩個視圖（使用者在設計稿選定）：
+//   排行——集中市場投資金額柱狀圖＋摘要，下面上市｜上櫃兩張排行並排；一次看一種類型
+//          （預設 ETF）。小版一次看一張榜，金額只留一行，柱狀圖跟摘要改放走勢。
+//   走勢——交易戶數比較圖，最多 10 檔。排行點一列就跳過來，只畫那一檔。
+// 全部月份由 /api/dca-rank/history 一次拿齊，換月份、類型、市場都不用再打 API。
+// 每張榜顯示來源公布的全部名次（10 或 20 名），不截斷、不加合計。
 // ══════════════════════════════════════════════════════════════════════════════
 
 // start、publishDay 跟 scrapers/dca_rank/exporter.py 的 DATA_START／PUBLISH_DAY 一致
@@ -14,34 +15,49 @@ const DR_MARKETS = [
   { id: 'tpex', name: '上櫃', src: '櫃買中心', start: '202211', publishDay: 10 },
 ]
 const DR_TYPES = [
-  { id: 'stock', name: '個股' },
   { id: 'etf',   name: 'ETF' },
+  { id: 'stock', name: '個股' },
 ]
 const DR_TWSE_TOP20_AT = '202108'   // 證交所 2021/08 起公布前 20 名，之前只有前 10 名
+const DR_TREND_DEFAULT = 5          // 走勢預設放最新一期的前幾名
 
 let _drMissing   = []
 let _drFetching  = false
 let _drStatus    = null    // 最近一次 check-update 的回應（各市場缺哪幾期，給空卡片說明原因）
-let _drPeriods   = []      // 可選月份（兩個市場的聯集，新→舊）
-let _drCached    = { twse: new Set(), tpex: new Set() }
 let _drInited    = false
-let _drLayout    = 'type'  // 'type'＝依類型分組、'market'＝依市場分組
+let _drData      = { twse: {}, tpex: {} }   // 市場 → 月份 → { stock, etf }，每列 [排名, 代號, 名稱, 戶數]
+let _drAmount    = {}      // 月份 → 上市投資金額（元）
+let _drPeriods   = []      // 可選月份（兩個市場的聯集，新→舊）
 let _drPeriod    = ''
-let _drData      = { twse: null, tpex: null }   // 目前月份的排行回應；該市場沒有這期時是 null
+let _drView      = 'rank'
+let _drType      = 'etf'
+let _drMarket    = 'twse'  // 小版的排行、走勢看哪個市場（大版排行兩個市場並排）
+let _drAmtRange  = 12
+let _drTrendRange = 12
+let _drSelected  = []      // 走勢比較中的標的 [{ code, slot }]
+let _drAmtChart  = null
+let _drTrendChart = null
+let _drPicker    = null
 
 function drFmt(p) { return p.slice(0, 4) + '/' + p.slice(4) }
+function drInt(n) { return n.toLocaleString('zh-TW') }
+function drEsc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) }
+function drBack(period, n) {   // 往前 n 個月
+  const t = +period.slice(0, 4) * 12 + +period.slice(4) - 1 - n
+  return String(Math.floor(t / 12)) + String(t % 12 + 1).padStart(2, '0')
+}
+function drMonthsTo(last, n, first) {   // 到 last 為止連續 n 個月（舊→新），不早於 first
+  return Array.from({ length: n }, (_, i) => drBack(last, n - 1 - i)).filter(p => p >= first)
+}
+function drLatest(market) { return Object.keys(_drData[market]).sort().pop() || null }
 
 // ── State banners ────────────────────────────────────────────────────────────
 
-function drShowState(which) {
-  const map = {
-    'dr-state-loading': 'flex', 'dr-state-empty': 'flex',
-    'dr-state-error': 'flex', 'dr-content': 'block',
-  }
-  Object.entries(map).forEach(([id, disp]) => {
+function drShowState(which) {   // display 由 CSS 決定（小版走勢的 #dr-content 是 flex）
+  for (const id of ['dr-state-loading', 'dr-state-empty', 'dr-state-error', 'dr-content']) {
     const el = document.getElementById(id)
-    if (el) el.style.display = id === which ? disp : 'none'
-  })
+    if (el) el.style.display = id === which ? '' : 'none'
+  }
 }
 
 // ── Update status badge ──────────────────────────────────────────────────────
@@ -67,7 +83,7 @@ async function drStartFetch() {
     _drFetching = false
     if (d.ok) {
       await drCheckUpdate()
-      await drLoadPeriods()
+      await drLoadHistory()
     } else {
       renderStatusBadge('dr-update-status', 'error', { onRetry: drStartFetch })
     }
@@ -77,282 +93,372 @@ async function drStartFetch() {
   }
 }
 
-// ── Month select ─────────────────────────────────────────────────────────────
-
-// 月份選單是兩個市場的聯集：上櫃起始月晚兩年、公布日晚 3 個營業日，那些
-// 月份照樣列出，上櫃的卡片說明沒有資料的原因。
-async function drLoadPeriods() {
-  const lists = await Promise.all(DR_MARKETS.map(m =>
-    fetch('/api/available-data?scraper=dca_rank&market=' + m.id)
-      .then(r => r.json())
-      .then(list => (Array.isArray(list) ? list : []).map(it => it.period).filter(Boolean))
-      .catch(() => [])))
-  DR_MARKETS.forEach((m, i) => { _drCached[m.id] = new Set(lists[i]) })
-  _drPeriods = [...new Set(lists.flat())].sort().reverse()
-
-  const sel = document.getElementById('dr-month-select')
-  if (!sel) return
-  if (!_drPeriods.length) { drShowState('dr-state-empty'); return }
-  sel.innerHTML = _drPeriods.map(p => `<option value="${p}">${drFmt(p)}</option>`).join('')
-  if (!sel.dataset.bound) {
-    sel.dataset.bound = '1'
-    sel.addEventListener('change', () => drLoad(sel.value))
-  }
-  enhanceDropdownSelect('dr-month-select')
-  await drLoad(_drPeriods[0])
-}
-
 // ── Data load ────────────────────────────────────────────────────────────────
 
-async function drFetchRanking(market, period) {
-  // 本機沒有這期就不打 API（404 會在瀏覽器 console 留紅字）
-  if (!_drCached[market].has(period)) return null
-  const r = await fetch(`/api/dca-rank/ranking?period=${period}&market=${market}`)
-  if (r.status === 404) return null          // 這個市場沒有這期（說明見 drMissingNote）
-  const d = await r.json()
+async function drLoadHistory() {
+  const d = await fetch('/api/dca-rank/history').then(r => r.json())
   if (!d.ok) throw new Error(d.error || '載入失敗')
-  return d
+  _drData = d.markets
+  _drAmount = d.amount
+  // 月份選單是兩個市場的聯集：上櫃起始月晚兩年、公布日晚 3 個營業日，那些月份照樣列出，
+  // 上櫃的卡片說明沒有資料的原因。
+  _drPeriods = [...new Set(DR_MARKETS.flatMap(m => Object.keys(_drData[m.id])))].sort().reverse()
+  if (!_drPeriods.length) { drShowState('dr-state-empty'); return }
+  _drPeriod = _drPeriods[0]
+  const sel = document.getElementById('dr-month-select')
+  sel.innerHTML = _drPeriods.map(p => `<option value="${p}">${drFmt(p)}</option>`).join('')
+  sel.value = _drPeriod
+  enhanceDropdownSelect('dr-month-select')
+  if (!_drSelected.length) drSelectTop()
+  drShowState('dr-content')
+  drRenderAmount()
+  drRenderBoard()
+  if (_drView === 'trend') drRenderTrend()
 }
 
-async function drLoad(period) {
-  if (!period) return
-  const sel = document.getElementById('dr-month-select')
-  if (sel && sel.value !== period) sel.value = period
-  drShowState('dr-state-loading')
-  try {
-    const [twse, tpex] = await Promise.all(DR_MARKETS.map(m => drFetchRanking(m.id, period)))
-    _drPeriod = period
-    _drData = { twse, tpex }
-    drRenderAmount(twse)
-    drRenderBoard()
-    drShowState('dr-content')
-  } catch (e) {
-    document.getElementById('dr-error-text').textContent = '載入失敗：' + e.message
-    drShowState('dr-state-error')
+// ── 排行：一張榜的列 ─────────────────────────────────────────────────────────
+
+// chg 名次升降（null＝上月不在榜）、mom／yoy 跟上月／去年同月比的戶數（null＝那個月不在榜，沒有數字可比）。
+// compared：上個月有同樣長度的名單可比。來源第一期沒有上月；上市 2021/08 從前 10 名擴成前 20 名，
+// 那一期的第 11～20 名不是新進榜——這兩種都不標 NEW、不列進榜／掉出。
+function drList(marketId, period) {
+  const months = _drData[marketId], cur = months[period]?.[_drType]
+  if (!cur || !cur.length) return null
+  const at = p => new Map((months[p]?.[_drType] || []).map(r => [r[1], r]))
+  const prev = at(drBack(period, 1)), year = at(drBack(period, 12))
+  const compared = prev.size > 0 && !(marketId === 'twse' && period === DR_TWSE_TOP20_AT)
+  const codes = new Set(cur.map(r => r[1]))
+  return {
+    compared,
+    rows: cur.map(([rank, code, name, count]) => ({
+      rank, code, name, count,
+      chg: prev.has(code) ? prev.get(code)[0] - rank : null,
+      mom: prev.has(code) ? count - prev.get(code)[3] : null,
+      yoy: year.has(code) ? count - year.get(code)[3] : null,
+    })),
+    inn: compared ? cur.filter(r => !prev.has(r[1])).map(r => r[2]) : [],
+    out: compared ? [...prev.values()].filter(r => !codes.has(r[1])).map(r => r[2]) : [],
   }
 }
 
-// ── Render：排行卡 ───────────────────────────────────────────────────────────
-
-// hasPrev＝這個市場有上個月的資料可比。沒有時（上市 2020/10、上櫃 2022/11
-// 是來源第一期）升降一律 -，不標 NEW，免得讀成「這個月才進榜」。
-function drDltBadge(chg, hasPrev) {
-  if (chg == null) return hasPrev ? '<span class="dlt-badge nw">NEW</span>' : '<span class="dlt-badge nc">-</span>'
-  if (chg === 0) return '<span class="dlt-badge nc">-</span>'
-  const cls = chg > 0 ? 'up' : 'dn'
-  const arr = chg > 0 ? '▲' : '▼'
-  return `<span class="dlt-badge ${cls}"><span>${arr}</span><span>${Math.abs(chg)}</span></span>`
-}
-
-function drChgCell(chg) {
-  if (chg == null || chg === 0) return '<span class="td-chg-val nc">-</span>'
-  const cls = chg > 0 ? 'up' : 'dn'
-  const sign = chg > 0 ? '+' : ''
-  return `<span class="td-chg-val ${cls}">${sign}${chg.toLocaleString('zh-TW')}</span>`
-}
-
-// 債券 ETF 的代號結尾是 B（00679B、00937B…）。上櫃 ETF 排行大半是債券 ETF，
-// 標出來才看得出結構。
-function drIsBondEtf(type, code) { return type === 'etf' && /B$/.test(code) }
-
-function drRows(type, rows, hasPrev) {
-  return rows.map((r, i) => `
-    <tr>
-      <td class="td-l"><span class="dr-rank-num">${r.rank}</span></td>
-      <td class="td-c">${drDltBadge(r.rank_chg, hasPrev)}</td>
-      <td><span class="td-code-val">${r.code}</span></td>
-      <td><div class="td-name-wrap"><span class="td-name-val" title="${r.name}">${r.name}</span>${
-        drIsBondEtf(type, r.code) ? '<span class="dr-bond" title="債券 ETF">債</span>' : ''}</div></td>
-      <td class="td-r"><span class="td-cnt-val">${r.count.toLocaleString('zh-TW')}</span></td>
-      <td class="td-r">${drChgCell(r.count_chg)}</td>
-    </tr>`).join('')
-}
+function drTypeName() { return DR_TYPES.find(t => t.id === _drType).name }
 
 // 名次不足 20 名時在表尾說明，不補空白列。上市 2021/07 以前只公布前 10 名；
 // 上櫃早期個股不滿 20 檔（2022/11 只有 10 檔）。
-function drShortNote(market, type, period, n) {
+function drShortNote(market, n) {
   if (n >= 20) return ''
-  if (market.id === 'twse' && period < DR_TWSE_TOP20_AT) return '證交所 2021/07 以前只公布前 10 名'
-  return `${market.src}本月只公布 ${n} 檔${type.name}`
+  if (market.id === 'twse' && _drPeriod < DR_TWSE_TOP20_AT) return '證交所 2021/07 以前只公布前 10 名'
+  return `${market.src}本月只公布 ${n} 檔${drTypeName()}`
 }
 
 // 某個市場沒有這期資料時，卡片說明原因，不留白卡。
 function drMissingNote(market, period) {
   if (period < market.start) return `${market.src}的資料自 ${drFmt(market.start)} 起`
+  if (_drData[market.id][period]) return `${market.src}本月未公布${drTypeName()}排行`
   const missing = _drStatus?.[market.id]?.missing || []
   if (missing.includes(period)) return `${market.src}已公布 ${drFmt(period)}，點擊右上角狀態標籤抓取`
-  const latest = [..._drCached[market.id]].sort().pop()
+  const latest = drLatest(market.id)
   if (!latest || period > latest) {
     return `${market.src}尚未公布 ${drFmt(period)}，通常於每月第 ${market.publishDay} 個營業日公布`
   }
   return `尚無 ${drFmt(period)} 的本地資料，點擊右上角狀態標籤抓取`
 }
 
+// ── Render：排行卡 ───────────────────────────────────────────────────────────
+
 const _DR_EXPORT_ICON = '<svg viewBox="0 0 16 16" fill="none"><path d="M8 1v9m0 0L5 7m3 3l3-3M2 11v2.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
-// 卡片標題只寫區段標題沒講的那一維：分組＝類型時區段是個股／ETF，卡片寫
-// 上市／上櫃；分組＝市場時反過來（使用者 2026/10 要求，兩個標籤並列太囉嗦）。
-function drCard(market, type) {
-  const d = _drData[market.id]
-  const rows = d ? d[type.id] : null
-  const title = _drLayout === 'type' ? market.name : type.name
-  // 資料表（static/css/data-table.css）：標題＋匯出放在卡片上方的 .dt-head，卡片裡只放表格
-  const head = `
-    <div class="dt-head">
-      <div class="dt-title"><span class="dr-col-title">${title}</span></div>
-      ${rows && rows.length ? `<button class="dr-export-btn" data-market="${market.id}" data-type="${type.id}"
-        title="匯出${market.name}${type.name}排行為 XLSX">${_DR_EXPORT_ICON}<span>匯出<span class="exp-x"> XLSX</span></span></button>` : ''}
+function drSigned(n) { return n ? (n > 0 ? '+' : '') + drInt(n) : '-' }
+function drSignCls(n) { return 'td-chg-val ' + (n > 0 ? 'up' : n < 0 ? 'dn' : 'nc') }
+function drMove(r, compared) {   // 沒有升降就不顯示
+  if (r.chg == null) return compared ? { text: 'NEW', cls: 'nw' } : null
+  return r.chg ? { text: (r.chg > 0 ? '▲' : '▼') + Math.abs(r.chg), cls: r.chg > 0 ? 'up' : 'dn' } : null
+}
+
+function drRow(r, compared) {
+  const mv = drMove(r, compared)
+  return `<tr data-code="${r.code}">
+      <td><span class="dr-rk"><span class="dr-rk-n">${r.rank}</span>${mv ? `<span class="dlt-badge ${mv.cls}">${mv.text}</span>` : ''}</span></td>
+      <td class="dr-code-cell"><span class="td-code-val">${r.code}</span></td>
+      <td><button type="button" class="dr-name" title="${drEsc(r.name)}">${drEsc(r.name)}</button><span class="dr-code-sub">${r.code}</span></td>
+      <td class="td-r"><span class="td-cnt-val">${drInt(r.count)}</span></td>
+      <td class="td-r"><span class="${drSignCls(r.mom)}">${drSigned(r.mom)}</span></td>
+      <td class="td-r"><span class="${drSignCls(r.yoy)}">${drSigned(r.yoy)}</span></td>
+    </tr>`
+}
+
+// 資料表（static/css/data-table.css）：標題＋匯出放在卡片上方的 .dt-head，卡片裡只放表格
+function drCard(market) {
+  const list = drList(market.id, _drPeriod)
+  const title = `${market.name} ${drTypeName()}`
+  const head = `<div class="dt-head">
+      <div class="dt-title"><span class="dr-col-title">${title}</span><span class="dr-hint-m">點名稱看走勢</span></div>
+      ${list ? `<button type="button" class="dr-export-btn" data-market="${market.id}" title="匯出${title}排行為 XLSX">${_DR_EXPORT_ICON}<span>匯出<span class="exp-x"> XLSX</span></span></button>` : ''}
     </div>`
-  if (!rows || !rows.length) {
-    return `<div class="dr-colwrap">${head}
-      <div class="dr-col dt-card" data-market="${market.id}" data-type="${type.id}">
-        <div class="dr-col-empty">${d ? `${market.src}本月未公布${type.name}排行` : drMissingNote(market, _drPeriod)}</div>
-      </div>
-    </div>`
+  if (!list) {
+    return `<div class="dr-colwrap" data-market="${market.id}">${head}
+      <div class="dr-col dt-card"><div class="dr-col-empty">${drMissingNote(market, _drPeriod)}</div></div></div>`
   }
-  const note = drShortNote(market, type, _drPeriod, rows.length)
-  return `<div class="dr-colwrap">${head}
-  <div class="dr-col dt-card" data-market="${market.id}" data-type="${type.id}">
-    <div class="mt-wrap" id="dr-mt-${market.id}-${type.id}"></div>
+  const names = a => `<b>${a.map(drEsc).join('、') || '-'}</b>`
+  const note = drShortNote(market, list.rows.length)
+  const foot = (note ? `<span>${note}</span>` : '')
+    + (!list.compared ? '' : list.inn.length || list.out.length
+      ? `<span>本月進榜${names(list.inn)}</span><span>掉出${names(list.out)}</span>`
+      : '<span>本月上榜名單跟上月相同</span>')
+  return `<div class="dr-colwrap" data-market="${market.id}">${head}
+  <div class="dr-col dt-card">
+    <div class="mt-wrap" id="dr-mt-${market.id}"></div>
     <table class="dr-table dt dt-ranked dt-dense mt-hide-mobile">
-      <colgroup>
-        <col class="c-no"><col class="c-dlt"><col class="c-code">
-        <col class="c-name"><col class="c-cnt"><col class="c-chg">
-      </colgroup>
-      <thead>
-        <tr>
-          <th class="th-l">排名</th>
-          <th class="th-c">升降</th>
-          <th>代號</th>
-          <th>名稱</th>
-          <th class="th-r">交易戶數</th>
-          <th class="th-r">戶數增減</th>
-        </tr>
-      </thead>
-      <tbody>${drRows(type.id, rows, !!d.prev_period)}</tbody>
+      <colgroup><col class="c-no"><col class="c-code"><col><col class="c-cnt"><col class="c-chg"><col class="c-chg"></colgroup>
+      <thead><tr><th>排名</th><th class="dr-code-cell">代號</th><th>名稱</th><th class="th-r">交易戶數</th><th class="th-r">較上月</th><th class="th-r">較去年</th></tr></thead>
+      <tbody>${list.rows.map(r => drRow(r, list.compared)).join('')}</tbody>
     </table>
-    ${note ? `<div class="dr-col-foot">${note}</div>` : ''}
-  </div>
-  </div>`
+    ${foot ? `<div class="dr-col-foot">${foot}</div>` : ''}
+  </div></div>`
 }
 
-// 分組＝類型：個股區段（上市｜上櫃）、ETF 區段（上市｜上櫃）
-// 分組＝市場：上市區段（個股｜ETF）、上櫃區段（個股｜ETF）
 function drRenderBoard() {
-  const board = document.getElementById('dr-board')
-  if (!board) return
-  const sections = _drLayout === 'type'
-    ? DR_TYPES.map(t => ({ title: t.name, cards: DR_MARKETS.map(m => drCard(m, t)) }))
-    : DR_MARKETS.map(m => ({ title: m.name, cards: DR_TYPES.map(t => drCard(m, t)) }))
-  board.innerHTML = sections.map(s => `
-    <div class="dr-section">
-      <div class="dr-sec-title">${s.title}</div>
-      <div class="dr-dual">${s.cards.join('')}</div>
-    </div>`).join('')
-  DR_MARKETS.forEach(m => DR_TYPES.forEach(t => drRenderMobile(m, t)))
+  document.getElementById('dr-board').innerHTML = DR_MARKETS.map(drCard).join('')
+  DR_MARKETS.forEach(drRenderMobile)
 }
 
-// 手機版（mobile-table.js）：排名＋名稱＋升降收成兩行名稱欄（代號在第二行），
-// 剩交易戶數｜戶數增減兩欄，不用切換（使用者 2026-12-18 定案）
-function drMoveMark(chg, hasPrev) {
-  if (chg == null) return hasPrev ? { move: 'NEW', moveCls: 'dlt-badge nw' } : {}
-  if (chg === 0) return {}
-  return { move: (chg > 0 ? '▲' : '▼') + Math.abs(chg), moveCls: 'td-chg-val ' + (chg > 0 ? 'up' : 'dn') }
-}
-function drRenderMobile(market, type) {
-  const d = _drData[market.id]
-  const rows = d ? d[type.id] : null
-  if (!rows || !rows.length) return
-  const hasPrev = !!d.prev_period
-  mtRender(`dr-mt-${market.id}-${type.id}`, ['名稱', '交易戶數', '戶數增減'], rows.map(r => {
-    const chg = r.count_chg
+// 小版（mobile-table.js）：名次／升降｜名稱／代號，剩三欄數字，不用切換
+function drRenderMobile(market) {
+  const list = drList(market.id, _drPeriod), el = document.getElementById('dr-mt-' + market.id)
+  if (!list || !el) return
+  mtRender(el, ['名稱', '交易戶數', '較上月', '較去年'], list.rows.map(r => {
+    const mv = drMove(r, list.compared)
     return [
-      { rank: r.rank, name: r.name, sub: r.code + (drIsBondEtf(type.id, r.code) ? '・債券 ETF' : ''), ...drMoveMark(r.rank_chg, hasPrev) },
-      r.count.toLocaleString('zh-TW'),
-      chg == null || chg === 0 ? { v: '-', cls: 'td-chg-val nc' }
-        : { v: (chg > 0 ? '+' : '') + chg.toLocaleString('zh-TW'), cls: 'td-chg-val ' + (chg > 0 ? 'up' : 'dn') },
+      { rank: r.rank, name: r.name, sub: r.code, ...(mv ? { move: mv.text, moveCls: mv.cls === 'nw' ? 'mt-new' : 'td-chg-val ' + mv.cls } : {}) },
+      drInt(r.count),
+      { v: drSigned(r.mom), cls: drSignCls(r.mom) },
+      { v: drSigned(r.yoy), cls: drSignCls(r.yoy) },
     ]
   }), { rank: true })
+  el.querySelectorAll('tbody tr').forEach((tr, i) => { tr.dataset.code = list.rows[i].code; tr.tabIndex = 0 })
 }
 
-function drInitLayoutSeg() {
-  const seg = document.getElementById('dr-layout-seg')
-  if (!seg || seg.dataset.bound) return
-  seg.dataset.bound = '1'
-  seg.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-layout]')
-    if (!btn || btn.dataset.layout === _drLayout) return
-    _drLayout = btn.dataset.layout
-    seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn))
-    drRenderBoard()
-  })
-}
+// ── Render：投資金額（上市；櫃買中心沒有公布，寫在「說明」）────────────────────
 
-// ── Render：金額卡 ───────────────────────────────────────────────────────────
-
-// 來源金額單位是元，換算成「億元」比較好讀。一律無條件捨去至小數第二位
-// （使用者要求，2026/10；先截斷再格式化，不做四捨五入），跟 broker_trading
-// 的 btFmtAmt 同一套規則。增減也是同一支：傳入的是絕對值，往 0 截斷。
+// 來源金額單位是元，換算成億。一律無條件捨去至小數第二位（使用者要求；先截斷再格式化，
+// 不做四捨五入），跟 broker_trading 的 btFmtAmt 同一套規則。摘要的區間統計是掃視用的整數。
 function drFmtYi(amount) {
   return (Math.floor(amount / 1e6) / 100).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
-
-// 金額來自證交所新聞稿，公布時間比排行晚 1～2 天，所以會有「排行有、金額
-// 還沒有」的時候。沒有金額時顯示 - 加原因；不拿上個月的數字頂替，免得被讀
-// 成本月金額。status 見 routes/dca_rank.py 的 market_dca_status。上櫃那張
-// 卡固定寫在樣板裡（櫃買中心沒有公布金額）。
-const _DR_MARKET_PENDING_NOTE = {
-  pending: '證交所尚未公布本月數字，通常比排行晚 1～2 天',
-  missing: '本月新聞稿未取得金額',
+function drPct(a, b) {
+  if (a == null || !b) return '-'
+  const d = Number(((a / b - 1) * 100).toFixed(2))
+  return `<span class="dr-pct ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲ ' : d < 0 ? '▼ ' : ''}${Math.abs(d).toFixed(2)}%</span>`
 }
-function drRenderAmount(twse) {
-  const valueEl = document.getElementById('dr-amount-twse-value')
-  const chgEl = document.getElementById('dr-amount-twse-chg')
-  if (!valueEl || !chgEl) return
-  const amount = twse ? twse.market_dca_amount : null
-  const prevAmount = twse ? twse.market_dca_amount_prev : null
-  if (amount == null) {
-    valueEl.textContent = '-'
-    const note = twse ? (_DR_MARKET_PENDING_NOTE[twse.market_dca_status] || _DR_MARKET_PENDING_NOTE.missing)
-                      : '本月沒有上市排行資料'
-    chgEl.innerHTML = `<span class="dr-market-note">${note}</span>`
-    return
+
+// 小版排行最上面的一行：所選月份的金額。金額來自證交所新聞稿，比排行晚 1～2 天公布，會有
+// 「排行有、金額還沒有」的時候：寫原因，不拿上個月的數字頂替，免得被讀成本月金額。
+function drRenderStrip() {
+  const a = _drAmount, p = _drPeriod, v = a[p]
+  const cell = (k, val) => `<span><span class="dr-strip-k">${k}</span><b>${val}</b></span>`
+  const note = p === drLatest('twse') ? '證交所尚未公布本月金額，通常比排行晚 1～2 天' : '本月新聞稿未取得金額'
+  document.getElementById('dr-strip').innerHTML =
+    cell(`集中市場金額 ${drFmt(p)}`, v == null ? '-' : drFmtYi(v) + ' 億')
+    + (v == null ? `<span class="dr-strip-note">${note}</span>`
+      : cell('較上月', drPct(v, a[drBack(p, 1)])) + cell('較去年', drPct(v, a[drBack(p, 12)])))
+}
+
+function drRenderAmount() {
+  drRenderStrip()
+  const a = _drAmount, last = Object.keys(a).sort().pop()
+  if (!last) { document.getElementById('dr-summary').innerHTML = '<div class="dr-none">尚無投資金額資料</div>'; return }
+
+  const months = drMonthsTo(last, _drAmtRange, DR_MARKETS[0].start)
+  _drAmtChart = tsDrawChart(_drAmtChart, {
+    canvas: document.getElementById('dr-amt-chart'), kind: 'bar', labels: months.map(drFmt),
+    series: [{
+      label: '投資金額', data: months.map(m => a[m] == null ? null : a[m] / 1e8),
+      color: getComputedStyle(document.getElementById('panel-dca_rank')).getPropertyValue('--dr-primary').trim(),
+    }],
+    unit: '億', fmtTip: v => drFmtYi(v * 1e8) + ' 億',
+  })
+
+  const shown = months.filter(m => a[m] != null), v = a[last]
+  const hi = shown.reduce((x, y) => a[y] > a[x] ? y : x), lo = shown.reduce((x, y) => a[y] < a[x] ? y : x)
+  const avg = shown.reduce((s, m) => s + a[m], 0) / shown.length
+  const year = last.slice(0, 4), n = +last.slice(4)
+  // 今年累計跟去年同期比：兩邊都要 1～n 月齊全，缺一個月比出來的百分比沒有意義
+  const ytd = y => {
+    const ms = Array.from({ length: n }, (_, i) => `${y}${String(i + 1).padStart(2, '0')}`)
+    return ms.every(m => a[m] != null) ? ms.reduce((s, m) => s + a[m], 0) : null
   }
-  valueEl.textContent = drFmtYi(amount) + ' 億元'
-  // 沒有上月金額可比（來源第一期 2020/10，或上月新聞稿沒取得金額）：增減顯示 -。
-  // 不標 NEW——金額沒有「新進榜」的意思，標了會被讀成這個月才開始有（跟排行的
-  // drDltBadge 同一個原則）。
-  if (prevAmount == null) {
-    chgEl.innerHTML = '<span class="dlt-badge nc">-</span>'
-    return
+  const int = x => Math.round(x / 1e8).toLocaleString('zh-TW')
+  const stat = (k, val, note, cls = '', wide = '') => `<div class="dr-stat${wide}"><div class="dr-stat-k">${k}</div>
+    <div class="dr-stat-v ${cls}">${val}${val === '-' ? '' : '<small>億</small>'}</div><div class="dr-stat-n">${note}</div></div>`
+  const y0 = drBack(last, 12), sum = ytd(year), latestRank = drLatest('twse')
+  document.getElementById('dr-summary').innerHTML =
+    stat(`最新一期（${drFmt(last)}）`, drFmtYi(v),
+      `較上月 ${drPct(v, a[drBack(last, 1)])}<br>較去年同月 ${drPct(v, a[y0])}${a[y0] == null ? '' : `（${drFmt(y0)} ${drFmtYi(a[y0])} 億）`}`
+      + (latestRank > last ? `<br>${drFmt(latestRank)} 尚未公布，通常比排行晚 1～2 天` : ''), '', ' wide')
+    + stat('區間最高', int(a[hi]), drFmt(hi), 'up') + stat('區間最低', int(a[lo]), drFmt(lo), 'dn')
+    + stat('區間平均', int(avg), `<span class="dr-nowrap">${drFmt(shown[0])} –</span> <span class="dr-nowrap">${drFmt(last)}</span><br>${shown.length} 個月`)
+    + stat(`${year} 年累計`, sum == null ? '-' : int(sum), `較 ${year - 1} 年同期 ${drPct(sum, ytd(year - 1))}<br>${n === 1 ? '1 月' : `1 – ${n} 月`}`)
+}
+
+// ── 走勢：交易戶數比較圖 ─────────────────────────────────────────────────────
+
+// 這個市場＋類型出現過的全部標的：Map(代號 → 最近一次上榜的名稱)
+function drUniverse() {
+  const m = new Map()
+  for (const p of Object.keys(_drData[_drMarket]).sort()) {
+    for (const r of _drData[_drMarket][p][_drType]) m.set(r[1], r[2])
   }
-  const chg = amount - prevAmount
-  if (chg === 0) { chgEl.innerHTML = '<span class="dlt-badge nc">-</span>'; return }
-  const cls = chg > 0 ? 'up' : 'dn'
-  const arr = chg > 0 ? '▲' : '▼'
-  chgEl.innerHTML = `<span class="dlt-badge ${cls}"><span>${arr}</span><span>${drFmtYi(Math.abs(chg))} 億元</span></span>`
+  return m
+}
+function drLatestRows() { const p = drLatest(_drMarket); return p ? _drData[_drMarket][p][_drType] : [] }
+function drSelectTop() { _drSelected = drLatestRows().slice(0, DR_TREND_DEFAULT).map((r, i) => ({ code: r[1], slot: i })) }
+
+// 目前區間每檔每月的戶數；那個月不在榜是 null（線斷開，不補 0）
+function drTrendData() {
+  const last = drLatest(_drMarket)
+  if (!last) return { months: [], series: [] }
+  const months = drMonthsTo(last, _drTrendRange, DR_MARKETS.find(m => m.id === _drMarket).start)
+  const maps = months.map(p => new Map((_drData[_drMarket][p]?.[_drType] || []).map(r => [r[1], r[3]])))
+  const names = drUniverse()
+  return { months, series: _drSelected.map(s => ({ ...s, name: names.get(s.code), data: maps.map(m => m.get(s.code) ?? null) })) }
 }
 
-// ── XLSX 匯出——四張排行卡各自匯出畫面上那份資料，邏輯共用 static/js/xlsx-export.js ──
-
-function drExportXlsx(marketId, typeId) {
-  const market = DR_MARKETS.find(m => m.id === marketId)
-  const type = DR_TYPES.find(t => t.id === typeId)
-  const rows = _drData[marketId]?.[typeId] || []
-  if (!market || !type || !rows.length) return
-  const headers = ['排名', '代號', '名稱', '交易戶數', '戶數增減']
-  const dataRows = rows.map(r => [r.rank, r.code, r.name, r.count, r.count_chg ?? ''])
-  exportTableXlsx(xlsxFilename(['台股定期定額', market.name, type.name], _drPeriod),
-                  `${market.name}${type.name}排行`, headers, dataRows)
+function drRenderTrend() {
+  const { months, series } = drTrendData()
+  const has = series.length > 0
+  document.getElementById('dr-trend-canvas').style.display = has ? '' : 'none'
+  document.getElementById('dr-trend-none').style.display = has ? 'none' : ''
+  document.getElementById('dr-trend-export').style.display = has ? '' : 'none'
+  drRenderPicker()
+  if (!has) return
+  // 戶數從幾百到上百萬：最大值滿 10 萬戶時刻度才用「萬戶」，不然只剩 0、1 兩格
+  const wan = Math.max(0, ...series.flatMap(s => s.data)) >= 1e5
+  _drTrendChart = tsDrawChart(_drTrendChart, {
+    canvas: document.getElementById('dr-trend-chart'), labels: months.map(drFmt),
+    series: series.map(s => ({ label: s.name, color: tsCompareColor(s.slot), data: s.data.map(v => v == null ? null : wan ? v / 1e4 : v) })),
+    unit: wan ? '萬戶' : '戶', fmtTip: v => drInt(Math.round(wan ? v * 1e4 : v)) + ' 戶',
+    endLabels: true, gaps: true,
+  })
 }
 
-function drInitExportButtons() {
-  const board = document.getElementById('dr-board')
-  if (!board || board.dataset.bound) return
-  board.dataset.bound = '1'
-  board.addEventListener('click', e => {
-    const btn = e.target.closest('.dr-export-btn')
-    if (btn) drExportXlsx(btn.dataset.market, btn.dataset.type)
+function drRenderPicker() {
+  if (!_drPicker) {
+    _drPicker = tsComparePicker(document.getElementById('dr-trend-legend'), {
+      noun: '標的',
+      selected: () => { const n = drUniverse(); return _drSelected.map(s => ({ key: s.code, name: n.get(s.code), slot: s.slot })) },
+      options: () => {
+        const now = new Map(drLatestRows().map(r => [r[1], r[3]]))
+        return [...drUniverse()].sort((a, b) => (now.get(b[0]) || 0) - (now.get(a[0]) || 0))
+          .map(([code, name]) => ({ key: code, name, code, hint: now.has(code) ? drInt(now.get(code)) + ' 戶' : '目前不在榜上' }))
+      },
+      latest: code => {
+        const v = drTrendData().series.find(s => s.code === code)?.data.filter(x => x != null).pop()
+        return v == null ? '-' : drInt(v) + ' 戶'
+      },
+      onAdd: code => {
+        if (_drSelected.length >= TS_COMPARE_MAX) { showToast(`最多同時比較 ${TS_COMPARE_MAX} 檔`); return }
+        _drSelected.push({ code, slot: tsCompareFreeSlot(_drSelected.map(s => s.slot)) })
+        drRenderTrend()
+      },
+      onRemove: code => { _drSelected = _drSelected.filter(s => s.code !== code); drRenderTrend() },   // 其他檔的色號不動
+    })
+  }
+  _drPicker.render()
+}
+
+// ── XLSX 匯出——匯出畫面上那份資料，邏輯共用 static/js/xlsx-export.js ─────────
+
+function drExportRank(marketId) {
+  const market = DR_MARKETS.find(m => m.id === marketId), list = drList(marketId, _drPeriod)
+  if (!market || !list) return
+  exportTableXlsx(xlsxFilename(['台股定期定額', '排行', market.name, drTypeName()], _drPeriod), `${market.name}${drTypeName()}排行`,
+    ['排名', '代號', '名稱', '交易戶數', '較上月增減', '較去年同月增減'],
+    list.rows.map(r => [r.rank, r.code, r.name, r.count, r.mom ?? '', r.yoy ?? '']))
+}
+function drExportTrend() {
+  const { months, series } = drTrendData()
+  if (!series.length) return
+  const market = DR_MARKETS.find(m => m.id === _drMarket)
+  exportTableXlsx(xlsxFilename(['台股定期定額', '交易戶數走勢', market.name, drTypeName()], months[0], months[months.length - 1]), '交易戶數走勢',
+    ['月份', ...series.map(s => s.name)], months.map((p, i) => [drFmt(p), ...series.map(s => s.data[i] ?? '')]))
+}
+
+// ── 控制項 ───────────────────────────────────────────────────────────────────
+
+function drSyncControls() {
+  const content = document.getElementById('dr-content')
+  content.dataset.view = _drView
+  content.dataset.market = _drMarket
+  content.querySelectorAll('#dr-view-toggle .view-tab').forEach(b => {
+    const on = b.dataset.v === _drView
+    b.classList.toggle('active', on); b.setAttribute('aria-selected', on)
+  })
+  // 類型、市場在兩個視圖各有一組按鈕，共用同一個狀態
+  content.querySelectorAll('.dr-seg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.v === (b.parentElement.dataset.k === 'type' ? _drType : _drMarket))
+  })
+}
+function drSetView(v) {
+  _drView = v
+  drSyncControls()
+  if (v === 'trend') drRenderTrend()
+}
+// 排行點一列：只畫那一檔，跟前幾名放在一起會被壓在最底下看不出變化
+function drOpenTrend(tr) {
+  _drMarket = tr.closest('.dr-colwrap').dataset.market
+  _drSelected = [{ code: tr.dataset.code, slot: 0 }]
+  drSetView('trend')
+  document.getElementById('main-area').scrollTop = 0
+}
+
+function drInitControls() {
+  const content = document.getElementById('dr-content')
+  if (!content || content.dataset.bound) return
+  content.dataset.bound = '1'
+  document.getElementById('dr-month-select').addEventListener('change', e => {
+    _drPeriod = e.target.value
+    drRenderStrip()
+    drRenderBoard()
+  })
+  const range = (id, set) => document.getElementById(id).addEventListener('click', e => {
+    const b = e.target.closest('button')
+    if (!b) return
+    b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b))
+    set(+b.dataset.v)
+  })
+  range('dr-amt-range', n => { _drAmtRange = n; drRenderAmount() })
+  range('dr-trend-range', n => { _drTrendRange = n; drRenderTrend() })
+  content.addEventListener('click', e => {
+    const tab = e.target.closest('#dr-view-toggle .view-tab')
+    if (tab) { drSetView(tab.dataset.v); return }
+    const seg = e.target.closest('.dr-seg button')
+    if (seg) {
+      if (seg.classList.contains('active')) return
+      if (seg.parentElement.dataset.k === 'type') _drType = seg.dataset.v
+      else _drMarket = seg.dataset.v
+      drSyncControls()
+      drSelectTop()
+      drRenderBoard()
+      if (_drView === 'trend') drRenderTrend()
+      return
+    }
+    const exp = e.target.closest('.dr-export-btn')
+    if (exp) {
+      if (exp.id === 'dr-trend-export') drExportTrend()
+      else drExportRank(exp.dataset.market)
+      return
+    }
+    const tr = e.target.closest('#dr-board tr[data-code]')
+    if (tr) drOpenTrend(tr)
+  })
+  content.addEventListener('keydown', e => {   // 小版整列可以用鍵盤開（大版的名稱本來就是按鈕）
+    const tr = e.key === 'Enter' && e.target.closest('.mt-table tr[data-code]')
+    if (tr) drOpenTrend(tr)
+  })
+  document.addEventListener('themechange', () => {
+    if (!_drPeriods.length) return
+    drRenderAmount()
+    if (_drView === 'trend') drRenderTrend()
   })
 }
 
@@ -362,13 +468,15 @@ function drInitExportButtons() {
 // 同一個 Promise，只會跑一次；Promise 在畫面渲染完才 resolve。
 let _drPreloading = null
 function drPreload() {
-  drInitExportButtons()
-  drInitLayoutSeg()
+  drInitControls()
   if (!_drPreloading) {
     _drInited = true
     _drPreloading = (() => {
       drShowState('dr-state-loading')
-      return drLoadPeriods().catch(() => drShowState('dr-state-empty'))
+      return drLoadHistory().catch(e => {
+        document.getElementById('dr-error-text').textContent = '載入失敗：' + e.message
+        drShowState('dr-state-error')
+      })
     })()
   }
   return _drPreloading

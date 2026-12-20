@@ -37,7 +37,8 @@ function _mtEsc(s) {
   return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 }
 
-// 一格：字串，或 {v, cls}；排行榜的名稱格用 {rank, name, sub, move, moveCls}
+// 一格：字串，或 {v, cls}；排行榜的名稱格用 {rank, name, sub, move, moveCls}：
+// 名次靠左，升降（▲1／▼1／NEW）放在名次底下，上下兩行（使用者定案）
 function _mtCell(c, tag, first) {
   if (c == null) c = '-'
   if (typeof c !== 'object') c = { v: c }
@@ -45,9 +46,9 @@ function _mtCell(c, tag, first) {
   const attr = cls ? ` class="${cls}"` : ''
   if (c.name != null) {
     const move = c.move ? `<span class="mt-move ${c.moveCls || ''}">${_mtEsc(c.move)}</span>` : ''
-    const rank = c.rank != null ? `<span class="mt-rank">${_mtEsc(c.rank)}</span>` : ''
+    const rank = c.rank != null ? `<span class="mt-rank"><span>${_mtEsc(c.rank)}</span>${move}</span>` : ''
     const sub = c.sub ? `<span class="mt-sub">${_mtEsc(c.sub)}</span>` : ''
-    return `<${tag}${attr}><div class="mt-name">${rank}<span class="mt-name-txt"><span class="mt-name-main">${_mtEsc(c.name)}${move}</span>${sub}</span></div></${tag}>`
+    return `<${tag}${attr}><div class="mt-name">${rank}<span class="mt-name-txt"><span class="mt-name-main">${_mtEsc(c.name)}</span>${sub}</span></div></${tag}>`
   }
   return `<${tag}${attr}>${c.html != null ? c.html : (tag === 'td' ? _mtUnit(c.v) : _mtEsc(c.v))}</${tag}>`
 }
@@ -80,10 +81,9 @@ function mtRender(el, head, rows, opts = {}) {
   if (typeof el === 'string') el = document.getElementById(el)
   if (!el) return
   const cls = 'mt-table' + (opts.scroll ? ' mt-scroll' : '') + (opts.rank ? ' mt-rank-table' : '')
-  // 排行表的第一欄是「排名＋名稱」兩段：表頭也拆成兩段，「排名」對齊名次、欄名對齊名稱
-  // （原本只寫「名稱」，從格子最左邊開始，看起來是名次那一欄的欄名——使用者 2026-12-19）
+  // 排行表的第一欄是「名次＋名稱」兩段：名次上方留空、不寫「排名」（使用者定案），欄名對齊名稱
   if (opts.rank && typeof head[0] !== 'object') {
-    head = [{ html: `<div class="mt-name"><span class="mt-rank">排名</span><span class="mt-name-txt">${_mtEsc(head[0])}</span></div>` }, ...head.slice(1)]
+    head = [{ html: `<div class="mt-name"><span class="mt-rank"></span><span class="mt-name-txt">${_mtEsc(head[0])}</span></div>` }, ...head.slice(1)]
   }
   const thead = '<thead><tr>' + head.map((h, i) => _mtCell(h, 'th', i === 0).replace('<th', '<th scope="col"')).join('') + '</tr></thead>'
   const body = rows.length

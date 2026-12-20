@@ -132,7 +132,9 @@ html[data-theme="dark"] #panel-etf_size_trend{
 #panel-etf_size_trend .est-table{min-width:1052px; table-layout:fixed}
 #panel-etf_size_trend .est-table thead th.th-c{text-align:center}
 #panel-etf_size_trend .est-table thead th.th-l{text-align:left}
-#panel-etf_size_trend .est-table tbody td{overflow:hidden; text-overflow:ellipsis}
+/* 只有名稱欄需要省略（其他欄照最長資料定寬）。不要整張表每格都設 overflow：三千多格各自裁切，
+   側欄開合時每一格畫面要多花好幾倍時間 */
+#panel-etf_size_trend .est-table tbody td:has(> .td-name-val){overflow:hidden; text-overflow:ellipsis}
 #panel-etf_size_trend .est-table tbody td.td-c{text-align:center}
 #panel-etf_size_trend .est-table tbody td.td-l{text-align:left}
 #panel-etf_size_trend .td-name-val{font-weight:600}

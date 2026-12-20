@@ -598,7 +598,7 @@ function tsDrawChart(chart, cfg) {
       // 只有一點（如剛跨年的「今年以來」）時一定要畫出來，不然整張圖空白
       pointRadius: one ? 4 : (monthly && !stack ? 3 : 0),
       pointHoverRadius: stack ? 0 : 5, pointHoverBorderWidth: 2,
-      tension: .3, spanGaps: true,
+      tension: .3, spanGaps: !cfg.gaps,   // cfg.gaps：缺的期別斷開，不連過去（dca_rank 掉出榜外的月份）
       clip: false,  // hover 圓點落在最左／最右一點時不被繪圖區裁掉一半
     }
   })

@@ -36,7 +36,7 @@ let _wofdShareInited    = false
 // 基金類型代號前兩碼 → 分類名稱（跟 AH／AL 是不是 ETF 的判斷同一套依據）
 const _WOFD_CATEGORY_MAP = {
   AA: '股票型', AB: '平衡型', AC: '債券型', AD: '貨幣市場型', AE: '組合型',
-  AF: '保本型', AG: '不動產證券化型', AH: 'ETF (指數股票型)', AI: '指數型',
+  AF: '保本型', AG: '不動產證券化型', AH: 'ETF（指數股票型）', AI: '指數型',
   AJ: '多重資產型', AK: 'ETF 連結基金', AL: '主動式 ETF',
 }
 function wofdCategoryOf(code) {
@@ -266,11 +266,27 @@ function wofdRenderRankingMobile(companies) {
 // 基金明細：名稱欄＝基金名稱／投信・類型・幣別；沒有排名。點一列一樣打開基金明細卡片
 let _wofdDetailMSlice = 'size'
 let _wofdDetailMEmpty = ''   // 手機版靜態站載入失敗時的訊息（電腦版寫在 tbody 裡）
+// 淨值破萬的只有極少數，寫滿四位小數會讓整欄多寬一個字、名稱下的小字因此折行，所以小版只寫兩位
+const _wofdMNav = v => v >= 10000 ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }) : wofdFmtNav(v)
 const _WOFD_DETAIL_M = {
   size: { head: ['規模', '淨值', '受益人數'],
-          row: f => [_wofdYi(f.fund_size_twd), wofdFmtNav(f.nav_twd), wofdFmtInt(f.beneficiaries_total)] },
+          row: f => [_wofdYi(f.fund_size_twd), _wofdMNav(f.nav_twd), wofdFmtInt(f.beneficiaries_total)] },
   flow: { head: ['本月申購', '本月買回'], row: f => [_wofdYi(f.subscription_twd), _wofdYi(f.redemption_twd)] },
   dca:  { head: ['扣款人數', '扣款金額'], row: f => [wofdFmtInt(f.dca_payers), _wofdYi(f.dca_amount_twd)] },
+}
+// 定寬列：表尾一列看不見、高度 0 的列，放「整個月所有基金」每一欄出現過的數字寬度（數字等寬，
+// 把每個數字換成 0 就只剩十幾種）。搜尋、篩選換掉畫面上的列時，欄寬才不會跟著跳
+let _wofdMSize = { funds: null, html: {} }
+function wofdDetailSizeRow(slice, sl) {
+  if (!_wofdDetailFunds.length) return ''
+  if (_wofdMSize.funds !== _wofdDetailFunds) _wofdMSize = { funds: _wofdDetailFunds, html: {} }
+  if (_wofdMSize.html[slice] == null) {
+    const shapes = sl.head.map(() => new Set())
+    _wofdDetailFunds.forEach(f => sl.row(f).forEach((v, i) => shapes[i].add(String(v).replace(/\d/g, '0'))))
+    _wofdMSize.html[slice] = '<tfoot class="wofd-msize" aria-hidden="true"><tr><td></td>'
+      + shapes.map(s => `<td>${[...s].map(v => `<span>${v}</span>`).join('')}</td>`).join('') + '</tr></tfoot>'
+  }
+  return _wofdMSize.html[slice]
 }
 function wofdRenderDetailMobile(shown) {
   const rows = shown || _wofdDetailShown
@@ -281,6 +297,7 @@ function wofdRenderDetailMobile(shown) {
   ]), { empty: _wofdDetailMEmpty || '沒有符合條件的基金' })
   const wrap = document.getElementById('wofd-detail-mtable')
   if (!wrap) return
+  wrap.querySelector('.mt-table').insertAdjacentHTML('beforeend', wofdDetailSizeRow(_wofdDetailMSlice, sl))
   wrap.querySelectorAll('tbody tr').forEach((tr, i) => {
     if (!rows[i]) return
     tr.dataset.fid = rows[i].fund_id

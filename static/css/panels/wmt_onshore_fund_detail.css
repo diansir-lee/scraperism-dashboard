@@ -125,6 +125,10 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
 }
 #panel-wmt_onshore_fund_detail .wofd-search-input:focus{border-color:var(--wofd-primary); outline:none}
 #panel-wmt_onshore_fund_detail .wofd-search-input::placeholder{color:var(--wofd-text-muted)}
+/* 放大鏡：跟走勢圖「＋ 新增」的搜尋框同一款（chart-timeseries.css 的 .ts-cmp-search） */
+#panel-wmt_onshore_fund_detail .wofd-fgroup-grow{position:relative}
+#panel-wmt_onshore_fund_detail .wofd-search-icon{position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--wofd-text-muted); pointer-events:none}
+#panel-wmt_onshore_fund_detail .wofd-search-icon + .wofd-search-input{padding-left:30px}
 
 #panel-wmt_onshore_fund_detail .wofd-view{display:none}
 #panel-wmt_onshore_fund_detail .wofd-view.active{display:block}
@@ -176,7 +180,7 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
    寬度，其他欄維持最窄，寬螢幕上基金名稱一大片空白、其他欄擠在右邊
    （使用者要求，2026/10）。改了表頭文字要重量，不要用估的。 */
 #panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table{min-width:1292px}
-#panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table{min-width:1230px}
+#panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table{min-width:1234px}
 #panel-wmt_onshore_fund_detail .wofd-table thead th.th-c{text-align:center}
 #panel-wmt_onshore_fund_detail .wofd-table thead th.th-l{text-align:left}
 #panel-wmt_onshore_fund_detail .wofd-table tbody td{overflow:hidden; text-overflow:ellipsis}
@@ -285,5 +289,9 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
   /* 搜尋框會撐滿剩下的寬度，排在「顯示」後面，篩選才會全部連在一起 */
   #panel-wmt_onshore_fund_detail .wofd-fgroup-grow{order:1}
   /* 基金名稱很長，會把多出來的寬度全部吃掉、數字欄擠在一起：數字欄的左邊留白跟著視窗變寬 */
-  #panel-wmt_onshore_fund_detail #wofd-detail-mtable .mt-table :is(th,td):not(.mt-first):not(.mt-empty){padding-left:clamp(5px, calc(5px + (100vw - 440px) * .1), 40px)}
+  #panel-wmt_onshore_fund_detail #wofd-detail-mtable .mt-table :is(th,td):not(.mt-first):not(.mt-empty){padding-left:clamp(5px, calc(5px + (100vw - 469px) * .1), 40px)}
+  /* 名稱欄吃掉剩下的寬度、數字欄照定寬列（wofdDetailSizeRow），打字篩選時欄寬不跳 */
+  #panel-wmt_onshore_fund_detail #wofd-detail-mtable .mt-first{width:100%}
+  #panel-wmt_onshore_fund_detail #wofd-detail-mtable .wofd-msize td{height:0; padding-top:0; padding-bottom:0; border:0; line-height:0; visibility:hidden}
+  #panel-wmt_onshore_fund_detail #wofd-detail-mtable .wofd-msize span{display:block; height:0; overflow:hidden}
 }

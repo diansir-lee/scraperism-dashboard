@@ -1,10 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════════════
    定期定額交易戶數排行 (dca_rank)
 
-   全站設計系統（每個 panel 獨立 token）。這是「排行」類面板（不是時間序列
-   儀表板），所以套用家族的視覺語言（--dr-* token、22px 標題、無副標、
-   卡片樣式），但保留排行版面＋月份下拉選單：四張排行卡（上市／上櫃 ×
-   個股／ETF），兩兩並排成兩個區段，依「分組」切換類型／市場。
+   排行類面板，兩個視圖：排行（投資金額柱狀圖＋摘要、上市｜上櫃兩張表並排）、
+   走勢（交易戶數比較圖）。小版一次看一張榜，金額圖跟摘要移到走勢最下面。
    數值對應 --iao-* 那組；詳見 panel-ui-system「共同樣式規範」。
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -28,8 +26,6 @@
   --dr-status-good:  #0ca30c;
   --dr-up:   #c62f2e;   /* 排名上升／戶數增加（台股紅漲慣例） */
   --dr-dn:   #007a00;
-  --dr-bond:    #0f766e;   /* 債券 ETF 標籤「債」 */
-  --dr-bond-bg: #dff5f1;
 
   background:var(--dr-bg); color:var(--dr-text-primary);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
@@ -56,8 +52,6 @@
     --dr-status-good:  #16c95f;
     --dr-up:   #e66767;
     --dr-dn:   #3fb87f;
-    --dr-bond:    #5fd0bd;
-    --dr-bond-bg: #123a36;
   }
 }
 html[data-theme="dark"] #panel-dca_rank{
@@ -79,12 +73,10 @@ html[data-theme="dark"] #panel-dca_rank{
   --dr-status-good:  #16c95f;
   --dr-up:   #e66767;
   --dr-dn:   #3fb87f;
-  --dr-bond:    #5fd0bd;
-  --dr-bond-bg: #123a36;
 }
 
 #panel-dca_rank *{box-sizing:border-box}
-#panel-dca_rank .dr-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+#panel-dca_rank .dr-wrap{container:dr-wrap / inline-size; max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
 
 /* ── Header ── */
 #panel-dca_rank .dr-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
@@ -95,7 +87,7 @@ html[data-theme="dark"] #panel-dca_rank{
 #panel-dca_rank .dr-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
 #panel-dca_rank .dr-fgroup{display:flex; align-items:center; gap:9px}
 #panel-dca_rank .dr-flabel{font-size:12px; color:var(--dr-text-muted); font-weight:600; white-space:nowrap}
-/* 分組：同一列有兩組帶標籤的篩選，照規範用範圍版 chip */
+/* 類型／市場：切完整張榜換一份資料，用範圍版 chip */
 #panel-dca_rank .dr-seg{display:inline-flex; border:1px solid var(--dr-border); border-radius:8px; overflow:hidden; background:var(--dr-surface)}
 #panel-dca_rank .dr-seg button{
   appearance:none; border:0; border-right:1px solid var(--dr-border); background:transparent;
@@ -119,40 +111,65 @@ html[data-theme="dark"] #panel-dca_rank{
 #panel-dca_rank .dropdown-select-item:hover{background:var(--dr-surface-2); color:var(--dr-text-primary)}
 #panel-dca_rank .dropdown-select-item.sel{background:var(--dr-primary); color:var(--dr-primary-ink); font-weight:700}
 
-/* ── 定期定額投資金額（上市／上櫃各一張小卡，自成一個區段） ── */
-#panel-dca_rank .dr-amounts{display:flex; gap:14px; flex-wrap:wrap; margin:0 0 32px}
-#panel-dca_rank .dr-market-card{
-  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+#panel-dca_rank .dr-hint{margin-left:auto; font-size:12px; color:var(--dr-text-muted)}
+
+/* ── 視圖 ── */
+#panel-dca_rank #dr-content[data-view="rank"] #dr-view-trend,
+#panel-dca_rank #dr-content[data-view="trend"] #dr-view-rank,
+#panel-dca_rank #dr-content[data-view="trend"] .dr-top{display:none}
+
+/* ── 卡片（金額圖、摘要、走勢圖） ── */
+#panel-dca_rank .dr-card{
   background:var(--dr-surface); border:1.5px solid var(--dr-card-border); border-radius:12px;
-  box-shadow:var(--dr-shadow); padding:11px 18px;
+  box-shadow:var(--dr-shadow); padding:18px; display:flex; flex-direction:column; min-width:0;
   transition:border-color .15s, box-shadow .15s, transform .15s;
 }
 @media (hover:hover){
-  #panel-dca_rank .dr-market-card:hover{border-color:var(--dr-card-border-hover); box-shadow:var(--dr-shadow-hover); transform:translateY(-1px)}
+  #panel-dca_rank .dr-card:hover{border-color:var(--dr-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px)}
 }
-#panel-dca_rank .dr-market-label{font-size:12px; color:var(--dr-text-muted); font-weight:600}
-#panel-dca_rank .dr-market-note{font-size:12px; color:var(--dr-text-muted); font-weight:600}
-#panel-dca_rank .dr-market-value{font-size:20px; font-weight:700; color:var(--dr-text-primary); font-variant-numeric:tabular-nums}
+#panel-dca_rank .dr-card-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:14px}
+#panel-dca_rank .dr-card-title{font-size:13.5px; font-weight:700}
+#panel-dca_rank .dr-ctrl-row{display:flex; gap:8px; align-items:center}
+#panel-dca_rank .dr-range{display:flex; gap:2px; background:var(--dr-surface-2); border:1px solid var(--dr-border); border-radius:8px; padding:2px}
+#panel-dca_rank .dr-range button{
+  appearance:none; border:0; background:transparent; font:inherit; font-size:12px; font-weight:600;
+  color:var(--dr-text-muted); padding:4px 10px; border-radius:6px; cursor:pointer; transition:background .15s, color .15s;
+}
+#panel-dca_rank .dr-range button:hover{color:var(--dr-text-primary)}
+#panel-dca_rank .dr-range button.active{background:var(--dr-surface); color:var(--dr-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+#panel-dca_rank .dr-canvas{position:relative; flex:1 1 auto; min-height:240px}
+#panel-dca_rank #dr-trend-canvas{min-height:420px}
+#panel-dca_rank #dr-trend-legend{margin-top:16px}
+#panel-dca_rank .dr-none{flex:1; display:grid; place-items:center; min-height:240px; font-size:13px; color:var(--dr-text-muted)}
 
-/* ── Ranking sections：區段標題 → 兩張並排的排行卡 ── */
-#panel-dca_rank .dr-section{margin:0 0 32px}
-#panel-dca_rank .dr-section:last-child{margin-bottom:0}
-/* 區段標題跟全站卡片外標題（例如「逐期資料」）同一款：純文字 13.5px 粗體，
-   分段靠區段間 32px 空白，不加色條（使用者 2026/10 選定） */
-#panel-dca_rank .dr-sec-title{margin:0 0 14px; font-size:13.5px; font-weight:700; color:var(--dr-text-primary)}
+/* ── 投資金額柱狀圖（左）＋摘要（右），規格見 panel-ui-system「走勢圖＋摘要卡」 ── */
+#panel-dca_rank .dr-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-dca_rank .dr-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-dca_rank .dr-stat{background:var(--dr-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-dca_rank .dr-stat.wide, #panel-dca_rank .dr-stats .dr-none{grid-column:1/-1}
+#panel-dca_rank .dr-stat-k{font-size:11.5px; font-weight:600; color:var(--dr-text-muted)}
+#panel-dca_rank .dr-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums}
+#panel-dca_rank .dr-stat-v small{font-size:12px; font-weight:600; color:var(--dr-text-secondary); margin-left:3px}
+#panel-dca_rank .dr-stat-n{font-size:11.5px; color:var(--dr-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-dca_rank .dr-nowrap, #panel-dca_rank .dr-pct{white-space:nowrap}
+#panel-dca_rank .dr-stat-v.up, #panel-dca_rank .dr-pct.up{color:var(--dr-up)}
+#panel-dca_rank .dr-stat-v.dn, #panel-dca_rank .dr-pct.dn{color:var(--dr-dn)}
+
+/* ── 小版才有：金額一行、標題旁的提示 ── */
+#panel-dca_rank .dr-strip, #panel-dca_rank .dr-hint-m{display:none}
+
+/* ── 排行：上市｜上櫃並排 ── */
 #panel-dca_rank .dr-dual{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px}
-/* 窄版兩欄疊成一欄：第二欄的標題列要離上一張卡片比離自己的卡片遠，才看得出屬於下面那張 */
-@media (max-width:860px){ #panel-dca_rank .dr-dual{grid-template-columns:minmax(0,1fr); row-gap:24px} }
-/* 每欄＝卡片上方的標題列（.dt-head：上市／上櫃＋匯出）＋排行卡（.dt-card），外觀在 static/css/data-table.css。
+/* 每欄＝卡片上方的標題列（.dt-head：上市 ETF＋匯出）＋排行卡（.dt-card），外觀在 static/css/data-table.css。
    min-height：一欄沒資料就沒有匯出鈕，標題列照樣跟有按鈕的那欄一樣高，兩張卡片頂端才對齊 */
 #panel-dca_rank .dr-colwrap{min-width:0}
 #panel-dca_rank .dr-colwrap > .dt-head{min-height:30px}
-/* 卡片標題：只寫區段標題沒講的那一維（類型分組→上市／上櫃；市場分組→個股／ETF） */
 #panel-dca_rank .dr-col-title{font-size:14px; font-weight:700; color:var(--dr-text-primary)}
 /* 該市場沒有這期資料（上櫃起始月較晚、公布日較晚）：說明原因，不留白卡 */
 #panel-dca_rank .dr-col-empty{padding:56px 16px; text-align:center; font-size:13px; line-height:1.7; color:var(--dr-text-muted)}
-/* 名次不足 20 名的表尾說明 */
-#panel-dca_rank .dr-col-foot{padding:10px 16px; border-top:1px solid var(--dr-border-hair); font-size:12px; color:var(--dr-text-muted)}
+/* 表尾：本月進榜／掉出、名次不足 20 名的說明 */
+#panel-dca_rank .dr-col-foot{display:flex; flex-wrap:wrap; gap:4px 18px; padding:10px 16px; border-top:1px solid var(--dr-border-hair); font-size:12px; color:var(--dr-text-muted)}
+#panel-dca_rank .dr-col-foot b{margin-left:6px; font-weight:600; color:var(--dr-text-primary)}
 #panel-dca_rank .dr-export-btn{
   appearance:none; border:1px solid var(--dr-border); border-radius:7px; background:var(--dr-surface);
   color:var(--dr-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
@@ -161,17 +178,40 @@ html[data-theme="dark"] #panel-dca_rank{
 #panel-dca_rank .dr-export-btn:hover{background:color-mix(in srgb, var(--dr-primary) 10%, var(--dr-surface)); border-color:var(--dr-primary)}
 #panel-dca_rank .dr-export-btn svg{width:13px; height:13px; flex-shrink:0}
 
-/* 欄寬：data-table.css 左右留白 12px、字級 13px，升降／代號／增減欄照這個量過（NEW 標籤、00679B、+12,345 不溢出） */
+/* 欄寬照最長的內容量過：名次＋NEW、00981A、1,291,783、+640,594 */
 #panel-dca_rank .dr-table{table-layout:fixed}
-#panel-dca_rank .dr-table col.c-no{width:48px}
-#panel-dca_rank .dr-table col.c-dlt{width:58px}
+#panel-dca_rank .dr-table col.c-no{width:76px}
 #panel-dca_rank .dr-table col.c-code{width:72px}
 #panel-dca_rank .dr-table col.c-cnt{width:88px}
 #panel-dca_rank .dr-table col.c-chg{width:80px}
-/* 代號／名稱欄靠左、升降置中、戶數兩欄靠右（第一欄的名次由 data-table.css 的 .dt-ranked 處理） */
+/* 代號／名稱靠左、數字三欄靠右（第一欄的名次由 data-table.css 的 .dt-ranked 處理） */
 #panel-dca_rank .dr-table th, #panel-dca_rank .dr-table td{text-align:left}
-#panel-dca_rank .dr-table th.th-c, #panel-dca_rank .dr-table td.td-c{text-align:center}
 #panel-dca_rank .dr-table th.th-r, #panel-dca_rank .dr-table td.td-r{text-align:right}
+#panel-dca_rank #dr-board tr[data-code]{cursor:pointer}
+#panel-dca_rank .dr-rk{display:inline-flex; align-items:center; gap:7px}
+#panel-dca_rank .dr-rk-n{min-width:15px}
+#panel-dca_rank .dr-name{
+  appearance:none; border:0; background:none; padding:0; display:block; max-width:100%; cursor:pointer;
+  font:inherit; font-weight:600; text-align:left; color:var(--dr-text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+@media (hover:hover){ #panel-dca_rank .dr-table tr:hover .dr-name{color:var(--dr-primary)} }
+#panel-dca_rank .dr-name:focus-visible{outline:2px solid var(--dr-primary); outline-offset:2px}
+#panel-dca_rank .dr-code-sub{display:none; font-size:11.5px; color:var(--dr-text-muted)}
+
+/* 依面板寬度（側欄開合會變）：1120 以下代號收到名稱底下，兩張表才放得下並排；
+   880 以下上下排，整排寬夠用就恢復代號欄；560 以下（剛好大於小版門檻、側欄還在）又收回名稱底下 */
+@container dr-wrap (max-width:1120px){
+  #panel-dca_rank .dr-top{grid-template-columns:minmax(0,1fr) 360px}
+}
+@container dr-wrap ((min-width:881px) and (max-width:1120px)) or (max-width:560px){
+  #panel-dca_rank .dr-table col.c-code, #panel-dca_rank .dr-table .dr-code-cell{display:none}
+  #panel-dca_rank .dr-code-sub{display:block}
+}
+@container dr-wrap (max-width:880px){
+  #panel-dca_rank .dr-top{grid-template-columns:minmax(0,1fr)}
+  /* 第二張的標題列要離上一張卡片比離自己的卡片遠，才看得出屬於下面那張 */
+  #panel-dca_rank .dr-dual{grid-template-columns:minmax(0,1fr); row-gap:24px}
+}
 
 #panel-dca_rank .dlt-badge{display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; line-height:1; gap:3px}
 #panel-dca_rank .dlt-badge.up{color:var(--dr-up)}
@@ -183,16 +223,6 @@ html[data-theme="dark"] #panel-dca_rank{
   border-radius:4px; padding:1px 4px; font-size:10px; font-weight:700; letter-spacing:.3px;
 }
 #panel-dca_rank .td-code-val{color:var(--dr-text-secondary)}
-/* 名稱後面可能接「債」標籤：名稱放不下時只截名稱，標籤不被擠掉 */
-#panel-dca_rank .td-name-wrap{display:flex; align-items:center; gap:6px; min-width:0}
-#panel-dca_rank .td-name-val{
-  font-weight:600; color:var(--dr-text-primary);
-  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-#panel-dca_rank .dr-bond{
-  flex-shrink:0; font-size:10px; font-weight:700; line-height:1; padding:2px 4px; border-radius:4px;
-  background:var(--dr-bond-bg); color:var(--dr-bond);
-}
 #panel-dca_rank .td-cnt-val{color:var(--dr-text-primary)}
 #panel-dca_rank .td-chg-val.up{color:var(--dr-up)}
 #panel-dca_rank .td-chg-val.dn{color:var(--dr-dn)}
@@ -210,11 +240,38 @@ html[data-theme="dark"] #panel-dca_rank{
   #panel-dca_rank *{transition:none !important; animation:none !important}
 }
 
-/* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
+/* 小版（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
 @media (max-width:768px){
   #panel-dca_rank .dr-header{flex-wrap:wrap}
-  #panel-dca_rank .dr-amounts{display:grid; gap:10px}
+  #panel-dca_rank .dr-filters{gap:10px 12px}
+  #panel-dca_rank .dr-hint{display:none}
+  #panel-dca_rank .dr-hint-m{display:inline; margin-left:10px; font-size:12px; color:var(--dr-text-muted)}
+  #panel-dca_rank .dr-card{padding:14px}
+  #panel-dca_rank .dr-strip{
+    display:grid; grid-template-columns:auto auto auto; justify-content:space-between; gap:4px 12px; margin-bottom:18px; padding:11px 14px;
+    background:var(--dr-surface); border:1.5px solid var(--dr-card-border); border-radius:12px; font-variant-numeric:tabular-nums;
+  }
+  #panel-dca_rank .dr-strip-k{font-size:11.5px; font-weight:600; color:var(--dr-text-muted)}
+  #panel-dca_rank .dr-strip b{display:block; font-size:15px; line-height:24px; white-space:nowrap}
+  #panel-dca_rank .dr-strip > span:first-child b{font-size:17px}
+  #panel-dca_rank .dr-strip > span + span{text-align:right}
+  #panel-dca_rank .dr-strip .dr-strip-note{grid-column:2/-1; align-self:center; font-size:12px; color:var(--dr-text-muted)}
+  /* 一次看一個市場 */
+  #panel-dca_rank #dr-content[data-market="twse"] .dr-colwrap[data-market="tpex"],
+  #panel-dca_rank #dr-content[data-market="tpex"] .dr-colwrap[data-market="twse"]{display:none}
+  /* 排行先看到名次；金額圖跟摘要移到走勢，排在比較圖後面（從排行點進來先看到那一檔） */
+  #panel-dca_rank #dr-content[data-view="rank"] .dr-top{display:none}
+  #panel-dca_rank #dr-content[data-view="trend"]{display:flex; flex-direction:column}
+  #panel-dca_rank #dr-content[data-view="trend"] .dr-top{display:grid; order:1; gap:10px; margin:32px 0 0}
 }
-
-/* 手機篩選列：幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */
-@media (max-width:768px){ #panel-dca_rank .dr-filters{gap:10px 12px} }
+/* 窄手機（≤389px）：標題、區間、匯出才放得下同一列 */
+@media (max-width:389px){
+  #panel-dca_rank .dr-card{padding:14px 12px}
+  #panel-dca_rank .dr-card-head, #panel-dca_rank .dr-ctrl-row{gap:6px}
+  #panel-dca_rank .dr-range button{padding:4px 5px}
+  #panel-dca_rank .dr-ctrl-row .dr-export-btn{padding:6px 7px; gap:4px}
+}
+@media (max-width:359px){
+  #panel-dca_rank .dr-range button{padding:4px}
+  #panel-dca_rank .dr-ctrl-row .dr-export-btn{font-size:0; gap:0; padding:6px 8px}
+}

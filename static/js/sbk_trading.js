@@ -265,12 +265,12 @@ function sbkRenderTable() {
       <td><span class="td-pct-val">${b.ytd_share.toFixed(2)}%</span></td>
     </tr>`).join('')
 
-  // 手機版（mobile-table.js）：排名＋名稱＋升降收成兩行名稱欄（代號在第二行），
+  // 手機版（mobile-table.js）：名次＋名稱收成兩行名稱欄（升降在名次底下、代號在名稱底下），
   // 「顯示」切本月／今年以來：成交（整數億）｜市佔率（使用者 2026-12-18 定案）
   const ytd = _sbkMSlice === 'ytd'
   mtRender('sbk-mtable', ['券商', '成交', '市佔率'], rows.map(b => {
     const chg = b.rank_chg
-    const mv = chg == null ? { move: 'NEW', moveCls: 'dlt-badge nw' }
+    const mv = chg == null ? { move: 'NEW', moveCls: 'mt-new' }
       : chg === 0 ? {} : { move: (chg > 0 ? '▲' : '▼') + Math.abs(chg), moveCls: 'dlt-badge ' + (chg > 0 ? 'up' : 'dn') }
     const amt = ytd ? b.ytd_amount : b.trade_amount
     const share = ytd ? b.ytd_share : b.market_share

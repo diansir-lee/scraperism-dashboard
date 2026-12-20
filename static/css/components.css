@@ -323,10 +323,10 @@ body.conn-lost .scraper-panel [id$="-state-empty"]::after{content:'伺服器連�
 .menu-dot[data-state="unread"]{background:var(--g600)}
 .menu-dot[data-state="error"]{background:var(--r600)}
 html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
-/* 電腦版收合／展開是推門（使用者定案）：以左緣為門軸轉 90 度，內容區跟著平移。
-   內容區的寬度只變一次（margin-right 不放進 transition），平移由 main.js 的 toggleSidebar 補：
-   逐格改寬度會讓大表格每一格都重排、卡住。展開時 .sb-push 讓內容區維持原寬被推出去，推完才縮窄
-   （先縮窄的話右邊會突然空出一條，看起來閃一下）。
+/* 電腦版收合／展開是推門（使用者定案）：以左緣為門軸轉 90 度，內容區邊推邊縮、右緣不動
+   （margin-right 跟 transform 同一段時間、同一條曲線）。寬度不要改成一次到位再平移：放在開頭
+   右邊會突然空出一條，放在結尾會推出去再彈回來。
+   圖表這段時間只撐滿卡片跟著伸縮，停下來才重畫（chart-axis.js 的 holdChartResize）。
    側欄本身寬度不變——縮寬度的話模組名稱會一路換行、被擠扁。動畫只在使用者開關時掛上
    （main.js 的 .sidebar.sb-anim；不要掛在 <html>，大表格的面板會整頁重算樣式卡住），
    重新整理、視窗跨過 768px 都直接切換。透視寫在 transform 裡，不要在 .app-layout 加 perspective：
@@ -334,10 +334,10 @@ html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
 @media not all and (max-width:768px){
   .sidebar{transform-origin:0 50%}
   html[data-sidebar="collapsed"] .sidebar{transform:perspective(1100px) rotateY(90deg);margin-right:calc(-1 * var(--sidebar-w));visibility:hidden}
-  .sidebar.sb-push{margin-right:calc(-1 * var(--sidebar-w))}
   .sidebar.sb-anim{position:relative;z-index:1;
-    transition:transform .32s cubic-bezier(.4,0,.2,1),box-shadow .32s,visibility .32s}
+    transition:transform .32s cubic-bezier(.4,0,.2,1),margin-right .32s cubic-bezier(.4,0,.2,1),box-shadow .32s,visibility .32s}
   html[data-sidebar="collapsed"] .sidebar.sb-anim{box-shadow:12px 0 32px rgba(12,35,85,.25)}
+  .sidebar.sb-anim ~ .main-area canvas{width:100%!important}
 }
 .sidebar-scrim{display:none;opacity:0}
 
@@ -424,14 +424,19 @@ html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
 .mt-table.mt-scroll th,.mt-table.mt-scroll td{padding-left:10px}
 .mt-table.mt-scroll .mt-first{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--line)}
 .mt-table.mt-scroll thead .mt-first{background:var(--card);z-index:2}
-/* 排行榜的兩行名稱欄：排名｜名稱（＋升降）／代號 */
+/* 排行榜的兩行名稱欄：名次／升降｜名稱／代號 */
 .mt-name{display:flex;align-items:center;gap:8px}
-.mt-rank{min-width:18px;text-align:right;font-size:12px;font-weight:700;color:var(--tx3)}
-/* 排行表：名次欄固定寬，表頭的「排名」跟每列的名次同寬，欄名才會對齊名稱 */
-.mt-rank-table .mt-rank{width:26px;min-width:0;flex:none}
-.mt-rank-table thead .mt-rank{font-size:inherit;font-weight:inherit;color:inherit}
+/* 名次靠左、升降在名次底下，跟右邊的名稱／代號各自同一行（使用者定案）。固定寬：表頭同寬的空格讓欄名對齊名稱 */
+.mt-rank-table .mt-name{align-items:flex-start;gap:6px}
+.mt-rank{flex:none;width:30px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  font-size:12px;line-height:19px;font-weight:700;color:var(--tx3)}
+@media (max-width:389px){.mt-rank-table .mt-name{gap:4px}.mt-rank{width:26px}}   /* 窄手機：5 欄的券商排行才放得下 */
 .mt-name-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
 .mt-name-main{font-size:13px;font-weight:600;color:var(--tx1);white-space:normal}
 .mt-sub{font-size:11px;font-weight:400;color:var(--tx3);white-space:normal}
-.mt-move{margin-left:6px;font-size:11px;font-weight:600}
+.mt-rank-table .mt-name-main{line-height:19px;text-wrap:balance}   /* 長名稱折行時不留單獨一個字 */
+.mt-move{font-size:11px;line-height:16px;font-weight:600}
+.mt-move.mt-new{padding:2px 3px;border-radius:4px;font-size:9px;line-height:1;font-weight:700;color:var(--blue);
+  background:color-mix(in srgb,var(--blue) 12%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 30%,transparent)}
+@media (max-width:389px){.mt-move.mt-new{padding:2px 1px}}
 .mt-rank-table tbody .mt-first{padding-top:8px;padding-bottom:8px}

@@ -159,12 +159,15 @@ function _syncToggleBtn() {
 
 // 側欄的動畫（電腦版推門、手機抽屜滑動）只在使用者開關時掛上（components.css 的 .sidebar.sb-anim），跑完拿掉
 let _sbAnimTimer = 0
-let _sbMainAnim = null
+function _sbAnimEnd() {
+  document.getElementById('sidebar').classList.remove('sb-anim')
+  holdChartResize(false)
+}
 function _sbAnimate() {
   const sb = document.getElementById('sidebar')
   sb.classList.add('sb-anim')
   clearTimeout(_sbAnimTimer)
-  _sbAnimTimer = setTimeout(() => sb.classList.remove('sb-anim'), 600)   // 保險：減少動態時不會有 transitionend
+  _sbAnimTimer = setTimeout(_sbAnimEnd, 600)   // 保險：減少動態時不會有 transitionend
 }
 
 function setDrawer(open) {
@@ -180,33 +183,16 @@ function toggleSidebar() {
   const html = document.documentElement
   if (isMobile()) { setDrawer(html.dataset.drawer !== 'open'); return }
   const collapse = html.dataset.sidebar !== 'collapsed'
-  const main = document.getElementById('main-area')
   const sb = document.getElementById('sidebar')
-  const from = main.getBoundingClientRect().left
   _sbAnimate()
-  // 時間讀側欄的 transition：系統設定減少動態時是 0，就直接切換
-  const ms = parseFloat(getComputedStyle(sb).transitionDuration) * 1000
-  _sbMainAnim?.cancel()
-  _sbMainAnim = null
-  // 內容區的寬度只變一次（只重排一次），移動用平移，跟推門同步。變寬要在移動前、縮窄要在移動後：
-  // 展開時先縮窄的話，右邊會突然空出一條，看起來閃一下。所以展開是維持原寬推出去（.sb-push），推完才縮窄
-  sb.classList.toggle('sb-push', !collapse && ms > 0)
   if (collapse) html.dataset.sidebar = 'collapsed'
   else delete html.dataset.sidebar
-  syncChartWidths()
-  const left = main.getBoundingClientRect().left
-  const to = collapse ? 0 : sb.offsetWidth
-  if (ms && from !== left + to) {
-    const anim = _sbMainAnim = main.animate([{ transform: `translateX(${from - left}px)` }, { transform: `translateX(${to}px)` }],
-      { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })
-    anim.onfinish = () => {   // 停在終點等到這裡，縮窄、拿掉平移、圖表重畫都在同一格完成
-      sb.classList.remove('sb-push')
-      anim.cancel()
-      if (_sbMainAnim === anim) _sbMainAnim = null
-      syncChartWidths()
-    }
-  } else sb.classList.remove('sb-push')
-  _sbAnimate()   // 重排久的面板從這裡重新計時，動畫才不會被提早切掉
+  // 內容區邊推邊縮：寬度由側欄的 margin-right 過渡帶著走（components.css），右緣不動。
+  // 圖表這段時間跟著卡片伸縮，停下來才重畫
+  holdChartResize(true)
+  sb.offsetWidth   // 先把重排做完再重新計時，重排久的面板動畫才不會被提早切掉
+  _sbAnimate()
+  if (!parseFloat(getComputedStyle(sb).transitionDuration)) _sbAnimEnd()   // 系統設定減少動態：直接切換
   _sbStore(collapse)
   _syncToggleBtn()
 }
@@ -224,7 +210,7 @@ function updateMenuDot() {
 function initSidebar() {
   // 動畫一結束就拿掉，不然接著縮過 768px 時側欄又會閃出來
   const sb = document.getElementById('sidebar')
-  sb?.addEventListener('transitionend', e => { if (e.target === sb && e.propertyName === 'transform') sb.classList.remove('sb-anim') })
+  sb?.addEventListener('transitionend', e => { if (e.target === sb && e.propertyName === 'transform') _sbAnimEnd() })
   document.getElementById('sidebar-scrim')?.addEventListener('click', () => setDrawer(false))
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.documentElement.dataset.drawer === 'open') { setDrawer(false); document.getElementById('sidebar-toggle-btn')?.focus(); return }

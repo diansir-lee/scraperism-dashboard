@@ -150,23 +150,13 @@ function observeSvgWidth(wrap, redraw) {
   if (!wrap || wrap._svgWidthObserved || typeof ResizeObserver === 'undefined') return
   wrap._svgWidthObserved = true
   let last = Math.round(wrap.clientWidth), raf = 0
-  const changed = () => {
+  new ResizeObserver(() => {
     const w = Math.round(wrap.clientWidth)
-    if (!w || w === last) return false
+    if (!w || w === last) return
     last = w
     cancelAnimationFrame(raf)
-    return true
-  }
-  new ResizeObserver(() => { if (changed()) raf = requestAnimationFrame(redraw) }).observe(wrap)
-  _svgSyncs.push(() => { if (changed()) redraw() })
-}
-const _svgSyncs = []
-
-// 版面寬度一次改變很多時（側欄開合），圖表在同一格就跟著換寬度。平常靠 ResizeObserver，
-// 會晚一、兩格，那幾格圖表超出卡片或留白，看起來閃一下。
-function syncChartWidths() {
-  for (const c of Object.values(window.Chart?.instances || {})) if (c.canvas?.offsetParent) c.resize()
-  _svgSyncs.forEach(sync => sync())
+    raf = requestAnimationFrame(redraw)
+  }).observe(wrap)
 }
 
 // 文字寬度（px）。font 傳 AXIS_X_FONT／AXIS_Y_FONT，family 傳 SVG 實際套用的
@@ -181,11 +171,21 @@ function measureAxisText(text, font, family) {
 // 等下一次重畫才套用；動畫剛好結束或被取消就沒有下一次，圖表停在舊寬度、超出卡片。
 // 尺寸真的有變才停掉動畫再量；沒變就不停，不然切換區間後的補量（requestAnimationFrame → resize）
 // 會把進場動畫切掉。
+let _chartsHeld = false
 if (window.Chart) {
   const resize = Chart.prototype.resize
   Chart.prototype.resize = function (w, h) {
+    if (_chartsHeld && this.width) return
     const box = this.canvas?.parentNode
     if (box && this.width && (Math.abs((w ?? box.clientWidth) - this.width) > 1 || Math.abs((h ?? box.clientHeight) - this.height) > 1)) this.stop()
     return resize.call(this, w, h)
   }
+}
+
+// 側欄開合期間（main.js 的 toggleSidebar）圖表先不重畫，由 CSS 把畫布撐滿卡片跟著伸縮，停下來再
+// 重畫一次：每一格都重新配置畫布會掉到一秒十幾格。
+function holdChartResize(on) {
+  if (on === _chartsHeld) return
+  _chartsHeld = on
+  if (!on) for (const c of Object.values(window.Chart?.instances || {})) if (c.canvas?.offsetParent) c.resize()
 }
