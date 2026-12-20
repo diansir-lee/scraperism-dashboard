@@ -125,8 +125,19 @@ function _syncToggleBtn() {
   btn.title = label
 }
 
+// 側欄的動畫（電腦版推門、手機抽屜滑動）只在使用者開關時掛上（components.css 的 .sidebar.sb-anim），跑完拿掉
+let _sbAnimTimer = 0
+let _sbMainAnim = null
+function _sbAnimate() {
+  const sb = document.getElementById('sidebar')
+  sb.classList.add('sb-anim')
+  clearTimeout(_sbAnimTimer)
+  _sbAnimTimer = setTimeout(() => sb.classList.remove('sb-anim'), 600)   // 保險：減少動態時不會有 transitionend
+}
+
 function setDrawer(open) {
   const html = document.documentElement
+  if (isMobile() && open !== (html.dataset.drawer === 'open')) _sbAnimate()
   if (open) html.dataset.drawer = 'open'
   else delete html.dataset.drawer
   _syncToggleBtn()
@@ -137,8 +148,18 @@ function toggleSidebar() {
   const html = document.documentElement
   if (isMobile()) { setDrawer(html.dataset.drawer !== 'open'); return }
   const collapse = html.dataset.sidebar !== 'collapsed'
+  const main = document.getElementById('main-area')
+  const from = main.getBoundingClientRect().left
+  _sbAnimate()
   if (collapse) html.dataset.sidebar = 'collapsed'
   else delete html.dataset.sidebar
+  // 內容區寬度一次到位（只重排一次），再從原本的位置平移過去，跟推門同步。
+  // 時間讀側欄的 transition：系統設定減少動態時是 0，就不移動
+  _sbMainAnim?.cancel()
+  const dx = from - main.getBoundingClientRect().left
+  const ms = parseFloat(getComputedStyle(document.getElementById('sidebar')).transitionDuration) * 1000
+  if (ms && dx) _sbMainAnim = main.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' })
+  _sbAnimate()   // 重排久的面板從這裡重新計時，動畫才不會被提早切掉
   _sbStore(collapse)
   _syncToggleBtn()
 }
@@ -154,13 +175,9 @@ function updateMenuDot() {
 }
 
 function initSidebar() {
+  // 動畫一結束就拿掉，不然接著縮過 768px 時側欄又會閃出來
   const sb = document.getElementById('sidebar')
-  // 收合動畫跑完才重量圖表寬度（主區變寬／變窄），不然圖表停在舊寬度
-  sb?.addEventListener('transitionend', e => {
-    if (e.target !== sb || e.propertyName !== 'width') return
-    const active = document.querySelector('.scraper-item.active')
-    if (active) resizePanelCharts(active.dataset.id)
-  })
+  sb?.addEventListener('transitionend', e => { if (e.target === sb && e.propertyName === 'transform') sb.classList.remove('sb-anim') })
   document.getElementById('sidebar-scrim')?.addEventListener('click', () => setDrawer(false))
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.documentElement.dataset.drawer === 'open') { setDrawer(false); document.getElementById('sidebar-toggle-btn')?.focus(); return }
@@ -176,7 +193,6 @@ function initSidebar() {
   const list = document.getElementById('scraper-list')
   if (list) new MutationObserver(updateMenuDot).observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] })
   _syncToggleBtn()
-  requestAnimationFrame(() => document.documentElement.classList.add('sb-ready'))
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────

@@ -310,7 +310,7 @@ body.conn-lost .scraper-panel [id$="-state-empty"]::after{content:'伺服器連�
 
 /* ── 側欄收合／手機抽屜 ─────────────────────────────────────────────────────────
    2026-11-27 使用者決定加收合（推翻 2026/10「側欄不做收合」）。側欄沒有圖示，
-   所以收合是整個收起（寬 0），不做圖示窄條；內容區直接變寬、不覆蓋。
+   所以收合是整個收起，不做圖示窄條；內容區直接變寬、不覆蓋。
    header 最左邊的 ☰（#sidebar-toggle-btn）同一顆按鈕：電腦寬度收合／展開，
    ≤768px 開關左側抽屜。狀態、Ctrl + B、彙總狀態點在 static/js/main.js。 */
 .menu-btn{position:relative;width:40px;height:40px;flex-shrink:0;border:0;border-radius:9px;background:transparent;
@@ -322,15 +322,29 @@ body.conn-lost .scraper-panel [id$="-state-empty"]::after{content:'伺服器連�
 .menu-dot[data-state="unread"]{background:var(--g600)}
 .menu-dot[data-state="error"]{background:var(--r600)}
 html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
-/* 收合／展開不跑寬度動畫，直接切換（使用者 2026-12-01）：寬度從 220 縮到 0 的過程中，
-   模組名稱會一路換行、被擠扁 */
-html[data-sidebar="collapsed"] .sidebar{width:0;min-width:0;border-right-width:0;overflow:hidden}
+/* 電腦版收合／展開是推門（使用者定案）：以左緣為門軸轉 90 度，內容區跟著平移。
+   內容區的寬度一次到位（margin-right 不放進 transition），平移由 main.js 的 toggleSidebar 補：
+   逐格改寬度會讓大表格每一格都重排、卡住。
+   側欄本身寬度不變——縮寬度的話模組名稱會一路換行、被擠扁。動畫只在使用者開關時掛上
+   （main.js 的 .sidebar.sb-anim；不要掛在 <html>，大表格的面板會整頁重算樣式卡住），
+   重新整理、視窗跨過 768px 都直接切換。透視寫在 transform 裡，不要在 .app-layout 加 perspective：
+   會改變手機抽屜 position:fixed 的定位基準 */
+@media not all and (max-width:768px){
+  .sidebar{transform-origin:0 50%}
+  html[data-sidebar="collapsed"] .sidebar{transform:perspective(1100px) rotateY(90deg);margin-right:calc(-1 * var(--sidebar-w));visibility:hidden}
+  .sidebar.sb-anim{position:relative;z-index:1;
+    transition:transform .24s cubic-bezier(.4,0,.2,1),box-shadow .24s,visibility .24s}
+  html[data-sidebar="collapsed"] .sidebar.sb-anim{box-shadow:12px 0 32px rgba(12,35,85,.25)}
+}
 .sidebar-scrim{display:none;opacity:0}
 
 @media (max-width:768px){
-  .sidebar,html[data-sidebar="collapsed"] .sidebar{position:fixed;top:var(--header-h);bottom:0;left:0;z-index:60;
+  .sidebar{position:fixed;top:var(--header-h);bottom:0;left:0;z-index:60;
     width:min(280px,82vw);min-width:0;border-right:1px solid var(--line);overflow-y:auto;
-    transform:translateX(-100%);transition:transform .22s ease}
+    transform:translateX(-100%)}
+  /* 滑動動畫只在真的開關抽屜時掛上（main.js 的 setDrawer）。平常就掛著的話，視窗縮過 768px 時
+     「電腦版位置 → 畫面外」也會被當成移動，側欄會閃出來再滑走 */
+  .sidebar.sb-anim{transition:transform .22s ease}
   html[data-drawer="open"] .sidebar{transform:none;box-shadow:0 12px 32px rgba(12,35,85,.18)}
   .sidebar-scrim{display:block;position:fixed;inset:var(--header-h) 0 0 0;background:rgba(9,9,15,.45);
     pointer-events:none;transition:opacity .2s;z-index:59}
@@ -367,7 +381,7 @@ html[data-sidebar="collapsed"] .sidebar{width:0;min-width:0;border-right-width:0
 }
 
 @media (prefers-reduced-motion:reduce){
-  .sidebar,.sidebar-scrim{transition:none}
+  .sidebar.sb-anim,.sidebar-scrim{transition:none}
 }
 
 /* ── 手機表格（static/js/mobile-table.js）────────────────────────────────────────
