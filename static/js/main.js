@@ -181,16 +181,31 @@ function toggleSidebar() {
   if (isMobile()) { setDrawer(html.dataset.drawer !== 'open'); return }
   const collapse = html.dataset.sidebar !== 'collapsed'
   const main = document.getElementById('main-area')
+  const sb = document.getElementById('sidebar')
   const from = main.getBoundingClientRect().left
   _sbAnimate()
+  // 時間讀側欄的 transition：系統設定減少動態時是 0，就直接切換
+  const ms = parseFloat(getComputedStyle(sb).transitionDuration) * 1000
+  _sbMainAnim?.cancel()
+  _sbMainAnim = null
+  // 內容區的寬度只變一次（只重排一次），移動用平移，跟推門同步。變寬要在移動前、縮窄要在移動後：
+  // 展開時先縮窄的話，右邊會突然空出一條，看起來閃一下。所以展開是維持原寬推出去（.sb-push），推完才縮窄
+  sb.classList.toggle('sb-push', !collapse && ms > 0)
   if (collapse) html.dataset.sidebar = 'collapsed'
   else delete html.dataset.sidebar
-  // 內容區寬度一次到位（只重排一次），再從原本的位置平移過去，跟推門同步。
-  // 時間讀側欄的 transition：系統設定減少動態時是 0，就不移動
-  _sbMainAnim?.cancel()
-  const dx = from - main.getBoundingClientRect().left
-  const ms = parseFloat(getComputedStyle(document.getElementById('sidebar')).transitionDuration) * 1000
-  if (ms && dx) _sbMainAnim = main.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' })
+  syncChartWidths()
+  const left = main.getBoundingClientRect().left
+  const to = collapse ? 0 : sb.offsetWidth
+  if (ms && from !== left + to) {
+    const anim = _sbMainAnim = main.animate([{ transform: `translateX(${from - left}px)` }, { transform: `translateX(${to}px)` }],
+      { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })
+    anim.onfinish = () => {   // 停在終點等到這裡，縮窄、拿掉平移、圖表重畫都在同一格完成
+      sb.classList.remove('sb-push')
+      anim.cancel()
+      if (_sbMainAnim === anim) _sbMainAnim = null
+      syncChartWidths()
+    }
+  } else sb.classList.remove('sb-push')
   _sbAnimate()   // 重排久的面板從這裡重新計時，動畫才不會被提早切掉
   _sbStore(collapse)
   _syncToggleBtn()

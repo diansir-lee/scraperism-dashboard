@@ -150,13 +150,23 @@ function observeSvgWidth(wrap, redraw) {
   if (!wrap || wrap._svgWidthObserved || typeof ResizeObserver === 'undefined') return
   wrap._svgWidthObserved = true
   let last = Math.round(wrap.clientWidth), raf = 0
-  new ResizeObserver(() => {
+  const changed = () => {
     const w = Math.round(wrap.clientWidth)
-    if (!w || w === last) return
+    if (!w || w === last) return false
     last = w
     cancelAnimationFrame(raf)
-    raf = requestAnimationFrame(redraw)
-  }).observe(wrap)
+    return true
+  }
+  new ResizeObserver(() => { if (changed()) raf = requestAnimationFrame(redraw) }).observe(wrap)
+  _svgSyncs.push(() => { if (changed()) redraw() })
+}
+const _svgSyncs = []
+
+// 版面寬度一次改變很多時（側欄開合），圖表在同一格就跟著換寬度。平常靠 ResizeObserver，
+// 會晚一、兩格，那幾格圖表超出卡片或留白，看起來閃一下。
+function syncChartWidths() {
+  for (const c of Object.values(window.Chart?.instances || {})) if (c.canvas?.offsetParent) c.resize()
+  _svgSyncs.forEach(sync => sync())
 }
 
 // 文字寬度（px）。font 傳 AXIS_X_FONT／AXIS_Y_FONT，family 傳 SVG 實際套用的
