@@ -34,8 +34,12 @@
      見 panel-ui-system.md「顏色決策要算出來」 */
   --bt-cat-1-ink: #1d4ed8;
   --bt-cat-2-ink: #92590a;
-  /* 經紀市占率數字用的強調色 */
+  /* 經紀市佔率數字用的強調色 */
   --bt-share-accent: #1d4ed8;
+  /* 分點分析摘要的組成長條：最大分點／自營／其他分點 */
+  --bt-comp-1: #0369A1;
+  --bt-comp-2: #5FA8D3;
+  --bt-comp-3: #A9B5C4;
 
   background:var(--bt-bg); color:var(--bt-text-primary);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
@@ -66,6 +70,9 @@
     --bt-cat-1-ink: #7dade8;
     --bt-cat-2-ink: #e0a94a;
     --bt-share-accent: #7dade8;
+    --bt-comp-1: #38BDF8;
+    --bt-comp-2: #2F7FA8;
+    --bt-comp-3: #4B5B75;
   }
 }
 html[data-theme="dark"] #panel-broker_trading{
@@ -91,6 +98,9 @@ html[data-theme="dark"] #panel-broker_trading{
   --bt-cat-1-ink: #7dade8;
   --bt-cat-2-ink: #e0a94a;
   --bt-share-accent: #7dade8;
+  --bt-comp-1: #38BDF8;
+  --bt-comp-2: #2F7FA8;
+  --bt-comp-3: #4B5B75;
 }
 
 #panel-broker_trading *{box-sizing:border-box}
@@ -151,6 +161,59 @@ html[data-theme="dark"] #panel-broker_trading{
 #panel-broker_trading .bt-sum-item{font-size:12.5px; color:var(--bt-text-secondary)}
 #panel-broker_trading .bt-sum-item b{color:var(--bt-text-primary); font-variant-numeric:tabular-nums; font-weight:700}
 
+/* ── 分點分析摘要卡：三個指標＋組成長條＋其他分點前五大 ──
+   外層只當 container，依卡片寬度切換：寬時橫排，760px 以下每項一列（名稱在左、數字在右） */
+#panel-broker_trading .bt-bs{container:bt-bs / inline-size}
+#panel-broker_trading .bt-bs:not(:empty){margin-bottom:32px}
+#panel-broker_trading .bt-bs-card{
+  background:var(--bt-surface); border:1.5px solid var(--bt-card-border); border-radius:12px;
+  box-shadow:var(--bt-shadow); padding:18px 20px;
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+@media (hover:hover){
+  #panel-broker_trading .bt-bs-card:hover{border-color:var(--bt-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px)}
+}
+#panel-broker_trading .bt-bs-kpis{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:24px}
+#panel-broker_trading .bt-bs-label{font-size:12.5px; line-height:18px; font-weight:600; color:var(--bt-text-muted)}
+#panel-broker_trading .bt-bs-num{margin:4px 0; font-size:22px; line-height:30px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
+#panel-broker_trading .bt-bs-u{font-size:13px; font-weight:600; color:var(--bt-text-muted)}
+#panel-broker_trading .bt-bs-note{display:flex; flex-wrap:wrap; gap:0 12px; font-size:12px; line-height:18px; color:var(--bt-text-secondary); font-variant-numeric:tabular-nums}
+#panel-broker_trading .bt-bs-note:not(:has(> span + span)){gap:0 6px}
+#panel-broker_trading .bt-bs-up{color:var(--bt-up); font-weight:600; white-space:nowrap}
+#panel-broker_trading .bt-bs-dn{color:var(--bt-dn); font-weight:600; white-space:nowrap}
+#panel-broker_trading .bt-bs-comp{margin-top:16px; padding-top:16px; border-top:1px solid var(--bt-border-hair)}
+#panel-broker_trading .bt-bs-bar{display:flex; gap:2px; height:12px; margin:10px 0; border-radius:6px; overflow:hidden}
+#panel-broker_trading .bt-bs-bar i{flex:1 1 0; min-width:2px}
+#panel-broker_trading .bt-bs-c1{background:var(--bt-comp-1)}
+#panel-broker_trading .bt-bs-c2{background:var(--bt-comp-2)}
+#panel-broker_trading .bt-bs-c3{background:var(--bt-comp-3)}
+#panel-broker_trading .bt-bs-dot{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:8px}
+#panel-broker_trading .bt-bs-legend{display:flex; flex-wrap:wrap; gap:6px 28px}
+#panel-broker_trading .bt-bs-item{font-size:12.5px; line-height:18px; color:var(--bt-text-secondary); font-variant-numeric:tabular-nums}
+#panel-broker_trading .bt-bs-legend .bt-bs-item{display:flex; gap:8px}
+#panel-broker_trading .bt-bs-val{display:inline-flex; gap:8px; white-space:nowrap}
+#panel-broker_trading .bt-bs-val b{color:var(--bt-text-primary); font-weight:700}
+#panel-broker_trading .bt-bs-legend + .bt-bs-label{margin-top:16px}
+#panel-broker_trading .bt-bs-five{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:16px; margin-top:8px}
+#panel-broker_trading .bt-bs-five .bt-bs-name{display:block}
+@container bt-bs (max-width:760px){
+  #panel-broker_trading .bt-bs-card{padding:16px}
+  #panel-broker_trading .bt-bs-legend, #panel-broker_trading .bt-bs-five{display:grid; grid-template-columns:minmax(0,1fr); gap:6px}
+  #panel-broker_trading .bt-bs-legend .bt-bs-item, #panel-broker_trading .bt-bs-five .bt-bs-item{display:flex; justify-content:space-between; gap:12px}
+  #panel-broker_trading .bt-bs-val{flex-direction:row-reverse}
+  #panel-broker_trading .bt-bs-val b{min-width:52px; text-align:right}
+}
+@container bt-bs (max-width:560px){
+  #panel-broker_trading .bt-bs-kpis{grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px 12px}
+  #panel-broker_trading .bt-bs-kpi:first-child{grid-column:1/-1}
+}
+@container bt-bs (max-width:320px){
+  #panel-broker_trading .bt-bs-card{padding:16px 12px}
+  #panel-broker_trading .bt-bs-legend .bt-bs-item, #panel-broker_trading .bt-bs-five .bt-bs-item, #panel-broker_trading .bt-bs-val{gap:4px}
+  #panel-broker_trading .bt-bs-val b{min-width:45px}
+  #panel-broker_trading .bt-bs-kpis{grid-template-columns:minmax(0,1fr)}
+}
+
 /* ── 券商排行／分點明細（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
 #panel-broker_trading .bt-card-title{font-size:13.5px; font-weight:700}
 /* 「顯示」那列只有手機有（.mt-slice）；電腦版藏起來時，標題列 → 表格維持沒標籤的 14px */
@@ -172,7 +235,7 @@ html[data-theme="dark"] #panel-broker_trading{
 #panel-broker_trading .bt-table tbody td.td-l{text-align:left}
 #panel-broker_trading .td-code-val{color:var(--bt-text-secondary); font-size:12px}
 #panel-broker_trading .td-name-val{font-weight:600; color:var(--bt-text-primary); display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom}
-/* 手機表格（mobile-table.js）沿用原本的強調：市占率主色、經紀市占率強調色、合計加粗；電腦版表格一律中性色 */
+/* 手機表格（mobile-table.js）沿用原本的強調：市佔率主色、經紀市佔率強調色、合計加粗；電腦版表格一律中性色 */
 #panel-broker_trading .mt-table td.td-pct-val{color:var(--bt-primary); font-weight:600}
 #panel-broker_trading .mt-table td.td-share-accent{color:var(--bt-share-accent)}
 #panel-broker_trading .mt-table td.td-total-val{font-weight:700}

@@ -11,7 +11,7 @@
 // 但整段都不足 4 天時例外，見函式內；
 // 第一個標出的月份跟每年 1 月多帶一行年份。數字跟「月」「年」之間空一格（「7 月」「2026 年」）。
 // 年份那行的顏色比月份淡一階，Chart.js 的多行刻度只能整組一個顏色，所以
-// label() 第二行先回傳空字串占住高度，年份由 monthAxisYearPlugin 補畫。
+// label() 第二行先回傳空字串佔住高度，年份由 monthAxisYearPlugin 補畫。
 //
 // 用法（Chart.js）：
 //   const axis = buildMonthAxis(labels)

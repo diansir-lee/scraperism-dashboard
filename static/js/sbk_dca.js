@@ -112,7 +112,7 @@ function sdcaTotal() {
   const cols = SDCA_CATS.map(c => sdcaCol(c.key, 'amt'))
   return _sdcaTrend.labels.map((_, i) => cols.some(c => c[i] == null) ? null : cols.reduce((s, c) => s + c[i], 0))
 }
-// 占同月複委託總成交（sbk_trading 的資料；那個月還沒抓到就是 null）
+// 佔同月複委託總成交（sbk_trading 的資料；那個月還沒抓到就是 null）
 function sdcaOfMarket(i, total = sdcaTotal()) {
   const m = _sdcaTrend.market_amt?.[i]
   return total[i] == null || !m ? null : total[i] / m * 100
@@ -174,7 +174,7 @@ function sdcaRenderKPI() {
   }
   const cards = [
     { label: '總成交', color: '--sdca-primary', amt: total,
-      foot: [`占複委託總成交 ${sdcaPct(sdcaOfMarket(i, total))}`, `去年同月 ${sdcaPct(yago < 0 ? null : sdcaOfMarket(yago, total))}`] },
+      foot: [`佔複委託總成交 ${sdcaPct(sdcaOfMarket(i, total))}`, `去年同月 ${sdcaPct(yago < 0 ? null : sdcaOfMarket(yago, total))}`] },
     ...SDCA_CATS.slice(0, 2).map(c => ({ label: c.label, color: c.var, amt: sdcaCol(c.key, 'amt'), foot: acctFoot(c.key) })),
   ]
   const el = document.getElementById('sdca-kpi-row')
@@ -322,16 +322,16 @@ function sdcaRenderTable() {
     amt: [['合計', ...cats], i => [{ v: sdcaYi(total[i]), cls: 'sdca-strong' }, sdcaYi(col('dca', 'amt', i)), sdcaYi(col('dcs', 'amt', i)), wan(col('dca3', 'amt', i))]],
     accts: [cats, i => SDCA_CATS.map(c => sdcaFmtAccts(col(c.key, 'accts', i)))],
     chg: [cats, i => SDCA_CATS.map(c => ({ html: chg(c.key, i) }))],
-    pct: [['定額定股', '複委託總成交', '占比'], i => [sdcaYi(total[i]), d.market_amt?.[i] == null ? '-' : mtYi(d.market_amt[i] / 1e8), sdcaPct(sdcaOfMarket(i, total))]],
+    pct: [['定額定股', '複委託總成交', '佔比'], i => [sdcaYi(total[i]), d.market_amt?.[i] == null ? '-' : mtYi(d.market_amt[i] / 1e8), sdcaPct(sdcaOfMarket(i, total))]],
   }[_sdcaMSlice]
   mtRender('sdca-mtable', ['月份', ...head], idx.map(i => [d.labels[i], ...row(i)]))
 }
-let _sdcaMSlice = 'amt'   // 小版表格「顯示」：amt 成交金額／accts 累計戶數／chg 戶數增減／pct 占複委託總成交
+let _sdcaMSlice = 'amt'   // 小版表格「顯示」：amt 成交金額／accts 累計戶數／chg 戶數增減／pct 佔複委託總成交
 
 function sdcaExportTableXlsx() {
   if (!_sdcaTrend) return
   const d = _sdcaTrend, n = d.labels.length, start = sdcaTableStartIdx(n), total = sdcaTotal()
-  const headers = ['月份', '合計 成交金額 (元)', '占複委託總成交 (%)',
+  const headers = ['月份', '合計 成交金額 (元)', '佔複委託總成交 (%)',
     ...SDCA_CATS.flatMap(c => [`${c.label} 成交金額 (元)`, `${c.label} 累計戶數`, ...(c.key === 'dca3' ? [] : [`${c.label} 戶數增減`])])]
   const dataRows = []
   for (let i = n - 1; i >= start; i--) {
@@ -383,7 +383,7 @@ window.selectScraper = function (id) {
   _sdcaOrigSelect(id)
   if (id !== 'sbk_dca') return
   sdcaPreload()
-  // 複委託總成交是另一個模組抓的，可能比這裡晚到：最新一期還沒有占比時，切回來再讀一次
+  // 複委託總成交是另一個模組抓的，可能比這裡晚到：最新一期還沒有佔比時，切回來再讀一次
   if (_sdcaTrend && _sdcaTrend.market_amt?.at(-1) == null) sdcaLoadTrend()
   // 要不要重新檢查更新由 boot.js 決定（開場剛檢查過就不重查）
   if (window.Boot) Boot.panelShown('sbk_dca', sdcaCheckUpdate)

@@ -305,7 +305,7 @@ function btMPct(ratio, cls = 'td-pct-val') {
   return { v: ratio == null || !isFinite(ratio) ? '-' : (ratio * 100).toFixed(2) + '%', cls }
 }
 
-// 月份排行榜：「顯示」切合計／上市／上櫃。上市、上櫃的市占率＝該市場小計 ÷ 該市場總計
+// 月份排行榜：「顯示」切合計／上市／上櫃。上市、上櫃的市佔率＝該市場小計 ÷ 該市場總計
 // （ranking API 的 twse_grand／tpex_grand，就是各家小計的合計）
 let _btRankMSlice = 'total'
 function btRenderRankingMobile(d) {
@@ -314,25 +314,25 @@ function btRenderRankingMobile(d) {
   const name = f => ({ rank: f.rank, name: f.name, sub: f.family_code })
   let head, row
   if (v === 'total') {
-    head = ['券商', '金額', '市占率', '經紀市占', '年度經紀']
+    head = ['券商', '金額', '市佔率', '經紀市佔', '年度經紀']
     row = f => [name(f), { v: btMYi(f.total), cls: 'td-total-val' }, btMPct(f.market_share),
       btMPct(f.broker_share_month, 'td-pct-val td-share-accent'), btMPct(f.broker_share_ytd)]
   } else {
     const grand = v === 'twse' ? d.twse_grand : d.tpex_grand
     // 不放「自營」（＝小計－經紀）：四欄金額讓名稱只剩兩字寬、長名稱折成 4 行（使用者 2026-12-18 決定）；
     // 電腦版、XLSX 仍有自營
-    head = ['券商', '經紀', '小計', '市占率']
+    head = ['券商', '經紀', '小計', '市佔率']
     row = f => [name(f), btMYi(f[v + '_broker']),
       { v: btMYi(f[v + '_total']), cls: 'td-total-val' }, btMPct(grand ? f[v + '_total'] / grand : null)]
   }
   mtRender('bt-rank-mtable', head, d.families.map(row), { rank: true })
 }
 
-// 分點分析：「顯示」切本月／今年以來：成交金額｜自占率｜市占率
+// 分點分析：「顯示」切本月／今年以來：成交金額｜自佔率｜市佔率
 let _btBranchMSlice = 'month'
 function btRenderBranchMobile(rows, typeLabel) {
   const ytd = _btBranchMSlice === 'ytd'
-  mtRender('bt-branch-mtable', ['分點', '成交金額', '自占率', '市占率'], rows.map((b, i) => [
+  mtRender('bt-branch-mtable', ['分點', '成交金額', '自佔率', '市佔率'], rows.map((b, i) => [
     { rank: i + 1, name: b.name, sub: `${b.code}・${typeLabel[b.type] || b.type}` },
     { v: btMYi(ytd ? b.ytd : b.total), cls: 'td-total-val' },
     btMPct(ytd ? b.ytd_fam_share : b.month_fam_share),
@@ -342,7 +342,7 @@ function btRenderBranchMobile(rows, typeLabel) {
 
 function btExportRankingXlsx() {
   if (!_btRankData || !_btRankData.families.length) return
-  const headers = ['排名', '券商代碼', '券商名稱', '上市經紀（買賣合計）', '上市自營（買賣合計）', '上市小計（買賣合計）', '上櫃經紀（買賣合計）', '上櫃自營（買賣合計）', '上櫃小計（買賣合計）', '金額（買賣合計）', '當月市占率（含自營）', '當月經紀市占率（不含自營）', '年度經紀市占率（不含自營）']
+  const headers = ['排名', '券商代碼', '券商名稱', '上市經紀（買賣合計）', '上市自營（買賣合計）', '上市小計（買賣合計）', '上櫃經紀（買賣合計）', '上櫃自營（買賣合計）', '上櫃小計（買賣合計）', '金額（買賣合計）', '當月市佔率（含自營）', '當月經紀市佔率（不含自營）', '年度經紀市佔率（不含自營）']
   const dataRows = _btRankData.families.map(f => [
     f.rank, f.family_code, f.name,
     f.twse_broker, f.twse_prop, f.twse_total,
@@ -367,9 +367,9 @@ let _btTrendMode     = 'total'   // 'total' | 'broker' | 'ytd_broker'
 let _btTrendRange    = 12        // 顯示最近幾個月：12 | 24 | 36
 let _btTrendFull     = null      // 後端回傳的完整月份序列（未截取期間）
 const BT_TREND_MODE_LABEL = {
-  total: '當月市占率（含自營）',
-  broker: '當月經紀市占率（不含自營）',
-  ytd_broker: '年度經紀市占率（不含自營）',
+  total: '當月市佔率（含自營）',
+  broker: '當月經紀市佔率（不含自營）',
+  ytd_broker: '年度經紀市佔率（不含自營）',
 }
 
 async function btTrendInit() {
@@ -429,7 +429,7 @@ function btExportTrendXlsx() {
     ..._btTrendSeries.map(s => s.data[i] != null ? Number(s.data[i].toFixed(2)) : ''),
   ])
   const modeLabel = BT_TREND_MODE_LABEL[_btTrendMode]
-  exportTableXlsx(xlsxFilename(['券商成交量', '市占率走勢', modeLabel], _btTrendPeriods[0], _btTrendPeriods[_btTrendPeriods.length - 1]), '市占率走勢', headers, dataRows)
+  exportTableXlsx(xlsxFilename(['券商成交量', '市佔率走勢', modeLabel], _btTrendPeriods[0], _btTrendPeriods[_btTrendPeriods.length - 1]), '市佔率走勢', headers, dataRows)
 }
 
 function btTrendRenderChart(periods, series) {
@@ -559,12 +559,49 @@ function btRenderBranch() {
   ).join('')
   btRenderBranchMobile(rows, TYPE_LABEL)
 
-  document.getElementById('bt-branch-summary').innerHTML =
-    `<span class="bt-sum-item"><b>${_btBranchData.family_name}</b></span>` +
-    `<span class="bt-sum-item">${btFmtPeriod(_btBranchData.period)}</span>` +
-    `<span class="bt-sum-item">共 <b>${rows.length}</b> 個分點</span>` +
-    `<span class="bt-sum-item">本月成交金額 <b>${btFmtAmt(_btBranchData.family_total)}</b></span>` +
-    `<span class="bt-sum-item">年度成交金額 <b>${btFmtAmt(_btBranchData.family_ytd)}</b></span>`
+  document.getElementById('bt-branch-summary').innerHTML = btBranchSummaryHtml(_btBranchData)
+}
+
+// 摘要卡（使用者在設計稿選定方案 C）：三個指標＋本月成交金額組成＋其他分點前五大
+function btBranchSummaryHtml(d) {
+  const pct = v => v == null ? '-' : (v * 100).toFixed(2) + '%'
+  const unit = s => s.replace(/ ?(億|萬|%)$/, '<span class="bt-bs-u">$&</span>')
+  // 方向看捨入後的數字，畫面上是 0.00 就寫持平
+  const delta = (v, u) => {
+    if (v == null) return '-'
+    const r = +v.toFixed(2)
+    return r === 0 ? '–' : `<span class="${r > 0 ? 'bt-bs-up' : 'bt-bs-dn'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)}${u}</span>`
+  }
+  const dTotal = d.prev_total ? (d.family_total / d.prev_total - 1) * 100 : null
+  const dShare = d.prev_market_share == null ? null : (d.market_share - d.prev_market_share) * 100
+  const kpi = (label, v, note) => `<div class="bt-bs-kpi"><div class="bt-bs-label">${label}</div><div class="bt-bs-num">${unit(v)}</div><div class="bt-bs-note">${note}</div></div>`
+  return `<div class="bt-bs-card"><div class="bt-bs-kpis">` +
+    kpi('本月成交金額', btFmtAmt(d.family_total), `較上月 ${delta(dTotal, '%')}`) +
+    kpi('當月市佔率（含自營）', pct(d.market_share), `<span>${d.rank ? `第 ${d.rank} 名` : '-'}</span><span>${delta(dShare, ' 百分點')}</span>`) +
+    kpi('年度成交金額', btFmtAmt(d.family_ytd), `年度市佔率 ${pct(d.market_share_ytd)}`) +
+    `</div>${btBranchCompHtml(d, pct)}</div>`
+}
+
+// 組成＝最大分點｜自營｜其他分點，佔比都是佔這家券商的成交金額（跟表格的單月自佔率一樣）。
+// 自營也是 branches 的一列，但不是分點，不算進分點數。只有一個據點的券商（外資）沒有組成可看，整段不放
+function btBranchCompHtml(d, pct) {
+  const sum = a => a.reduce((s, b) => s + b.total, 0)
+  const offices = d.branches.filter(b => b.type !== '自營')
+  const prop = sum(d.branches.filter(b => b.type === '自營'))
+  const [top, ...rest] = offices
+  const segs = [
+    top && { n: 1, name: top.name, v: top.total },
+    prop > 0 && { n: 2, name: '自營', v: prop },
+    rest.length > 0 && { n: 3, name: rest.length === 1 ? rest[0].name : `其他 ${rest.length} 個分點`, v: sum(rest) },
+  ].filter(Boolean)
+  if (segs.length < 2) return ''
+  const share = v => pct(v / d.family_total)
+  const val = v => `<b>${share(v)}</b><span class="bt-bs-amt">${btFmtAmt(v)}</span>`
+  const five = rest.length > 1 ? `<div class="bt-bs-label">${rest.length > 5 ? '其他分點前五大' : '其他分點'}</div>
+    <div class="bt-bs-five">${rest.slice(0, 5).map(b => `<div class="bt-bs-item"><span class="bt-bs-name">${b.name}</span><span class="bt-bs-val">${val(b.total)}</span></div>`).join('')}</div>` : ''
+  return `<div class="bt-bs-comp"><div class="bt-bs-label">本月成交金額組成</div>
+    <div class="bt-bs-bar" role="img" aria-label="${segs.map(s => `${s.name} ${share(s.v)}`).join('、')}">${segs.map(s => `<i class="bt-bs-c${s.n}" style="flex-grow:${s.v / d.family_total}"></i>`).join('')}</div>
+    <div class="bt-bs-legend">${segs.map(s => `<div class="bt-bs-item"><span class="bt-bs-name"><i class="bt-bs-dot bt-bs-c${s.n}"></i>${s.name}</span><span class="bt-bs-val">${val(s.v)}</span></div>`).join('')}</div>${five}</div>`
 }
 
 function btExportBranchXlsx() {
@@ -572,7 +609,7 @@ function btExportBranchXlsx() {
   const rows = _btBranchData.branches
   if (!rows.length) return
   const TYPE_LABEL = { '自營': '自營', '證券': '經紀', '分公司': '經紀', '票券': '票券' }
-  const headers = ['排名', '代碼', '分點', '類型', '本月成交', '月自占率(%)', '月市占率(%)', '今年以來成交', '年自占率(%)', '年市占率(%)']
+  const headers = ['排名', '代碼', '分點', '類型', '本月成交', '月自佔率(%)', '月市佔率(%)', '今年以來成交', '年自佔率(%)', '年市佔率(%)']
   const dataRows = rows.map((b, i) => [
     i + 1, b.code, b.name, TYPE_LABEL[b.type] || b.type,
     b.total, +(b.month_fam_share * 100).toFixed(4), +(b.month_mkt_share * 100).toFixed(4),

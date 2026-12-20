@@ -181,7 +181,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
    獨立的 .iao-badge），圓點＋單一膠囊，渲染邏輯見 static/js/status-badge.js。
    顏色語意：藍＝需要動作（可點擊）、綠＝沒事、紅＝失敗、琥珀＝部分完成但非
    錯誤（目前只有 broker_trading 的上市/上櫃分開判斷會用到）。 */
-.status-badge{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+.status-badge{margin:2px 0 0 auto;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;
   padding:4px 11px;border-radius:999px;border:1px solid var(--line);color:var(--tx2);background:var(--line2)}
 .status-dot{width:6px;height:6px;border-radius:50%;background:var(--g600);flex-shrink:0}
 .status-badge.muted .status-dot{background:var(--tx3)}
@@ -244,15 +244,16 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   --mn-border:#253041; --mn-hair:#1F2837; --mn-primary:#38BDF8; --mn-card-border:#232C3D; --mn-accent:#7DD3FC;
   --mn-pop-shadow:0 12px 32px rgba(0,0,0,.55); --mn-overlay:rgba(0,0,0,.5);
 }
-/* 標題區：主標＋「說明」按鈕（資料來源只在抽屜裡）*/
+/* 標題區：主標＋「說明」按鈕（資料來源只在抽屜裡）。按鈕跟狀態標籤都是 28px 高、往下 2px，
+   對齊標題第一行（行高 33px）的中線，大小版同一套 */
 .mn-title-block{min-width:0}
-.mn-title-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
-.mn-help-btn{appearance:none; display:inline-flex; align-items:center; gap:5px; border:1px solid var(--mn-border);
+.mn-title-row{display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap}
+.mn-help-btn{appearance:none; display:inline-flex; align-items:center; gap:5px; margin-top:2px; border:1px solid var(--mn-border);
   background:var(--mn-surface); color:var(--mn-text-2); font:inherit; font-size:12px; font-weight:600;
   padding:4px 10px 4px 8px; border-radius:999px; cursor:pointer; transition:border-color .15s, color .15s}
 .mn-help-btn:hover{border-color:var(--mn-primary); color:var(--mn-primary)}
 .mn-help-btn:focus-visible{outline:2px solid var(--mn-primary); outline-offset:2px}
-.mn-help-btn svg{width:14px; height:14px; color:var(--mn-accent)}
+.mn-help-btn svg{width:16px; height:16px; color:var(--mn-accent)}
 /* 抽屜 */
 .mn-overlay{position:fixed; inset:0; background:var(--mn-overlay); opacity:0; pointer-events:none; transition:opacity .2s; z-index:900}
 .mn-overlay.show{opacity:1; pointer-events:auto}
@@ -390,13 +391,12 @@ html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
    各面板的 #panel-x .x-header 權重比這裡高。文字與省略規則在 status-badge.js。 */
 @media (max-width:599px){
   .scraper-panel :has(> [class$="-badges"]){display:grid !important;grid-template-columns:minmax(0,1fr) auto;
-    align-items:start;gap:0 8px !important}
-  .scraper-panel .mn-title-row{flex-wrap:nowrap;align-items:flex-start;gap:6px}
+    align-items:start;gap:0 6px !important}
+  .scraper-panel .mn-title-row{flex-wrap:nowrap}
   .scraper-panel .mn-title-row h1{min-width:0}
-  .scraper-panel .mn-help-btn{position:relative;flex:none;width:28px;height:28px;margin-top:2px;padding:0;justify-content:center;gap:0}
-  .scraper-panel .mn-help-btn svg{width:16px;height:16px}
+  .scraper-panel .mn-help-btn{position:relative;flex:none;width:28px;height:28px;padding:0;justify-content:center;gap:0}
   .mn-help-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* 看不到，報讀軟體照樣讀得到 */
-  .scraper-panel .status-badge{position:relative;height:28px;margin-top:2px;padding:0 9px;box-sizing:border-box;white-space:nowrap}
+  .scraper-panel .status-badge{position:relative;height:28px;padding:0 8px;box-sizing:border-box;white-space:nowrap}
   .status-full{display:none}
   .status-short{display:inline}
   .status-tight .status-drop{display:none}

@@ -14,8 +14,9 @@
 //     xSub,                // 可省略，只用在年資料：i => X 軸第二行小字（例如最新一年「至 11 月」）
 //     surface,             // 可省略，只用在 stackbar：段與段之間縫隙的顏色＝卡片底色
 //     absolute,            // 可省略，只用在 stackbar：堆金額、不是百分比（Y 軸從 0 自動、不固定 100）
-//     pointLabels,         // 可省略：{ values?, fmt, sub? }，在每一期上方寫數值（線＝點上方；堆疊柱＝柱頂，values 給合計）；
-//                          //   sub: i => 第二行小字（名次，只有大版畫）。寬度放不下每一期時只標最高跟最新一期
+//     pointLabels,         // 可省略：{ values?, fmt, sub?, thin? }，在每一期上方寫數值（線＝點上方；堆疊柱＝柱頂，values 給合計）；
+//                          //   sub: i => 第二行小字（名次，只有大版畫）。寬度放不下每一期時只標最高跟最新一期；
+//                          //   thin:true 時大版改成每隔幾期寫一次（從最新往回數，最高一定寫）
 //     zero,                // 可省略，只用在 line：Y 軸從 0 起算
 //     endLabels,           // 可省略，只用在 line：每條線尾端寫「名稱 最新值」（比較圖；手機自動不畫）
 //   })
@@ -88,7 +89,7 @@ function tsMovingAvg(data, n = TS_MA_DAYS) {
 //   最新一日（寬）：較前日、較前 20 日均值；月資料是「最新一期」：較上月，不算均值
 //   區間最高／最低／平均：跟著走勢圖目前的區間，去年灰色對照柱不算
 //   今年以來：最新一期跟去年最後一期比；沒有去年資料時跟資料第一期比
-// 餘額用增減百分比；單位是 % 的比率（維持率、占市值比重）用「百分點」差，比率的百分比變化沒意義。
+// 餘額用增減百分比；單位是 % 的比率（維持率、佔市值比重）用「百分點」差，比率的百分比變化沒意義。
 //   p      面板 class 前綴（'mb'）
 //   daily  全部有值的期別 [{ label:'YYYY/MM/DD'（月資料 'YYYY/MM'）, v }]，遞增
 //   shown  走勢圖目前區間內、不含去年對照的期別 [{ label, v }]
@@ -105,7 +106,7 @@ function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0
   const num = (v, d) => `${tsFmtNum(v, d)}${isPt ? '%' : ` ${unit}`}`
   const chg = (a, b) => {
     if (a == null || b == null || (!isPt && !b)) return '-'
-    // 百分點跟數值本身同樣小數位（占市值比重是 0.3xx%，兩位小數會變成 0.00）
+    // 百分點跟數值本身同樣小數位（佔市值比重是 0.3xx%，兩位小數會變成 0.00）
     const dd = isPt ? digits : 2
     const d = Number((isPt ? a - b : (a / b - 1) * 100).toFixed(dd))
     const cls = d > 0 ? `${p}-up` : d < 0 ? `${p}-down` : ''
@@ -263,7 +264,7 @@ function tsRefit(chart) {
 // short＝只寫數字不寫「月」。年份標在第一個標籤跟每年第一個有標的月份下面。
 // 超過 40 期（投資人結構那種幾年的堆疊圖）改成每年標一次「2024 年」，置中在該年；
 // 這時 short＝只寫「2024」，step＝每幾年標一次（手機寬度放不下才會用到）。
-// yearGap（tsFitMonthlyAxis 依寬度算）：一個年份字要占幾個標籤的寬度，第一個標籤的年份
+// yearGap（tsFitMonthlyAxis 依寬度算）：一個年份字要佔幾個標籤的寬度，第一個標籤的年份
 // 跟這幾個標籤內的下一個年份會疊在一起時就不標第一個
 function buildMonthlyAxis(labels, step = 1, short = false, yearGap = 1) {
   const n = labels.length
@@ -486,6 +487,7 @@ const tsEndLabelPlugin = {
 
 // ── 外掛：每一期上方的數值（cfg.pointLabels）────────────────────────────────
 // 放得下（最寬的標籤＋4px ≤ 一期的寬度）每期都寫；放不下只寫最高跟最新一期，兩個疊到就只留最新。
+// cfg.thin：大版放不下時每隔幾期寫一次，從最新一期往回數；最高那期一定寫，旁邊會疊到的讓開。
 // 依繪圖區實際寬度當場決定，轉螢幕、收側欄都不用重算。
 const TS_PT_FONT = w => `${w} 12px ${TS_FF}`
 const TS_PT_SUB_FONT = `400 11px ${TS_FF}`
@@ -508,16 +510,21 @@ const tsPointLabelPlugin = {
     const sub = cfg.sub && !TS_NARROW.matches ? cfg.sub : null
     const clr = tsThemeColors()
     ctx.save()
+    // 寬度在畫之前一次量好：畫的途中 ctx.font 會換成第二行小字，那時才量會太窄、貼邊的數字被切掉
     ctx.font = TS_PT_FONT(700)
-    const width = i => ctx.measureText(cfg.fmt(values[i])).width
-    const widest = Math.max(...values.map((v, i) => v == null ? 0 : width(i)))
+    const widths = values.map(v => v == null ? 0 : ctx.measureText(cfg.fmt(v)).width), width = i => widths[i]
+    const widest = Math.max(...widths)
     const per = chartArea.width / (bar ? values.length : Math.max(1, values.length - 1))
     const xOf = i => {   // 貼邊的標籤往內收，不超出畫布
-      const w = width(i) / 2
+      const w = width(i) / 2 + 1
       return Math.min(Math.max(metas[0][i].x, w), chart.width - w)
     }
     let show = values.map((v, i) => i).filter(i => values[i] != null)
-    if (per < widest + 4) {
+    if (per < widest + 4 && cfg.thin && !TS_NARROW.matches) {
+      const step = Math.ceil((widest + 4) / per), hit = (a, b) => Math.abs(xOf(a) - xOf(b)) < widest + 4
+      show = show.filter(i => (last - i) % step === 0)
+      if (!show.includes(hi) && !hit(hi, last)) show = [...show.filter(i => !hit(i, hi)), hi]
+    } else if (per < widest + 4) {
       show = hi !== last && Math.abs(xOf(hi) - xOf(last)) < (width(hi) + width(last)) / 2 + 6 ? [last] : [...new Set([hi, last])]
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'

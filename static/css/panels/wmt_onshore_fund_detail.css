@@ -179,7 +179,7 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
    名稱欄也給固定 px（300），不要留成彈性欄——彈性欄會吃掉全部多出來的
    寬度，其他欄維持最窄，寬螢幕上基金名稱一大片空白、其他欄擠在右邊
    （使用者要求，2026/10）。改了表頭文字要重量，不要用估的。 */
-#panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table{min-width:1292px}
+#panel-wmt_onshore_fund_detail #wofd-view-ranking .wofd-table{min-width:1314px}
 #panel-wmt_onshore_fund_detail #wofd-view-detail .wofd-table{min-width:1234px}
 #panel-wmt_onshore_fund_detail .wofd-table thead th.th-c{text-align:center}
 #panel-wmt_onshore_fund_detail .wofd-table thead th.th-l{text-align:left}
@@ -294,4 +294,8 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
   #panel-wmt_onshore_fund_detail #wofd-detail-mtable .mt-first{width:100%}
   #panel-wmt_onshore_fund_detail #wofd-detail-mtable .wofd-msize td{height:0; padding-top:0; padding-bottom:0; border:0; line-height:0; visibility:hidden}
   #panel-wmt_onshore_fund_detail #wofd-detail-mtable .wofd-msize span{display:block; height:0; overflow:hidden}
+}
+/* 極窄螢幕：「符合條件 N 檔（M 個級別數）」一行放不下，折行才不會壓到匯出 */
+@media (max-width:359px){
+  #panel-wmt_onshore_fund_detail #wofd-detail-count-label{white-space:normal}
 }

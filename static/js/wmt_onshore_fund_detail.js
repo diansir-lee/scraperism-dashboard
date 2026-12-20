@@ -236,7 +236,7 @@ function wofdRenderRankingTable(d) {
     btn.onclick = () => exportTableXlsx(
       xlsxFilename(['投信基金規模', '投信排行'], d.period),
       '投信排行',
-      ['排名', '投信公司', '投信規模 (台幣)', '規模占有率(%)', '基金檔數', '基金級別數', '自然人受益人數', '法人受益人數', '總受益人數', '申購總金額 (台幣)', '買回總金額 (台幣)', '定時定額扣款人數', '定時定額扣款金額(台幣)'],
+      ['排名', '投信公司', '投信規模（台幣）', '規模佔有率(%)', '基金檔數', '基金級別數', '自然人受益人數', '法人受益人數', '總受益人數', '申購總金額（台幣）', '買回總金額（台幣）', '定時定額扣款人數', '定時定額扣款金額（台幣）'],
       d.companies.map(c => [c.rank, c.name, c.size_twd, c.market_share, c.fund_count, c.series_count, c.beneficiaries_individual, c.beneficiaries_institutional, c.beneficiaries_total, c.subscription_twd, c.redemption_twd, c.dca_payers, c.dca_amount_twd])
     )
   }
@@ -249,7 +249,7 @@ const _wofdYi = v => mtYi(v == null ? null : v / 1e8)
 let _wofdRankMSlice = 'size'
 let _wofdRankMRows = []
 const _WOFD_RANK_M = {
-  size: { head: ['規模', '占有率', '檔數', '級別數'],
+  size: { head: ['規模', '佔有率', '檔數', '級別數'],
           row: c => [_wofdYi(c.size_twd), wofdFmtPct(c.market_share), wofdFmtInt(c.fund_count), wofdFmtInt(c.series_count)] },
   ben:  { head: ['自然人', '法人', '總計'],
           row: c => [wofdFmtInt(c.beneficiaries_individual), wofdFmtInt(c.beneficiaries_institutional), wofdFmtInt(c.beneficiaries_total)] },
@@ -363,7 +363,7 @@ async function wofdShareLoadChart() {
   if (d) wofdRenderShareChart(d.labels, d.companies)
 }
 
-let _wofdShareSeries = new Map()   // 投信名稱 → 目前區間的占有率，手機標籤上的最新值用
+let _wofdShareSeries = new Map()   // 投信名稱 → 目前區間的佔有率，手機標籤上的最新值用
 function wofdRenderShareChart(labels, companies) {
   // 圖下方的投信標籤就是圖例，不另外畫；電腦版線尾寫「名稱 最新值」，手機改寫在標籤上
   const byName = new Map(companies.map(c => [c.name, c]))
@@ -495,7 +495,7 @@ function wofdApplyDetailFilters() {
   // 「級別」數的才是 filtered 本身的列數（每個級別各一列）。兩個數字
   // 不一樣是預期行為，不是其中一個算錯。
   const baseFundCount = new Set(filtered.map(f => f.fund_id.replace(/[A-Z]+$/, ''))).size
-  if (countLabel) countLabel.textContent = `符合條件 ${baseFundCount.toLocaleString('zh-Hant')} 檔 (${filtered.length.toLocaleString('zh-Hant')} 個級別數)`
+  if (countLabel) countLabel.textContent = `符合條件 ${baseFundCount.toLocaleString('zh-Hant')} 檔（${filtered.length.toLocaleString('zh-Hant')} 個級別數）`
   if (footnote) {
     footnote.textContent = filtered.length > _WOFD_DETAIL_DISPLAY_CAP
       ? `表格僅顯示規模前 ${_WOFD_DETAIL_DISPLAY_CAP} 檔，匯出 XLSX 會包含全部 ${filtered.length.toLocaleString('zh-Hant')} 檔符合條件的資料`
@@ -543,7 +543,7 @@ function wofdApplyDetailFilters() {
         // 有選投信公司／基金類型才放進檔名；搜尋關鍵字是自由輸入，不放
         xlsxFilename(['投信基金規模', '基金明細', company, category], sel ? sel.value : ''),
         '逐檔明細',
-        ['基金名稱', '投信公司', '類型', '基金統編', '幣別', '規模(台幣)', '淨值(台幣)', '受益人數', '本月申購(台幣)', '本月買回(台幣)', '定時定額扣款人數', '定時定額扣款金額(台幣)'],
+        ['基金名稱', '投信公司', '類型', '基金統編', '幣別', '規模（台幣）', '淨值（台幣）', '受益人數', '本月申購（台幣）', '本月買回（台幣）', '定時定額扣款人數', '定時定額扣款金額（台幣）'],
         filtered.map(f => [f.fund_name, f.company_name || '', wofdCategoryOf(f.fund_type_code), f.fund_id, f.currency, f.fund_size_twd, f.nav_twd, f.beneficiaries_total, f.subscription_twd, f.redemption_twd, f.dca_payers, f.dca_amount_twd])
       )
     }

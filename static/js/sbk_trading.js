@@ -11,10 +11,11 @@ let _sbkFetching   = false
 let _sbkPeriods    = []
 let _sbkView       = 'rank'     // 'rank' | 'typeshare'
 let _sbkInited     = false
-let _sbkTableData  = null   // 目前月份的排行資料，表格重新渲染／匯出都讀這裡，不用重打 API
+let _sbkTableData  = null   // 選定月份的排行資料，表格重新渲染／匯出都讀這裡，不用重打 API
+let _sbkLatest     = null   // 最新一期的排行資料，元大摘要、走勢、投資人類型固定看這一期
 let _sbkFocus      = null   // 元大每個月的成交、名次、各類型成交（舊到新）
 let _sbkFocusChart = null
-let _sbkFocusRange = 12     // 12 | 24 | 36（月），到選定月份為止
+let _sbkFocusRange = 12     // 12 | 24 | 36（月），到最新一期為止
 
 // typeshare state
 let _sbkTypeChart   = null
@@ -132,11 +133,6 @@ function sbkInitViewToggle() {
       })
       document.getElementById('sbk-view-rank').classList.toggle('active', _sbkView === 'rank')
       document.getElementById('sbk-view-typeshare').classList.toggle('active', _sbkView === 'typeshare')
-      // 月份選單只跟券商排行有關——用 display 藏起來，不是 visibility：
-      // visibility:hidden 元素還是會佔版面高度／margin，市佔走勢視圖切過去
-      // 時會在視圖 chip 跟圖表卡片之間留一塊看不見的空白。
-      const mg = document.getElementById('sbk-month-group')
-      if (mg) mg.style.display = _sbkView === 'rank' ? '' : 'none'
       if (_sbkView === 'typeshare' && !_sbkHistoryData) sbkLoadTypeHistory()
       else if (_sbkView === 'typeshare' && _sbkTypeChart) {
         // 視圖從 display:none 切回來時容器寬度剛變動，等下一幀再量一次
@@ -206,10 +202,13 @@ async function sbkLoad(period) {
     _sbkTableData = d
     _sbkFocus = f
     sbkShowState('sbk-content')
-    sbkRenderSummary()
-    sbkRenderTypes()
     sbkRenderTable()
-    sbkDrawFocusChart()
+    if (period === _sbkPeriods[0]) {   // 月份選單只換券商排行，上面三塊固定看最新一期
+      _sbkLatest = d
+      sbkRenderSummary()
+      sbkRenderTypes()
+      sbkDrawFocusChart()
+    }
   } catch (e) {
     document.getElementById('sbk-error-text').textContent = '載入失敗：' + e.message
     sbkShowState('sbk-state-error')
@@ -221,16 +220,16 @@ async function sbkLoad(period) {
 const sbkDiv = (a, b) => a == null || !b ? null : a / b * 100   // 百分比；缺值或市場是 0 就沒有
 const sbkSub = (a, b) => a == null || b == null ? null : a - b
 
-// 選定月份、上個月、去年同月在 _sbkFocus 裡的位置（沒有那個月就是 -1，取值得到 undefined → 缺值）
+// 最新一期、上個月、去年同月在 _sbkFocus 裡的位置（沒有那個月就是 -1，取值得到 undefined → 缺值）
 function sbkFocusIdx() {
-  const p = _sbkTableData.period, at = (y, m) => _sbkFocus.labels.indexOf(`${y}/${String(m).padStart(2, '0')}`)
+  const p = _sbkLatest.period, at = (y, m) => _sbkFocus.labels.indexOf(`${y}/${String(m).padStart(2, '0')}`)
   const y = +p.slice(0, 4), m = +p.slice(4)
   return { cur: at(y, m), prev: m > 1 ? at(y, m - 1) : at(y - 1, 12), yago: at(y - 1, m) }
 }
 const sbkFocusShare = i => sbkDiv(_sbkFocus.amount[i], _sbkFocus.market[i])
 
 function sbkRenderSummary() {
-  const el = document.getElementById('sbk-focus-sum'), d = _sbkTableData, f = _sbkFocus
+  const el = document.getElementById('sbk-focus-sum'), d = _sbkLatest, f = _sbkFocus
   const { cur, prev, yago } = sbkFocusIdx()
   const share = sbkFocusShare(cur), me = d.brokers.find(b => b.code === f.code)
   const chgPt = i => sbkChg(sbkSub(share, sbkFocusShare(i)), ' 百分點')
@@ -238,7 +237,7 @@ function sbkRenderSummary() {
   const mkt = i => chgYi(f.market, i) + (f.market[i] ? `（${sbkChg((f.market[cur] / f.market[i] - 1) * 100, '%')}）` : '')
   const val = s => { const m = /^(.*) (億)$/.exec(s); return m ? `${m[1]} <small>${m[2]}</small>` : s }
 
-  // 近 12 個月（到選定月份為止）市佔率最高的那個月
+  // 近 12 個月（到最新一期為止）市佔率最高的那個月
   const win = f.labels.map((_, i) => i).slice(Math.max(0, cur - 11), cur + 1).filter(i => f.amount[i] != null)
   const best = win.length ? win.reduce((a, b) => sbkFocusShare(b) > sbkFocusShare(a) ? b : a) : -1
   const ytdRank = me && 1 + d.brokers.filter(b => b.ytd_amount > me.ytd_amount).length
@@ -248,7 +247,7 @@ function sbkRenderSummary() {
   el.innerHTML = `
     <div class="sbk-card-title sbk-lg">元大摘要</div>
     <div class="sbk-hero">
-      <div class="sbk-stat-k"><span class="sbk-lg">本月市佔率（${sbkFmtPeriod(d.period)}）</span><span class="sbk-sm">元大市佔率</span></div>
+      <div class="sbk-stat-k"><span class="sbk-sm">元大</span>最新一期（${sbkFmtPeriod(d.period)}）</div>
       <div class="sbk-hero-v">${sbkPct(share)}${f.rank[cur] ? `<span class="sbk-hero-rank">第 ${f.rank[cur]} 名</span>` : ''}</div>
       <div class="sbk-hero-n sbk-lg"><span>較上月 ${chgPt(prev)}</span><span>較去年同月 ${chgPt(yago)}</span></div>
     </div>
@@ -256,7 +255,7 @@ function sbkRenderSummary() {
       ${stat('元大成交', val(sbkFmtBil(f.amount[cur])), `較上月 ${chgYi(f.amount, prev)}<br>較去年同月 ${chgYi(f.amount, yago)}`)}
       ${stat('市場成交', val(sbkFmtBil(d.total)), `較上月 ${mkt(prev)}<br>較去年同月 ${mkt(yago)}`)}
       ${stat('今年以來市佔率', sbkPct(me ? me.ytd_share : null), me ? `第 ${ytdRank} 名` : '-')}
-      ${stat(`近 ${win.length} 個月最高`, sbkPct(best < 0 ? null : sbkFocusShare(best)), best < 0 ? '-' : `${f.labels[best]}，第 ${f.rank[best]} 名`)}
+      ${stat(`近 ${win.length} 個月最高市佔率`, sbkPct(best < 0 ? null : sbkFocusShare(best)), best < 0 ? '-' : `${f.labels[best]} · 第 ${f.rank[best]} 名`)}
     </div>
     <dl class="sbk-facts sbk-sm">
       ${fact('較上月', chgPt(prev))}${fact('較去年同月', chgPt(yago))}
@@ -265,9 +264,9 @@ function sbkRenderSummary() {
     </dl>`
 }
 
-// 走勢圖跟匯出共用：到選定月份為止的近 N 個月
+// 走勢圖跟匯出共用：到最新一期為止的近 N 個月
 function sbkCurrentFocusData() {
-  if (!_sbkFocus || !_sbkTableData) return null
+  if (!_sbkFocus || !_sbkLatest) return null
   const end = sbkFocusIdx().cur + 1, from = Math.max(0, end - _sbkFocusRange)
   return _sbkFocus.labels.slice(from, end).map((label, k) => ({
     label, share: sbkFocusShare(from + k), rank: _sbkFocus.rank[from + k], amount: _sbkFocus.amount[from + k],
@@ -282,7 +281,7 @@ function sbkDrawFocusChart() {
     labels: rows.map(r => r.label),
     series: [{ label: '元大市佔率', color: tsSeriesColor(), data: rows.map(r => r.share) }],
     unit: '%', zero: true,
-    pointLabels: { fmt: v => sbkPct(v, 1), sub: i => rows[i].rank ? `第 ${rows[i].rank}` : '' },
+    pointLabels: { fmt: v => sbkPct(v), thin: true, sub: i => rows[i].rank ? `第 ${rows[i].rank}` : '' },
     tipExtra: i => [
       { label: '名次', text: rows[i].rank ? `第 ${rows[i].rank} 名` : '-' },
       { label: '成交', text: sbkFmtBil(rows[i].amount) },

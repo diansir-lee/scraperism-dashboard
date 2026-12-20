@@ -419,7 +419,7 @@ function mbRenderTable() {
     const r = rows[i]
     mrows.push([r.label, mtYi(r.amt), mtYi(r.avg)])
   }
-  mtRender('mb-mtable', [daily ? '日期' : '月份', '融資餘額 (前日)', '當月平均餘額'], mrows)
+  mtRender('mb-mtable', [daily ? '日期' : '月份', '融資餘額（前日）', '當月平均餘額'], mrows)
 }
 
 // ── Table controls（每日／每月 + 顯示筆數 + XLSX 匯出）────────────────────

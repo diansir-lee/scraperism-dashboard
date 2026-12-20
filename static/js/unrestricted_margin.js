@@ -32,7 +32,7 @@ const _UM_FF = "-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei'
 const _UM_METRICS = {
   balance : { field: 'any_bal_amt',      label: '不限用途融通餘額', unit: '億',  digits: 2, scale: n => n == null ? null : n / 1e8 },
   keepRate: { field: 'keep_rate',        label: '不限用途擔保維持率', unit: '%', digits: 2, scale: n => n },
-  ratio   : { field: 'market_cap_ratio', label: '不限用途融通餘額占市值比重', unit: '%', digits: 3, scale: n => n },
+  ratio   : { field: 'market_cap_ratio', label: '不限用途融通餘額佔市值比重', unit: '%', digits: 3, scale: n => n },
 }
 
 const _umCrosshairPlugin = {
@@ -87,7 +87,7 @@ function umChartExternalTooltip(context) {
     points.forEach(dp => {
       const row = document.createElement('div')
       row.className = 'um-tt-row'
-      // 兩個序列（餘額＋均線）才放圖例同款的色塊；維持率、占比只有一條線，不放（panel-ui-system「外部 HTML tooltip」）
+      // 兩個序列（餘額＋均線）才放圖例同款的色塊；維持率、佔比只有一條線，不放（panel-ui-system「外部 HTML tooltip」）
       if (points.length > 1) {
         const bar = dp.dataset.type === 'bar'
         const sw = document.createElement('span')
@@ -267,7 +267,7 @@ function umDrawChart() {
   const chartLabels = labels.concat(Array(pad).fill(''))
 
   // 餘額：柱狀＋20 日均餘額（使用者 2026-12-19 指定，跟 margin_balance、market_amount 同一套）。
-  // 維持率、占市值比重是比率，數值本身很小、起伏才是重點：維持折線，Y 軸不從 0 起算。
+  // 維持率、佔市值比重是比率，數值本身很小、起伏才是重點：維持折線，Y 軸不從 0 起算。
   const isBar = _umMetric === 'balance'
   const datasets = isBar ? [{
     // 均線放第一個：Chart.js 第一個 dataset 畫在最上層，線才會疊在柱子上
@@ -323,7 +323,7 @@ function umDrawChart() {
         grace: '8%',  // 上方留空間，最高的柱子／曲線不貼頂
         ticks: {
           color: clr.tickY, font: { family: _UM_FF, ...MONTH_AXIS_Y_FONT },
-          // 餘額：整數＋單位（「4,900 億」）；維持率、占市值比重的數值很小（0.1xx%），保留小數才分得出刻度
+          // 餘額：整數＋單位（「4,900 億」）；維持率、佔市值比重的數值很小（0.1xx%），保留小數才分得出刻度
           callback: v => m.unit === '%' ? umFmtNum(v, m.digits) + '%' : `${umFmtNum(v, 0)} ${m.unit}`,
         },
         grid: { color: clr.grid },
@@ -366,7 +366,7 @@ function umDrawChart() {
 document.addEventListener('themechange', () => { if (_umChart) umDrawChart() })
 
 // ── 摘要卡（走勢圖右邊，比照 market_amount）────────────────────────────────
-// 跟著走勢圖目前的指標（餘額／維持率／占市值比重）跟區間走。內容由共用的
+// 跟著走勢圖目前的指標（餘額／維持率／佔市值比重）跟區間走。內容由共用的
 // tsLevelSummaryHtml()（chart-timeseries.js）產生；比率類（%）的增減用百分點。
 function umRenderSummary() {
   const box = document.getElementById('um-summary')
@@ -443,7 +443,7 @@ function umRenderTable() {
     mrows.push([r.label,   // 日期寫完整 YYYY/MM/DD（4 欄放得下，使用者 2026-12-19）
       mtYi(r.balance == null ? null : r.balance / 1e8), umFmtPct(r.keepRate), umFmtPct(r.ratio, 3)])
   }
-  mtRender('um-mtable', [daily ? '日期' : '月份', '借貸餘額', '維持率', '占市值比重'], mrows)
+  mtRender('um-mtable', [daily ? '日期' : '月份', '借貸餘額', '維持率', '佔市值比重'], mrows)
 }
 
 // ── Table controls（切換每日/每月 + 顯示筆數 + XLSX 匯出）──────────────────
@@ -495,7 +495,7 @@ function umExportTableXlsx() {
   if (!rows.length) return
   const startIdx = umTableStartIdx(rows)
   const periodHeader = _umDetailScope === 'monthly' ? '月份' : '日期'
-  const headers = [periodHeader, '餘額(億)', '維持率(%)', '占市值比重(%)']
+  const headers = [periodHeader, '餘額(億)', '維持率(%)', '佔市值比重(%)']
   const dataRows = []
   for (let i = rows.length - 1; i >= startIdx; i--) {
     const r = rows[i]
