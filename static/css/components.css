@@ -333,7 +333,7 @@ html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
   .sidebar{transform-origin:0 50%}
   html[data-sidebar="collapsed"] .sidebar{transform:perspective(1100px) rotateY(90deg);margin-right:calc(-1 * var(--sidebar-w));visibility:hidden}
   .sidebar.sb-anim{position:relative;z-index:1;
-    transition:transform .24s cubic-bezier(.4,0,.2,1),box-shadow .24s,visibility .24s}
+    transition:transform .32s cubic-bezier(.4,0,.2,1),box-shadow .32s,visibility .32s}
   html[data-sidebar="collapsed"] .sidebar.sb-anim{box-shadow:12px 0 32px rgba(12,35,85,.25)}
 }
 .sidebar-scrim{display:none;opacity:0}
