@@ -201,7 +201,7 @@ function drCard(market, type) {
     <div class="dt-head">
       <div class="dt-title"><span class="dr-col-title">${title}</span></div>
       ${rows && rows.length ? `<button class="dr-export-btn" data-market="${market.id}" data-type="${type.id}"
-        title="匯出${market.name}${type.name}排行為 XLSX">${_DR_EXPORT_ICON}匯出 XLSX</button>` : ''}
+        title="匯出${market.name}${type.name}排行為 XLSX">${_DR_EXPORT_ICON}<span>匯出<span class="exp-x"> XLSX</span></span></button>` : ''}
     </div>`
   if (!rows || !rows.length) {
     return `<div class="dr-colwrap">${head}

@@ -219,10 +219,19 @@ html[data-theme="dark"] #panel-broker_trading{
   #panel-broker_trading .bt-chip-row-sm{max-width:100%; min-width:0; overflow-x:auto; scrollbar-width:none}
   #panel-broker_trading .bt-chip-row-sm::-webkit-scrollbar{display:none}
   #panel-broker_trading .bt-chip-sm{flex-shrink:0}
-  /* 券商走勢：匯出只留圖示（名稱在 title） */
-  #panel-broker_trading .bt-card-head .bt-export-btn{font-size:0; gap:0; width:34px; height:34px; padding:0; justify-content:center}
-  #panel-broker_trading .bt-card-head .bt-export-btn svg{width:14px; height:14px}
 }
 
 /* 手機篩選列：幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */
 @media (max-width:768px){ #panel-broker_trading .bt-filters{gap:10px 12px} }
+
+/* 窄手機：標題＋12M／24M／36M＋匯出要維持同一列（使用者定案）。389 以下收窄間距跟左右留白，
+   359 以下（320 寬）再放不下「匯出」兩字，只留圖示（名稱在 title） */
+@media (max-width:389px){
+  #panel-broker_trading .bt-card-head{gap:6px}
+  #panel-broker_trading .bt-card-head .bt-chip-sm{padding:4px 7px}
+  #panel-broker_trading .bt-card-head .bt-export-btn{padding:6px 10px}
+}
+@media (max-width:359px){
+  #panel-broker_trading .bt-card-head .bt-chip-sm{padding:4px 6px}
+  #panel-broker_trading .bt-card-head .bt-export-btn{font-size:0; gap:0; padding:6px 8px}
+}

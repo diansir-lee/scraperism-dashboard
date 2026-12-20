@@ -47,8 +47,6 @@
 .dt-head > [class*="controls-row"] > [class*="-export-btn"]{height:34px; box-sizing:border-box}
 @media (max-width:768px){
   .dt-head:has(+ .dt-bar [class$="-flabel"]:is(.mt-slice *)), .dt-bar:has([class$="-flabel"]:is(.mt-slice *)){margin-bottom:18px}
-  /* 手機上標題列擠了標題＋筆數＋匯出：匯出只留下載圖示（名稱留在 title），使用者定案 */
-  .dt-head > [class*="controls-row"] > [class*="-export-btn"]{font-size:0 !important; gap:0 !important; padding:0 !important; width:34px; justify-content:center}
 }
 
 /* ── 卡片 ── */

@@ -229,7 +229,16 @@ html[data-theme="dark"] #panel-sbk_trading{
 @media (max-width:768px){
   #panel-sbk_trading .sbk-header{flex-wrap:wrap}
   #panel-sbk_trading .sbk-filters{gap:10px 12px}
-  /* 市佔率走勢：匯出只留圖示（名稱在 title） */
-  #panel-sbk_trading .sbk-card-head .sbk-export-btn{font-size:0; gap:0; width:34px; height:34px; padding:0; justify-content:center}
-  #panel-sbk_trading .sbk-card-head .sbk-export-btn svg{width:14px; height:14px}
+}
+
+/* 窄手機：標題＋12M／24M／36M＋匯出要維持同一列（使用者定案）。389 以下收窄間距跟左右留白，
+   359 以下（320 寬）再放不下「匯出」兩字，只留圖示（名稱在 title） */
+@media (max-width:389px){
+  #panel-sbk_trading .sbk-card-head{gap:6px}
+  #panel-sbk_trading .sbk-card-head .sbk-toggle-btn{padding:4px 7px}
+  #panel-sbk_trading .sbk-card-head .sbk-export-btn{padding:6px 10px}
+}
+@media (max-width:359px){
+  #panel-sbk_trading .sbk-card-head .sbk-toggle-btn{padding:4px 6px}
+  #panel-sbk_trading .sbk-card-head .sbk-export-btn{font-size:0; gap:0; padding:6px 8px}
 }

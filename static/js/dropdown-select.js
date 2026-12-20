@@ -146,11 +146,11 @@ function initPanelFilters(root = document) {
 
 // 筆數選單＋匯出有沒有被擠到下一行。兩種排法：
 //   - 包在自己的一列（class 含 controls-row）：整列跟前一個兄弟比，換行了就給整列
-//     .tbl-ctrl-wrapped（佔滿一行、靠左、顯示「筆數」、匯出只留圖示）。
+//     .tbl-ctrl-wrapped（佔滿一行、靠左、顯示「筆數」）。
 //   - 跟其他控制項同一層（sfb_margin）：在前面插一個換行點 .tbl-break，換行了就給那一列
 //     .tbl-ctrl-wrapped-inline，換行點撐滿一行，筆數以後的元件排到下一行靠左。
-// 判斷一律先拿掉 class、用「放在右側」的完整樣子量——不然縮成圖示後變窄，又會擠回上一行
-// 來回跳。
+// 判斷一律先拿掉 class、用「放在右側」的完整樣子量——不然換行後的樣子會影響
+// 判斷，來回跳。
 function tableControlsLayout(sel) {
   const wrap = sel.closest('.dropdown-select-wrap')
   if (!wrap || wrap.dataset.ctrlLayout) return
