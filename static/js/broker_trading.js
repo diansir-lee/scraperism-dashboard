@@ -428,12 +428,8 @@ function btExportTrendXlsx() {
   exportTableXlsx(xlsxFilename(['券商成交量', '市占率走勢', modeLabel], _btTrendPeriods[0], _btTrendPeriods[_btTrendPeriods.length - 1]), '市占率走勢', headers, dataRows)
 }
 
-// 電腦版每條線尾端寫「名稱 最新值」；手機太窄，最新值改寫在 chip 上
-const _btNarrow = window.matchMedia('(max-width:768px)')
-_btNarrow.addEventListener('change', () => { if (_btTrendChart && _btTrendPeriods.length) btTrendRenderChart(_btTrendPeriods, _btTrendSeries) })
-
 function btTrendRenderChart(periods, series) {
-  // 圖下方的券商 chip 就是圖例，不另外畫
+  // 圖下方的券商標籤就是圖例，不另外畫；電腦版線尾寫「名稱 最新值」，手機改寫在標籤上
   _btTrendChart = tsDrawChart(_btTrendChart, {
     canvas: document.getElementById('bt-trend-chart'),
     labels: periods.map(p => btFmtPeriod(p)),
@@ -442,7 +438,7 @@ function btTrendRenderChart(periods, series) {
       color: tsCompareColor(_btTrendSelected.find(x => x.code === s.family_code)?.slot ?? 0),
     })),
     unit: '%',
-    endLabels: !_btNarrow.matches,
+    endLabels: true,
   })
 }
 
@@ -460,77 +456,26 @@ function btTrendRemoveBroker(code) {
   btTrendLoadChart()
 }
 
+// 圖下方的券商標籤＋「新增」（共用的 tsComparePicker）
+let _btTrendPicker = null
 function btTrendRenderChips() {
-  const el = document.getElementById('bt-trend-chips')
-  // 最新值＝目前區間最後一個有值的月份（跟電腦版線尾標籤同一個數字）
-  const latest = code => {
-    const s = _btTrendSeries.find(x => x.family_code === code); if (!s) return '-'
-    for (let i = s.data.length - 1; i >= 0; i--) if (s.data[i] != null) return s.data[i].toFixed(2) + '%'
-    return '-'
+  if (!_btTrendPicker) {
+    _btTrendPicker = tsComparePicker(document.getElementById('bt-trend-legend'), {
+      noun: '券商',
+      selected: () => _btTrendSelected.map(s => ({ key: s.code, name: s.name, slot: s.slot })),
+      options: () => _btTrendFamilies.map(f => ({
+        key: f.code, name: f.name, code: f.code, hint: f.share ? (f.share * 100).toFixed(2) + '%' : '',
+      })),
+      // 最新值＝目前區間最後一個有值的月份（跟電腦版線尾標籤同一個數字）
+      latest: code => tsLatestText(_btTrendSeries.find(x => x.family_code === code)?.data, '%'),
+      onAdd: code => { const f = _btTrendFamilies.find(x => x.code === code); if (f) btTrendAddBroker(f.code, f.name) },
+      onRemove: code => btTrendRemoveBroker(code),
+    })
   }
-  el.innerHTML = _btTrendSelected.map(s =>
-    `<span class="bt-broker-chip" style="${tsCompareChipStyle(s.slot)}">
-      ${tsCompareSwatch(s.slot)}${s.name}<span class="bt-chip-val">${latest(s.code)}</span>
-      <button class="bt-chip-remove" onclick="btTrendRemoveBroker('${s.code}')" title="移除" aria-label="移除 ${s.name}">×</button>
-    </span>`
-  ).join('')
+  _btTrendPicker.render()
 }
-
-function btTrendSearchUpdate() {
-  const q = document.getElementById('bt-trend-search').value.trim().toLowerCase()
-  const added = new Set(_btTrendSelected.map(s => s.code))
-  const all = q
-    ? _btTrendFamilies.filter(f => f.name.includes(q) || f.code.toLowerCase().includes(q))
-    : _btTrendFamilies
-  const sorted = [...all.filter(f => !added.has(f.code)), ...all.filter(f => added.has(f.code))]
-  btRenderTrendDropdown(sorted)
-}
-
-function btRenderTrendDropdown(results) {
-  const dd = document.getElementById('bt-trend-dropdown')
-  if (!results.length) { dd.innerHTML = '<div class="bt-drop-empty">找不到符合的券商</div>'; return }
-  const added = new Set(_btTrendSelected.map(s => s.code))
-  dd.innerHTML = results.map(f =>
-    `<div class="bt-drop-item${added.has(f.code) ? ' added' : ''}"
-          onmousedown="btTrendPickBroker('${f.code}','${f.name.replace(/'/g, "\\'")}')">
-      <span>${f.name} <span class="bt-drop-code">${f.code}</span></span>
-      <span class="bt-drop-code">${f.share ? (f.share * 100).toFixed(2) + '%' : ''}</span>
-    </div>`
-  ).join('')
-  dd.classList.add('open')
-}
-
-function btTrendPickBroker(code, name) {
-  if (_btTrendSelected.find(s => s.code === code)) return   // 已經在比較的灰掉、點了不動
-  btTrendAddBroker(code, name)
-  btTrendToggleAdd(false)
-}
-
-// 「新增」：從圖下方整列的左緣往上展開搜尋框＋券商清單
-function btTrendToggleAdd(open) {
-  const pop = document.getElementById('bt-trend-add-pop')
-  const btn = document.getElementById('bt-trend-add-btn')
-  if (!pop || !btn) return
-  pop.hidden = !open
-  btn.setAttribute('aria-expanded', open)
-  const search = document.getElementById('bt-trend-search')
-  search.value = ''
-  if (open) { btTrendSearchUpdate(); search.focus() }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  const search = document.getElementById('bt-trend-search')
-  const btn = document.getElementById('bt-trend-add-btn')
-  if (!search || !btn) return
-  search.addEventListener('input', btTrendSearchUpdate)
-  btn.addEventListener('click', () => btTrendToggleAdd(btn.getAttribute('aria-expanded') !== 'true'))
-  document.addEventListener('click', e => {
-    if (btn.getAttribute('aria-expanded') === 'true' && !e.target.closest('.bt-add-wrap')) btTrendToggleAdd(false)
-  })
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { btTrendToggleAdd(false); btn.focus() }
-  })
-})
+// 還沒選券商（或清單載入失敗）時「新增」也要在
+document.addEventListener('DOMContentLoaded', btTrendRenderChips)
 
 document.addEventListener('themechange', () => { if (_btTrendChart) btTrendLoadChart() })
 

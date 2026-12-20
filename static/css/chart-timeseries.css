@@ -97,3 +97,52 @@ html[data-theme="dark"]{
 }
 /* 標籤裡的色線：標籤文字一律用一般文字色（黃、粉在白底上字會看不清楚），顏色只放在這條線上 */
 .ts-cmp-sw{display:inline-block;width:12px;height:3px;border-radius:2px;flex-shrink:0;vertical-align:middle;margin-right:6px}
+
+/* ── 比較圖的選取標籤列（chart-timeseries.js 的 tsComparePicker）──────────────
+   放在圖下方、就是圖例：標籤＝色線＋名稱＋×，最後一顆虛線框「＋ 新增」，
+   點了從整列左緣往上展開搜尋框＋清單。顏色用全站變數（各面板的 surface／border／
+   text／primary token 值跟它一樣）。標籤上的最新值只在手機出現，電腦版寫在線尾。 */
+.ts-cmp-legend{position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:16px}
+.ts-cmp-chips{display:contents}
+.ts-cmp-chip{
+  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; line-height:1.4;
+  padding:3px 6px 3px 10px; border-radius:999px; border:1px solid; white-space:nowrap; color:var(--tx1);
+}
+.ts-cmp-val{display:none; color:var(--tx2); font-variant-numeric:tabular-nums}
+.ts-cmp-remove{appearance:none; border:0; background:transparent; color:var(--tx2); font:inherit; font-size:13px; line-height:1; cursor:pointer; padding:0 2px}
+.ts-cmp-remove:hover{color:var(--tx1)}
+.ts-cmp-add-wrap{display:contents}
+.ts-cmp-add{
+  appearance:none; display:inline-flex; align-items:center; gap:4px; font:inherit; font-size:11.5px; font-weight:600; line-height:1.4;
+  padding:3px 11px 3px 9px; border-radius:999px; border:1px dashed color-mix(in srgb, var(--tx3) 70%, transparent);
+  background:transparent; color:var(--tx2); cursor:pointer; transition:border-color .15s, color .15s;
+}
+.ts-cmp-add:hover, .ts-cmp-add[aria-expanded="true"]{border-color:var(--blue); color:var(--blue)}
+.ts-cmp-add svg{width:12px; height:12px}
+.ts-cmp-pop{
+  position:absolute; left:0; bottom:calc(100% + 6px); width:min(280px, 100%); z-index:30; box-sizing:border-box;
+  background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--ts-shadow); padding:8px;
+}
+.ts-cmp-pop[hidden]{display:none}
+.ts-cmp-search{position:relative}
+.ts-cmp-search svg{position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--tx3); pointer-events:none}
+.ts-cmp-search input{
+  width:100%; height:34px; box-sizing:border-box; appearance:none; border:1px solid var(--line); border-radius:7px; background:var(--card);
+  color:var(--tx1); font:inherit; font-size:13px; padding:0 10px 0 30px;
+}
+.ts-cmp-search input:focus{outline:none; border-color:var(--blue)}
+.ts-cmp-list{margin-top:6px; max-height:240px; overflow-y:auto}
+.ts-cmp-item{
+  appearance:none; border:0; background:transparent; width:100%; text-align:left; font:inherit;
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; border-radius:6px;
+  font-size:12.5px; cursor:pointer; color:var(--tx1);
+}
+.ts-cmp-item:hover{background:var(--line2)}
+.ts-cmp-item.added{opacity:.4; cursor:default}
+.ts-cmp-item.added:hover{background:transparent}
+.ts-cmp-sub{color:var(--tx3); font-size:11px; font-variant-numeric:tabular-nums}
+.ts-cmp-none{padding:10px 12px; font-size:12.5px; color:var(--tx3)}
+@media (max-width:768px){
+  .ts-cmp-val{display:inline}
+  .ts-cmp-item{padding:10px 12px}
+}

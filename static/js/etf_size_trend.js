@@ -134,7 +134,6 @@ async function estLoadTrend() {
     // 預設 Top5——就是規模排行前 5 名，跟表格同一套排序依據，不是另外挑的。
     _estAll.slice(0, 5).forEach(e => estAddEtf(e.code, false))
     estInitRangeControls()
-    estInitSearch()
     mtBindSlice('est-mslice', v => { _estMSlice = v; estRenderMobileTable() })
   }
   estLoadChart()
@@ -197,29 +196,34 @@ function estInitRangeControls() {
   }
 }
 
+// 沒選 ETF 時卡片照樣留著（「新增」在卡片裡），只把圖換成提示
 async function estLoadChart() {
-  const card = document.getElementById('est-chips')?.closest('.est-card')
-  if (!_estSelected.length) {
-    if (card) card.querySelector('.est-chart-canvas').style.display = 'none'
-    return
-  }
-  if (card) card.querySelector('.est-chart-canvas').style.display = 'block'
+  const empty = !_estSelected.length
+  document.querySelector('#panel-etf_size_trend .est-chart-canvas').style.display = empty ? 'none' : ''
+  document.getElementById('est-chart-empty').style.display = empty ? 'flex' : 'none'
+  if (empty) { _estSeries = new Map(); estRenderChips(); return }
   const d = await estFetchTrend(_estRangeM)
   if (d) estRenderChart(d.labels, d.etfs)
 }
 
+let _estSeries = new Map()   // code → 目前區間的規模（億），手機標籤上的最新值用
 function estRenderChart(labels, etfs) {
-  // 上方的 ETF 標籤就是圖例，不另外畫；規模原始單位元，換成億
+  // 圖下方的 ETF 標籤就是圖例，不另外畫；電腦版線尾寫「簡稱 最新值」，手機改寫在標籤上。規模原始單位元，換成億
   const byCode = new Map(etfs.map(e => [e.code, e]))
+  _estSeries = new Map(_estSelected.map(sel => {
+    const e = byCode.get(sel.code)
+    return [sel.code, e ? e.sizes.map(v => v == null ? null : v / 1e8) : []]
+  }))
   _estChart = tsDrawChart(_estChart, {
     canvas: document.getElementById('est-chart'),
     labels,
-    series: _estSelected.map(sel => {
-      const e = byCode.get(sel.code)
-      return { label: sel.label, color: tsCompareColor(sel.slot), data: e ? e.sizes.map(v => v == null ? null : v / 1e8) : [] }
-    }),
+    series: _estSelected.map(sel => ({
+      label: sel.label, endLabel: sel.name, color: tsCompareColor(sel.slot), data: _estSeries.get(sel.code),
+    })),
     unit: '億',
+    endLabels: true,
   })
+  estRenderChips()
 }
 
 function estAddEtf(code, reload = true) {
@@ -227,7 +231,7 @@ function estAddEtf(code, reload = true) {
   if (_estSelected.length >= TS_COMPARE_MAX) { showToast(`最多同時比較 ${TS_COMPARE_MAX} 檔 ETF`); return }
   const e = _estAll.find(x => x.code === code)
   if (!e) return
-  _estSelected.push({ code, label: `${code} ${estDisplayName(e)}`, slot: tsCompareFreeSlot(_estSelected.map(s => s.slot)) })
+  _estSelected.push({ code, name: estDisplayName(e), label: `${code} ${estDisplayName(e)}`, slot: tsCompareFreeSlot(_estSelected.map(s => s.slot)) })
   estRenderChips()
   if (reload) estLoadChart()
 }
@@ -238,62 +242,20 @@ function estRemoveEtf(code) {
   estLoadChart()
 }
 
+// 圖下方的 ETF 標籤＋「新增」（共用的 tsComparePicker）
+let _estPicker = null
 function estRenderChips() {
-  const el = document.getElementById('est-chips')
-  if (!el) return
-  if (!_estSelected.length) {
-    el.innerHTML = '<span style="font-size:12px;color:var(--est-text-muted)">尚未選擇 ETF</span>'
-    return
+  if (!_estPicker) {
+    _estPicker = tsComparePicker(document.getElementById('est-legend'), {
+      noun: ' ETF ',
+      selected: () => _estSelected.map(s => ({ key: s.code, name: s.label, slot: s.slot })),
+      options: () => _estAll.map(e => ({ key: e.code, name: estDisplayName(e), code: e.code })),
+      latest: code => tsLatestText(_estSeries.get(code), '億'),
+      onAdd: code => estAddEtf(code),
+      onRemove: code => estRemoveEtf(code),
+    })
   }
-  el.innerHTML = _estSelected.map(s =>
-    `<span class="est-etf-chip" style="${tsCompareChipStyle(s.slot)}">
-      ${tsCompareSwatch(s.slot)}${s.label}
-      <button class="est-chip-remove" onclick="estRemoveEtf('${s.code}')" title="移除">×</button>
-    </span>`
-  ).join('')
-}
-
-function estInitSearch() {
-  const search = document.getElementById('est-search')
-  if (search && !search.dataset.bound) {
-    search.dataset.bound = '1'
-    search.addEventListener('input', estSearchUpdate)
-    search.addEventListener('focus', estSearchUpdate)
-    search.addEventListener('blur', () => setTimeout(estCloseDropdown, 150))
-  }
-}
-
-function estSearchUpdate() {
-  const q = document.getElementById('est-search').value.trim().toLowerCase()
-  const results = q
-    ? _estAll.filter(e => e.code.toLowerCase().includes(q) || estDisplayName(e).toLowerCase().includes(q))
-    : _estAll
-  estRenderDropdown(results)
-}
-
-function estRenderDropdown(results) {
-  const dd = document.getElementById('est-dropdown')
-  if (!dd) return
-  if (!results.length) { dd.classList.remove('open'); return }
-  const added = new Set(_estSelected.map(s => s.code))
-  dd.innerHTML = results.slice(0, 50).map(e =>
-    `<div class="est-drop-item${added.has(e.code) ? ' added' : ''}"
-          onmousedown="estPickEtf('${e.code}')">
-      <span class="est-drop-code">${e.code}</span>
-      <span>${estDisplayName(e)}</span>
-    </div>`
-  ).join('')
-  dd.classList.add('open')
-}
-
-function estPickEtf(code) {
-  estAddEtf(code)
-  document.getElementById('est-search').value = ''
-  estCloseDropdown()
-}
-
-function estCloseDropdown() {
-  document.getElementById('est-dropdown')?.classList.remove('open')
+  _estPicker.render()
 }
 
 // ── 排行表 ────────────────────────────────────────────────────────────────

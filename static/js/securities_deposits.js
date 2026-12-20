@@ -119,9 +119,23 @@ function sdDrawChart() {
     series: [{ label: '證券劃撥存款月底餘額', color: tsSeriesColor(), data: d.month_end_balance.slice(-n) }],
     unit: '億',
   })
+  sdRenderSummary()
 }
 
 document.addEventListener('themechange', () => { if (_sdChart) sdDrawChart() })
+
+// ── 摘要卡（走勢圖右邊，比照 margin_balance）─────────────────────────────────
+// 內容由共用的 tsLevelSummaryHtml()（chart-timeseries.js，period:'month'）產生：最新一期月底餘額
+// （較上月）、跟著走勢圖 12M／24M／36M 的區間最高／最低／平均、今年以來增減。數字跟圖上同一條序列。
+function sdRenderSummary() {
+  const box = document.getElementById('sd-summary')
+  if (!box || !_sdTrendData) return
+  const d = _sdTrendData
+  const all = d.labels.map((label, i) => ({ label, v: d.month_end_balance[i] })).filter(r => r.v != null)
+  const n = _sdRange > 0 ? _sdRange : d.labels.length
+  const shown = d.labels.slice(-n).map((label, i) => ({ label, v: d.month_end_balance.slice(-n)[i] })).filter(r => r.v != null)
+  box.innerHTML = tsLevelSummaryHtml({ p: 'sd', daily: all, shown, unit: '億', digits: 2, period: 'month' })
+}
 
 // ── Monthly table ─────────────────────────────────────────────────────────────
 

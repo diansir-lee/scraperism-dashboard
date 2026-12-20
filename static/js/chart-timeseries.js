@@ -4,8 +4,8 @@
 // 各模組只準備資料，畫法全部在這裡：
 //   _xxChart = tsDrawChart(_xxChart, {
 //     canvas, kind: 'line'|'bar'|'stack'|'stackbar', axis: 'month'|'day',
-//     labels, series: [{ label, color, data, colors? }], unit: '億'|'%'|'萬'|'戶'|'',
-//                         colors：柱狀圖每根柱子各自的顏色（可省略）
+//     labels, series: [{ label, color, data, colors?, endLabel? }], unit: '億'|'%'|'萬'|'戶'|'',
+//                         colors：柱狀圖每根柱子各自的顏色（可省略）；endLabel：線尾標籤用的短名稱（可省略，預設 label）
 //     stacked,             // 可省略：kind:'bar' 時改成堆疊柱狀圖
 //     legendEl,            // 可省略：有券商／ETF 選取標籤的圖，標籤就是圖例
 //     fmtTick, fmtTip,     // 可省略：預設「整數千分位＋空格＋單位」／「兩位小數＋單位」；fmtTip(v, dataPoint)
@@ -13,7 +13,7 @@
 //     connect,             // 可省略，只用在 stackbar：同一類別的上緣用淡虛線連到下一根（年度那種根數少的）
 //     xSub,                // 可省略，只用在年資料：i => X 軸第二行小字（例如最新一年「至 11 月」）
 //     surface,             // 可省略，只用在 stackbar：段與段之間縫隙的顏色＝卡片底色
-//     endLabels,           // 可省略，只用在 line：每條線尾端寫「名稱 最新值」（比較圖的電腦版）
+//     endLabels,           // 可省略，只用在 line：每條線尾端寫「名稱 最新值」（比較圖；手機自動不畫）
 //   })
 // 規則（panel-ui-system.md「時序圖模板」）：
 //   - 線 2px、tension .3；月資料每期 3px 圓點，日資料點太密不畫；hover 5px 圓點＋垂直虛線
@@ -78,19 +78,25 @@ function tsMovingAvg(data, n = TS_MA_DAYS) {
   return out
 }
 
-// 日資料餘額型（margin_balance、unrestricted_margin）走勢圖右邊的摘要卡內容，
-// 版面比照 market_amount 的摘要（.<p>-stats／.<p>-stat，各面板自己的 token）：
-//   最新一日（寬）：較前日、較前 20 日均值
+// 餘額型走勢圖右邊的摘要卡內容：日資料（margin_balance、unrestricted_margin）、
+// 月資料（securities_deposits，period:'month'）。版面比照 market_amount 的摘要
+// （.<p>-stats／.<p>-stat，各面板自己的 token）：
+//   最新一日（寬）：較前日、較前 20 日均值；月資料是「最新一期」：較上月，不算均值
 //   區間最高／最低／平均：跟著走勢圖目前的區間，去年灰色對照柱不算
-//   今年以來：最新一日跟去年最後一個交易日比；沒有去年資料時跟資料第一天比
+//   今年以來：最新一期跟去年最後一期比；沒有去年資料時跟資料第一期比
 // 餘額用增減百分比；單位是 % 的比率（維持率、占市值比重）用「百分點」差，比率的百分比變化沒意義。
 //   p      面板 class 前綴（'mb'）
-//   daily  全部有值的交易日 [{ label:'YYYY/MM/DD', v }]，遞增
-//   shown  走勢圖目前區間內、不含去年對照的交易日 [{ label, v }]
+//   daily  全部有值的期別 [{ label:'YYYY/MM/DD'（月資料 'YYYY/MM'）, v }]，遞增
+//   shown  走勢圖目前區間內、不含去年對照的期別 [{ label, v }]
 //   unit   '億'｜'%'；digits 最新一日的小數位；rangeDigits 區間數字的小數位
-//   maName 均值的名稱（'均餘額'），maDays 預設 TS_MA_DAYS
-function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0, maName = '均值', maDays = TS_MA_DAYS }) {
+//   maName 均值的名稱（'均餘額'），maDays 預設 TS_MA_DAYS（月資料不算均值）
+//   period 'day'（預設）｜'month'：決定「最新一日／前日／個交易日／首日」這些詞
+function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0, maName = '均值', maDays = TS_MA_DAYS, period = 'day' }) {
   if (!daily.length || !shown.length) return ''
+  const W = period === 'month'
+    ? { latest: '最新一期', prev: '上月', count: '個月', first: '首月' }
+    : { latest: '最新一日', prev: '前日', count: '個交易日', first: '首日' }
+  if (period === 'month') maDays = 0
   const isPt = unit === '%'
   const num = (v, d) => `${tsFmtNum(v, d)}${isPt ? '%' : ` ${unit}`}`
   const chg = (a, b) => {
@@ -111,17 +117,17 @@ function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0
 
   const last = daily[daily.length - 1], prev = daily[daily.length - 2]
   // 均值是今天以前的 maDays 個交易日（不含今天），所以寫「前 20 日」
-  const win = daily.slice(-maDays - 1, -1)
-  const ma = win.length === maDays ? win.reduce((s, r) => s + r.v, 0) / maDays : null
-  const note = `較前日 ${chg(last.v, prev?.v)}`
+  const win = maDays > 0 ? daily.slice(-maDays - 1, -1) : []
+  const ma = maDays > 0 && win.length === maDays ? win.reduce((s, r) => s + r.v, 0) / maDays : null
+  const note = `較${W.prev} ${chg(last.v, prev?.v)}`
     + (ma != null ? `<br>較前 ${maDays} 日${maName} ${chg(last.v, ma)}（${maName} ${num(ma, isPt ? digits : 0)}）` : '')
-  const head = stat(`最新一日（${last.label}）`, ...big(last.v, digits), note, '', true)
+  const head = stat(`${W.latest}（${last.label}）`, ...big(last.v, digits), note, '', true)
 
   const hi = shown.reduce((a, b) => b.v > a.v ? b : a)
   const lo = shown.reduce((a, b) => b.v < a.v ? b : a)
   const avg = shown.reduce((s, r) => s + r.v, 0) / shown.length
   const span = `<span class="${p}-nowrap">${shown[0].label} –</span> <span class="${p}-nowrap">${shown[shown.length - 1].label}</span>`
-    + `<br>${shown.length} 個交易日`
+    + `<br>${shown.length} ${W.count}`
   const range = stat('區間最高', ...big(hi.v, rangeDigits), hi.label, `${p}-up`)
               + stat('區間最低', ...big(lo.v, rangeDigits), lo.label, `${p}-down`)
               + stat('區間平均', ...big(avg, rangeDigits), span)
@@ -132,8 +138,8 @@ function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0
   const diff = last.v - from.v
   const sign = diff > 0 ? '+' : diff < 0 ? '−' : ''
   const dcls = diff > 0 ? `${p}-up` : diff < 0 ? `${p}-down` : ''
-  const fromName = base ? '去年底' : '首日'
-  const ytdNote = (isPt ? '' : `較${base ? '去年底' : '首日'} ${chg(last.v, from.v)}<br>`)
+  const fromName = base ? '去年底' : W.first
+  const ytdNote = (isPt ? '' : `較${fromName} ${chg(last.v, from.v)}<br>`)
     + `${fromName} ${num(from.v, isPt ? digits : rangeDigits)}`
   const ytd = stat(base ? `${year} 年以來` : `${from.label} 以來`,
     sign + tsFmtNum(Math.abs(diff), isPt ? digits : rangeDigits), isPt ? '百分點' : unit, ytdNote, dcls)
@@ -161,6 +167,85 @@ const tsCompareSwatch = slot => `<i class="ts-cmp-sw" style="background:var(--ts
 
 const tsFmtTick = unit => v => unit === '%' ? `${tsFmtNum(v, 0)}%` : unit ? `${tsFmtNum(v, 0)} ${unit}` : tsFmtNum(v, 0)
 const tsFmtTip  = unit => v => v == null ? '-' : unit === '%' ? `${tsFmtNum(v, 2)}%` : unit ? `${tsFmtNum(v, 2)} ${unit}` : tsFmtNum(v, 2)
+// 序列最後一個有值的數字（格式同 tooltip）；沒有值回 '-'
+function tsLatestText(data, unit) {
+  for (let i = (data || []).length - 1; i >= 0; i--) if (data[i] != null) return tsFmtTip(unit)(data[i])
+  return '-'
+}
+
+// ── 比較圖的選取標籤列（放在圖下方，就是圖例）────────────────────────────
+// 每顆標籤＝色線＋名稱（手機多帶最新值，電腦版最新值寫在線尾 endLabels）＋×；
+// 最後一顆虛線框「＋ 新增」，點了從整列左緣往上展開搜尋框＋清單（Esc／點外面關閉），
+// 已經在比較的排到最後、灰掉。樣式在 chart-timeseries.css 的 .ts-cmp-*。
+//   const picker = tsComparePicker(el, {
+//     noun: '券商',                                     // 搜尋框「搜尋券商名稱或代號」、清單空時「找不到符合的券商」
+//     placeholder: '搜尋投信名稱',                      // 可省略：沒有代號可搜時改寫搜尋框提示
+//     selected: () => [{ key, name, slot }],            // 目前選的（順序＝標籤順序）
+//     options:  () => [{ key, name, code?, hint? }],    // 搜尋清單；code 名稱後小字、hint 右側小字
+//     latest:   key => '18.68%',                        // 手機標籤上的最新值（可省略）
+//     onAdd: key => …, onRemove: key => …,
+//   })
+//   picker.render()   // 選取或資料變了就呼叫
+function tsComparePicker(el, o) {
+  if (!el) return { render() {} }
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  el.classList.add('ts-cmp-legend')
+  el.innerHTML = `<span class="ts-cmp-chips"></span>
+    <div class="ts-cmp-add-wrap">
+      <button type="button" class="ts-cmp-add" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新增
+      </button>
+      <div class="ts-cmp-pop" hidden>
+        <div class="ts-cmp-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="text" autocomplete="off" placeholder="${esc(o.placeholder || `搜尋${o.noun}名稱或代號`)}" aria-label="搜尋${esc(o.noun)}">
+        </div>
+        <div class="ts-cmp-list"></div>
+      </div>
+    </div>`
+  const chips = el.querySelector('.ts-cmp-chips'), btn = el.querySelector('.ts-cmp-add')
+  const pop = el.querySelector('.ts-cmp-pop'), input = pop.querySelector('input'), list = pop.querySelector('.ts-cmp-list')
+  const renderList = () => {
+    const q = input.value.trim().toLowerCase()
+    const sel = new Set(o.selected().map(s => String(s.key)))
+    const hit = o.options().filter(x => !q || String(x.name).toLowerCase().includes(q) || String(x.code ?? '').toLowerCase().includes(q))
+    const rows = [...hit.filter(x => !sel.has(String(x.key))), ...hit.filter(x => sel.has(String(x.key)))].slice(0, 100)
+    list.innerHTML = rows.length ? rows.map(x => {
+      const on = sel.has(String(x.key))
+      return `<button type="button" class="ts-cmp-item${on ? ' added' : ''}" data-key="${esc(x.key)}"${on ? ' aria-disabled="true"' : ''}>
+        <span>${esc(x.name)}${x.code ? ` <span class="ts-cmp-sub">${esc(x.code)}</span>` : ''}</span>${x.hint ? `<span class="ts-cmp-sub">${esc(x.hint)}</span>` : ''}</button>`
+    }).join('') : `<div class="ts-cmp-none">找不到符合的${esc(o.noun)}</div>`
+  }
+  const setOpen = open => {
+    pop.hidden = !open
+    btn.setAttribute('aria-expanded', open)
+    input.value = ''
+    if (open) { renderList(); input.focus() }
+  }
+  btn.addEventListener('click', () => setOpen(pop.hidden))
+  input.addEventListener('input', renderList)
+  list.addEventListener('click', e => {
+    const b = e.target.closest('.ts-cmp-item')
+    if (!b || b.classList.contains('added')) return
+    setOpen(false)
+    o.onAdd(b.dataset.key)
+  })
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('.ts-cmp-remove')
+    if (b) o.onRemove(b.dataset.key)
+  })
+  document.addEventListener('click', e => { if (!pop.hidden && e.target.isConnected && !el.contains(e.target)) setOpen(false) })
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { setOpen(false); btn.focus() } })
+  return {
+    render() {
+      chips.innerHTML = o.selected().map(s => {
+        const v = o.latest ? o.latest(s.key) : null
+        return `<span class="ts-cmp-chip" style="${tsCompareChipStyle(s.slot)}">${tsCompareSwatch(s.slot)}${esc(s.name)}${v != null ? `<span class="ts-cmp-val">${esc(v)}</span>` : ''}<button type="button" class="ts-cmp-remove" data-key="${esc(s.key)}" title="移除" aria-label="移除 ${esc(s.name)}">×</button></span>`
+      }).join('')
+      if (!pop.hidden) renderList()
+    },
+  }
+}
 
 // ── 月資料 X 軸 ──────────────────────────────────────────────────────────────
 // labels 是 'YYYY/MM'。從第一期起算每 step 期標一次（起點一定有標籤）；
@@ -327,6 +412,14 @@ const tsStackConnectPlugin = {
 // 右側留白由 tsDrawChart 量最寬的標籤算出（layout.padding.right）。
 const TS_END_LEAD = 24   // 最後一點 → 標籤文字的距離（引線 7→12→19px）
 const TS_END_GAP  = 16   // 兩個標籤的最小垂直間距
+// 手機（≤768px）繪圖區太窄不畫，最新值改寫在選取標籤上（tsComparePicker 的 latest）；
+// 跨過 768px 時，開了 endLabels 的圖用上一次的設定自己重畫，模組不用處理。
+const TS_NARROW = window.matchMedia('(max-width:768px)')
+const _tsEndLabelCharts = new Set()
+TS_NARROW.addEventListener('change', () => _tsEndLabelCharts.forEach(ch => {
+  if (!ch.canvas) { _tsEndLabelCharts.delete(ch); return }   // 已 destroy
+  if (ch.canvas.isConnected && ch.$tsCfg) tsDrawChart(ch, ch.$tsCfg)
+}))
 const TS_END_NAME_FONT = `600 12px ${TS_FF}`
 const TS_END_VAL_FONT  = `700 12px ${TS_FF}`
 function tsLastIndex(data) {
@@ -340,7 +433,7 @@ function tsEndLabelWidth(canvas, series, fmt) {
   let w = 0
   series.forEach(s => {
     const j = tsLastIndex(s.data); if (j < 0) return
-    ctx.font = TS_END_NAME_FONT; const nw = ctx.measureText(s.label).width
+    ctx.font = TS_END_NAME_FONT; const nw = ctx.measureText(s.endLabel || s.label).width
     ctx.font = TS_END_VAL_FONT;  const vw = ctx.measureText(fmt(s.data[j])).width
     w = Math.max(w, nw + 6 + vw)
   })
@@ -356,7 +449,7 @@ const tsEndLabelPlugin = {
     chart.data.datasets.forEach((ds, i) => {
       const j = tsLastIndex(ds.data); if (j < 0) return
       const pt = chart.getDatasetMeta(i).data[j]; if (!pt) return
-      items.push({ name: ds.label, value: cfg.fmt(ds.data[j]), color: ds.borderColor, px: pt.x, py: pt.y, ly: pt.y })
+      items.push({ name: ds.tsEndName || ds.label, value: cfg.fmt(ds.data[j]), color: ds.borderColor, px: pt.x, py: pt.y, ly: pt.y })
     })
     items.sort((a, b) => a.py - b.py)
     for (let i = 1; i < items.length; i++) items[i].ly = Math.max(items[i].ly, items[i - 1].ly + TS_END_GAP)
@@ -475,7 +568,7 @@ function tsDrawChart(chart, cfg) {
   const one = labels.length === 1
 
   const yearly = monthly && labels.length > 0 && /^\d{4}$/.test(String(labels[0]))
-  const endLabels = !!cfg.endLabels && kind === 'line'
+  const endLabels = !!cfg.endLabels && kind === 'line' && !TS_NARROW.matches
   const surface = cfg.surface || (document.documentElement.getAttribute('data-theme') === 'dark' ? '#111827' : '#FFFFFF')
   const datasets = series.map((s, i) => {
     if (kind === 'stackbar') {
@@ -496,7 +589,7 @@ function tsDrawChart(chart, cfg) {
     }
     const stack = kind === 'stack'
     return {
-      type: 'line', label: s.label, data: s.data,
+      type: 'line', label: s.label, data: s.data, tsEndName: s.endLabel,
       borderColor: s.color, pointBackgroundColor: s.color, pointBorderColor: s.color,
       backgroundColor: stack ? tsAlpha(s.color, .82) : single ? tsAlpha(s.color, clr.fillAlpha) : s.color,
       fill: stack ? (i === 0 ? 'origin' : '-1') : single,
@@ -594,5 +687,6 @@ function tsDrawChart(chart, cfg) {
   tsFitDailyAxis(chart)
   tsFitYearlyAxis(chart)
   if (cfg.legendEl) tsRenderLegend(cfg.legendEl, kind === 'line' ? 'line' : 'sq', series)
+  if (cfg.endLabels) { chart.$tsCfg = cfg; _tsEndLabelCharts.add(chart) }
   return chart
 }

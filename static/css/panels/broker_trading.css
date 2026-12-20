@@ -198,51 +198,6 @@ html[data-theme="dark"] #panel-broker_trading{
 #panel-broker_trading .bt-chip-sm:hover:not(.active){color:var(--bt-text-primary)}
 #panel-broker_trading .bt-chip-sm.active{background:var(--bt-surface); color:var(--bt-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
 
-/* 圖下方：券商 chip（就是圖例）＋「新增」。新增的搜尋框從整列左緣往上展開 */
-#panel-broker_trading .bt-trend-legend{position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:16px}
-#panel-broker_trading .bt-broker-chips{display:contents}
-#panel-broker_trading .bt-broker-chip{
-  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
-  padding:3px 6px 3px 10px; border-radius:999px; border:1px solid; white-space:nowrap; color:var(--bt-text-primary);
-}
-#panel-broker_trading .bt-chip-remove{appearance:none; border:0; background:transparent; color:var(--bt-text-secondary); font:inherit; font-size:13px; line-height:1; cursor:pointer; padding:0 2px}
-/* chip 上的最新值只在手機出現（電腦版寫在線尾） */
-#panel-broker_trading .bt-chip-val{display:none; color:var(--bt-text-secondary); font-variant-numeric:tabular-nums}
-#panel-broker_trading .bt-add-btn{
-  appearance:none; display:inline-flex; align-items:center; gap:4px; font:inherit; font-size:11.5px; font-weight:600;
-  padding:3px 11px 3px 9px; border-radius:999px; border:1px dashed color-mix(in srgb, var(--bt-text-muted) 70%, transparent);
-  background:transparent; color:var(--bt-text-secondary); cursor:pointer; transition:border-color .15s, color .15s;
-}
-#panel-broker_trading .bt-add-btn:hover, #panel-broker_trading .bt-add-btn[aria-expanded="true"]{border-color:var(--bt-primary); color:var(--bt-primary)}
-#panel-broker_trading .bt-add-btn svg{width:12px; height:12px}
-#panel-broker_trading .bt-add-pop{
-  position:absolute; left:0; bottom:calc(100% + 6px); width:min(280px, 100%); z-index:30; box-sizing:border-box;
-  background:var(--bt-surface); border:1px solid var(--bt-border); border-radius:10px; box-shadow:var(--bt-shadow-hover); padding:8px;
-}
-#panel-broker_trading .bt-add-pop[hidden]{display:none}
-#panel-broker_trading .bt-add-pop .bt-dropdown{position:static; display:block; margin-top:6px; max-height:240px; border:0; border-radius:0; box-shadow:none}
-#panel-broker_trading .bt-drop-empty{padding:10px 12px; font-size:12.5px; color:var(--bt-text-muted)}
-
-#panel-broker_trading .bt-search-wrap{position:relative}
-#panel-broker_trading .bt-search-ic{position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--bt-text-muted); pointer-events:none}
-#panel-broker_trading .bt-search-input{
-  width:100%; height:34px; box-sizing:border-box; appearance:none; border:1px solid var(--bt-border); border-radius:7px; background:var(--bt-surface);
-  color:var(--bt-text-primary); font:inherit; font-size:13px; padding:0 10px 0 30px;
-}
-#panel-broker_trading .bt-search-input:focus{outline:none; border-color:var(--bt-primary)}
-#panel-broker_trading .bt-dropdown{
-  display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; max-height:260px; overflow-y:auto;
-  background:var(--bt-surface); border:1px solid var(--bt-border); border-radius:8px; box-shadow:var(--bt-shadow-hover);
-  z-index:20;
-}
-#panel-broker_trading .bt-dropdown.open{display:block}
-#panel-broker_trading .bt-drop-item{
-  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px;
-  font-size:12.5px; cursor:pointer; color:var(--bt-text-primary);
-}
-#panel-broker_trading .bt-drop-item:hover{background:var(--bt-surface-2)}
-#panel-broker_trading .bt-drop-item.added{opacity:.4; cursor:default}
-#panel-broker_trading .bt-drop-code{color:var(--bt-text-muted); font-size:11px}
 #panel-broker_trading .bt-chart-canvas{position:relative; flex:1 1 auto; min-height:320px; overflow:hidden}
 
 /* ── Loading / empty states ── */
@@ -264,11 +219,9 @@ html[data-theme="dark"] #panel-broker_trading{
   #panel-broker_trading .bt-chip-row-sm{max-width:100%; min-width:0; overflow-x:auto; scrollbar-width:none}
   #panel-broker_trading .bt-chip-row-sm::-webkit-scrollbar{display:none}
   #panel-broker_trading .bt-chip-sm{flex-shrink:0}
-  /* 券商走勢：匯出只留圖示（名稱在 title），chip 帶最新值 */
+  /* 券商走勢：匯出只留圖示（名稱在 title） */
   #panel-broker_trading .bt-card-head .bt-export-btn{font-size:0; gap:0; width:34px; height:34px; padding:0; justify-content:center}
   #panel-broker_trading .bt-card-head .bt-export-btn svg{width:14px; height:14px}
-  #panel-broker_trading .bt-chip-val{display:inline}
-  #panel-broker_trading .bt-drop-item{padding:10px 12px}
 }
 
 /* 手機篩選列：幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */

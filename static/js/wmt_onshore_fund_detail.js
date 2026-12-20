@@ -316,13 +316,6 @@ function wofdInitShareControls() {
       wofdShareLoadChart()
     })
   }
-  const search = document.getElementById('wofd-share-search')
-  if (search && !search.dataset.bound) {
-    search.dataset.bound = '1'
-    search.addEventListener('input', wofdShareSearchUpdate)
-    search.addEventListener('focus', wofdShareSearchUpdate)
-    search.addEventListener('blur', () => setTimeout(wofdCloseShareDropdown, 150))
-  }
 }
 
 async function wofdShareInit() {
@@ -333,6 +326,7 @@ async function wofdShareInit() {
   // 預設 Top5——就是規模排行前 5 名，跟右邊橫條圖同一套排序依據，不是另外挑的。
   _wofdShareAll.slice(0, 5).forEach(c => wofdShareAddCompany(c.name, false))
   if (d) wofdRenderShareChart(d.labels, d.companies)
+  else wofdShareLoadChart()   // 載入失敗：卡片留著，顯示提示跟「新增」
 }
 
 async function wofdShareFetchTrend() {
@@ -342,29 +336,29 @@ async function wofdShareFetchTrend() {
   } catch { return null }
 }
 
+// 沒選投信時卡片照樣留著（「新增」在卡片裡），只把圖換成提示
 async function wofdShareLoadChart() {
-  const card = document.getElementById('wofd-share-chips')?.closest('.wofd-card')
-  if (!_wofdShareSelected.length) {
-    if (card) card.querySelector('.wofd-chart-canvas').style.display = 'none'
-    return
-  }
-  if (card) card.querySelector('.wofd-chart-canvas').style.display = 'block'
+  const empty = !_wofdShareSelected.length
+  document.querySelector('#wofd-view-ranking .wofd-chart-canvas').style.display = empty ? 'none' : ''
+  document.getElementById('wofd-share-empty').style.display = empty ? 'flex' : 'none'
+  if (empty) { _wofdShareSeries = new Map(); wofdShareRenderChips(); return }
   const d = await wofdShareFetchTrend()
   if (d) wofdRenderShareChart(d.labels, d.companies)
 }
 
+let _wofdShareSeries = new Map()   // 投信名稱 → 目前區間的占有率，手機標籤上的最新值用
 function wofdRenderShareChart(labels, companies) {
-  // 上方的投信標籤就是圖例，不另外畫
+  // 圖下方的投信標籤就是圖例，不另外畫；電腦版線尾寫「名稱 最新值」，手機改寫在標籤上
   const byName = new Map(companies.map(c => [c.name, c]))
+  _wofdShareSeries = new Map(_wofdShareSelected.map(sel => [sel.name, byName.get(sel.name)?.share || []]))
   _wofdShareChart = tsDrawChart(_wofdShareChart, {
     canvas: document.getElementById('wofd-share-chart'),
     labels,
-    series: _wofdShareSelected.map(sel => {
-      const s = byName.get(sel.name)
-      return { label: sel.name, color: tsCompareColor(sel.slot), data: s ? s.share : [] }
-    }),
+    series: _wofdShareSelected.map(sel => ({ label: sel.name, color: tsCompareColor(sel.slot), data: _wofdShareSeries.get(sel.name) })),
     unit: '%',
+    endLabels: true,
   })
+  wofdShareRenderChips()
 }
 
 function wofdShareAddCompany(name, reload = true) {
@@ -381,49 +375,20 @@ function wofdShareRemoveCompany(name) {
   wofdShareLoadChart()
 }
 
+// 圖下方的投信標籤＋「新增」（共用的 tsComparePicker）
+let _wofdSharePicker = null
 function wofdShareRenderChips() {
-  const el = document.getElementById('wofd-share-chips')
-  if (!el) return
-  if (!_wofdShareSelected.length) {
-    el.innerHTML = '<span style="font-size:12px;color:var(--wofd-text-muted)">尚未選擇投信</span>'
-    return
+  if (!_wofdSharePicker) {
+    _wofdSharePicker = tsComparePicker(document.getElementById('wofd-share-legend'), {
+      noun: '投信', placeholder: '搜尋投信名稱',
+      selected: () => _wofdShareSelected.map(s => ({ key: s.name, name: s.name, slot: s.slot })),
+      options: () => _wofdShareAll.map(c => ({ key: c.name, name: c.name })),
+      latest: name => tsLatestText(_wofdShareSeries.get(name), '%'),
+      onAdd: name => wofdShareAddCompany(name),
+      onRemove: name => wofdShareRemoveCompany(name),
+    })
   }
-  el.innerHTML = _wofdShareSelected.map(s =>
-    `<span class="wofd-broker-chip" style="${tsCompareChipStyle(s.slot)}">
-      ${tsCompareSwatch(s.slot)}${s.name}
-      <button class="wofd-chip-remove" onclick="wofdShareRemoveCompany('${s.name}')" title="移除">×</button>
-    </span>`
-  ).join('')
-}
-
-function wofdShareSearchUpdate() {
-  const q = document.getElementById('wofd-share-search').value.trim().toLowerCase()
-  const results = q ? _wofdShareAll.filter(c => c.name.toLowerCase().includes(q)) : _wofdShareAll
-  wofdRenderShareDropdown(results)
-}
-
-function wofdRenderShareDropdown(results) {
-  const dd = document.getElementById('wofd-share-dropdown')
-  if (!dd) return
-  if (!results.length) { dd.classList.remove('open'); return }
-  const added = new Set(_wofdShareSelected.map(s => s.name))
-  dd.innerHTML = results.map(c =>
-    `<div class="wofd-drop-item${added.has(c.name) ? ' added' : ''}"
-          onmousedown="wofdSharePickCompany('${c.name.replace(/'/g, "\\'")}')">
-      <span>${c.name}</span>
-    </div>`
-  ).join('')
-  dd.classList.add('open')
-}
-
-function wofdSharePickCompany(name) {
-  wofdShareAddCompany(name)
-  document.getElementById('wofd-share-search').value = ''
-  wofdCloseShareDropdown()
-}
-
-function wofdCloseShareDropdown() {
-  document.getElementById('wofd-share-dropdown')?.classList.remove('open')
+  _wofdSharePicker.render()
 }
 
 // ── 逐檔明細 ─────────────────────────────────────────────────────────────────

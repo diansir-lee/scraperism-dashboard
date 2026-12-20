@@ -200,35 +200,9 @@ html[data-theme="dark"] #panel-sbk_trading{
 @media (hover:hover){
   #panel-sbk_trading .sbk-card:hover{border-color:var(--sbk-card-border-hover); box-shadow:var(--sbk-shadow-hover); transform:translateY(-1px)}
 }
-#panel-sbk_trading .sbk-broker-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
-#panel-sbk_trading .sbk-broker-chip{
-  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
-  padding:3px 6px 3px 10px; border-radius:999px; border:1px solid; white-space:nowrap;
-}
-#panel-sbk_trading .sbk-chip-remove{appearance:none; border:0; background:transparent; font:inherit; font-size:13px; line-height:1; cursor:pointer; padding:0 2px}
-#panel-sbk_trading .sbk-chip-add{
-  appearance:none; border:1px dashed var(--sbk-border); background:transparent; color:var(--sbk-text-secondary);
-  font:inherit; font-size:11.5px; font-weight:600; padding:3px 10px; border-radius:999px; cursor:pointer;
-}
-#panel-sbk_trading .sbk-chip-add:hover{border-color:var(--sbk-primary); color:var(--sbk-primary)}
-#panel-sbk_trading .sbk-broker-picker{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding:10px; background:var(--sbk-surface-2); border:1px solid var(--sbk-border); border-radius:8px}
-#panel-sbk_trading .sbk-picker-item{
-  appearance:none; border:1px solid var(--sbk-border); background:var(--sbk-surface); color:var(--sbk-text-secondary);
-  font:inherit; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
-}
-#panel-sbk_trading .sbk-picker-item:hover{border-color:var(--sbk-primary); color:var(--sbk-primary)}
-#panel-sbk_trading .sbk-chart-ctrl-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+#panel-sbk_trading .sbk-card-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px}
 #panel-sbk_trading .sbk-chart-ctrl-right{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
-#panel-sbk_trading .sbk-type-filter{display:flex; gap:2px; background:var(--sbk-surface-2); border:1px solid var(--sbk-border); border-radius:8px; padding:2px; flex-wrap:wrap}
-#panel-sbk_trading .sbk-type-btn{
-  appearance:none; border:0; background:transparent; color:var(--sbk-text-secondary);
-  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
-  transition:background .12s, color .12s; white-space:nowrap;
-}
-#panel-sbk_trading .sbk-type-btn:hover:not(.active){color:var(--sbk-text-primary)}
-#panel-sbk_trading .sbk-type-btn.active{background:var(--sbk-surface); color:var(--sbk-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
-/* 12M/24M/36M 區間篩選——跟類型 chip 同一種「篩選」視覺份量，比照
-   sbk_dca 的 .sdca-toggle-group／.sdca-toggle-btn 同一套寫法。 */
+/* 12M/24M/36M 區間篩選（篩選版 chip），比照 sbk_dca 的 .sdca-toggle-group／.sdca-toggle-btn */
 #panel-sbk_trading .sbk-toggle-group{display:flex; gap:2px; background:var(--sbk-surface-2); border:1px solid var(--sbk-border); border-radius:8px; padding:2px}
 #panel-sbk_trading .sbk-toggle-btn{
   appearance:none; border:0; background:transparent; color:var(--sbk-text-secondary);
@@ -254,4 +228,8 @@ html[data-theme="dark"] #panel-sbk_trading{
 /* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
 @media (max-width:768px){
   #panel-sbk_trading .sbk-header{flex-wrap:wrap}
+  #panel-sbk_trading .sbk-filters{gap:10px 12px}
+  /* 市佔率走勢：匯出只留圖示（名稱在 title） */
+  #panel-sbk_trading .sbk-card-head .sbk-export-btn{font-size:0; gap:0; width:34px; height:34px; padding:0; justify-content:center}
+  #panel-sbk_trading .sbk-card-head .sbk-export-btn svg{width:14px; height:14px}
 }

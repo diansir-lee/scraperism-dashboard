@@ -143,7 +143,7 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
 #panel-wmt_onshore_fund_detail .wofd-flex-card{display:flex; flex-direction:column}
 #panel-wmt_onshore_fund_detail .wofd-chart-canvas{position:relative; flex:1 1 auto; min-height:320px; overflow:hidden}
 
-#panel-wmt_onshore_fund_detail .wofd-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:10px; flex-wrap:wrap}
+#panel-wmt_onshore_fund_detail .wofd-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
 #panel-wmt_onshore_fund_detail .wofd-chip-row-sm{display:flex; gap:2px; background:var(--wofd-surface-2); border:1px solid var(--wofd-border); border-radius:8px; padding:2px}
 #panel-wmt_onshore_fund_detail .wofd-chip-sm{
   appearance:none; border:0; background:transparent; color:var(--wofd-text-secondary);
@@ -152,30 +152,6 @@ html[data-theme="dark"] #panel-wmt_onshore_fund_detail{
 }
 #panel-wmt_onshore_fund_detail .wofd-chip-sm:hover:not(.active){color:var(--wofd-text-primary)}
 #panel-wmt_onshore_fund_detail .wofd-chip-sm.active{background:var(--wofd-surface); color:var(--wofd-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
-
-#panel-wmt_onshore_fund_detail .wofd-broker-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
-#panel-wmt_onshore_fund_detail .wofd-broker-chip{
-  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
-  padding:3px 6px 3px 10px; border-radius:999px; border:1px solid; white-space:nowrap;
-}
-#panel-wmt_onshore_fund_detail .wofd-chip-remove{appearance:none; border:0; background:transparent; font:inherit; font-size:13px; line-height:1; cursor:pointer; padding:0 2px}
-
-#panel-wmt_onshore_fund_detail .wofd-search-wrap{position:relative; max-width:320px; margin-bottom:14px}
-#panel-wmt_onshore_fund_detail .wofd-search-ic{position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--wofd-text-muted); pointer-events:none}
-#panel-wmt_onshore_fund_detail .wofd-search-wrap .wofd-search-input{padding-left:30px}
-#panel-wmt_onshore_fund_detail .wofd-dropdown{
-  display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; max-height:260px; overflow-y:auto;
-  background:var(--wofd-surface); border:1px solid var(--wofd-border); border-radius:8px; box-shadow:var(--wofd-shadow-hover);
-  z-index:20;
-}
-#panel-wmt_onshore_fund_detail .wofd-dropdown.open{display:block}
-#panel-wmt_onshore_fund_detail .wofd-drop-item{
-  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px;
-  font-size:12.5px; cursor:pointer; color:var(--wofd-text-primary);
-}
-#panel-wmt_onshore_fund_detail .wofd-drop-item:hover{background:var(--wofd-surface-2)}
-#panel-wmt_onshore_fund_detail .wofd-drop-item.added{opacity:.4; cursor:default}
-#panel-wmt_onshore_fund_detail .wofd-drop-pct{color:var(--wofd-text-muted); font-size:11px}
 
 /* ── 月度資料／基金明細：標題＋匯出（標題列／篩選列的排版在 static/css/data-table.css） ── */
 #panel-wmt_onshore_fund_detail .wofd-card-title-text{font-size:13.5px; font-weight:700}

@@ -190,7 +190,7 @@ html[data-theme="dark"] #panel-market_amount{
 /* ── 走勢圖＋摘要卡並排 ──
    兩張卡等高（grid stretch）；走勢圖卡是 flex 直欄，canvas 吃掉剩下的高度，
    右邊摘要卡比較高時圖表跟著長高，不會在卡片底部留空白 */
-#panel-market_amount .ma-top{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:stretch; margin-bottom:32px}  /* 區段間距 32px，見 panel-ui-system.md「垂直間距」 */
+#panel-market_amount .ma-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}  /* 區段間距 32px，見 panel-ui-system.md「垂直間距」 */
 #panel-market_amount .ma-top .ma-card{margin-bottom:0}
 #panel-market_amount .ma-chart-card{display:flex; flex-direction:column; min-width:0}
 #panel-market_amount .ma-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}

@@ -26,7 +26,6 @@ let _sbkHistoryData = null
 let _sbkTypeIdx     = 0
 let _sbkSelected    = []
 let _sbkSlots       = new Map()   // 券商代碼 → 比較圖色號（chart-timeseries.js），移除別家不會改到
-let _sbkPickerOpen  = false
 
 
 // ── Formatters ────────────────────────────────────────────────────────────────
@@ -153,9 +152,9 @@ function sbkInitViewToggle() {
   if (tf && !tf.dataset.bound) {
     tf.dataset.bound = '1'
     tf.addEventListener('click', e => {
-      const b = e.target.closest('.sbk-type-btn'); if (!b) return
+      const b = e.target.closest('.sbk-chip'); if (!b) return
       _sbkTypeIdx = parseInt(b.dataset.i, 10)
-      tf.querySelectorAll('.sbk-type-btn').forEach(x => x.classList.toggle('active', x === b))
+      tf.querySelectorAll('.sbk-chip').forEach(x => x.classList.toggle('active', x === b))
       sbkDrawTypeShareChart()
     })
   }
@@ -326,7 +325,6 @@ async function sbkLoadTypeHistory() {
     _sbkSlots = new Map(_sbkSelected.map((c, i) => [c, i]))
     if (emptyEl) emptyEl.style.display = 'none'
     if (contEl) contEl.style.display = 'block'
-    sbkRenderChips()
     sbkDrawTypeShareChart()
     requestAnimationFrame(() => { _sbkTypeChart && _sbkTypeChart.resize() })
   } catch {
@@ -335,49 +333,38 @@ async function sbkLoadTypeHistory() {
   }
 }
 
+// 圖下方的券商標籤＋「新增」（共用的 tsComparePicker）
+let _sbkPicker = null
 function sbkRenderChips() {
-  const row = document.getElementById('sbk-broker-chips')
-  if (!row || !_sbkHistoryData) return
-  row.innerHTML = _sbkSelected.map(code => {
-    const b = _sbkHistoryData.brokers.find(x => x.code === code)
-    if (!b) return ''
-    const slot = _sbkSlots.get(code) ?? 0
-    return `<span class="sbk-broker-chip" style="${tsCompareChipStyle(slot)}">
-      ${tsCompareSwatch(slot)}${sbkDisplayName(b.name)}
-      <button class="sbk-chip-remove" onclick="sbkRemoveBroker('${code}')" title="移除">×</button>
-    </span>`
-  }).join('') + `<button class="sbk-chip-add" onclick="sbkTogglePicker()">+ 新增券商</button>`
+  if (!_sbkHistoryData) return
+  if (!_sbkPicker) {
+    _sbkPicker = tsComparePicker(document.getElementById('sbk-ts-legend'), {
+      noun: '券商',
+      selected: () => _sbkSelected.map(code => {
+        const b = _sbkHistoryData.brokers.find(x => x.code === code)
+        return b && { key: code, name: sbkDisplayName(b.name), slot: _sbkSlots.get(code) ?? 0 }
+      }).filter(Boolean),
+      options: () => _sbkHistoryData.brokers.map(b => ({ key: b.code, name: sbkDisplayName(b.name), code: b.code })),
+      // 最新值＝目前類型、區間最後一個有值的月份（跟電腦版線尾標籤同一個數字）
+      latest: code => tsLatestText(sbkCurrentTypeShareData()?.series.find(s => s.code === code)?.data, '%'),
+      onAdd: code => sbkAddBroker(code),
+      onRemove: code => sbkRemoveBroker(code),
+    })
+  }
+  _sbkPicker.render()
 }
 
 function sbkRemoveBroker(code) {
   _sbkSelected = _sbkSelected.filter(c => c !== code)
   _sbkSlots.delete(code)   // 其他家的色號不動
-  sbkRenderChips(); sbkRenderPickerItems(); sbkDrawTypeShareChart()
-}
-function sbkTogglePicker() {
-  _sbkPickerOpen = !_sbkPickerOpen
-  const el = document.getElementById('sbk-broker-picker')
-  if (!el) return
-  if (_sbkPickerOpen) { sbkRenderPickerItems(); el.style.display = 'flex' }
-  else el.style.display = 'none'
-}
-function sbkRenderPickerItems() {
-  const el = document.getElementById('sbk-broker-picker')
-  if (!el || !_sbkHistoryData) return
-  const rest = _sbkHistoryData.brokers.filter(b => !_sbkSelected.includes(b.code))
-  el.innerHTML = rest.length
-    ? rest.map(b => `<button class="sbk-picker-item" onclick="sbkAddBroker('${b.code}')">${sbkDisplayName(b.name)}</button>`).join('')
-    : '<span style="font-size:12px;color:var(--sbk-text-muted)">已選擇全部券商</span>'
+  sbkDrawTypeShareChart()
 }
 function sbkAddBroker(code) {
   if (_sbkSelected.includes(code)) return
   if (_sbkSelected.length >= TS_COMPARE_MAX) { showToast(`最多同時比較 ${TS_COMPARE_MAX} 家券商`); return }
   _sbkSlots.set(code, tsCompareFreeSlot([..._sbkSlots.values()]))
   _sbkSelected.push(code)
-  _sbkPickerOpen = false
-  const p = document.getElementById('sbk-broker-picker')
-  if (p) p.style.display = 'none'
-  sbkRenderChips(); sbkDrawTypeShareChart()
+  sbkDrawTypeShareChart()
 }
 
 // 圖表跟匯出共用同一份「目前實際顯示的資料」——區間（12/24/36M）、類型
@@ -396,16 +383,22 @@ function sbkCurrentTypeShareData() {
   return { labels, series }
 }
 
+// 沒選券商時卡片照樣留著（「新增」在卡片裡），只把圖換成提示
 function sbkDrawTypeShareChart() {
   const cur = sbkCurrentTypeShareData()
   if (!cur) return
-  // 上方的券商標籤就是圖例，不另外畫
-  _sbkTypeChart = tsDrawChart(_sbkTypeChart, {
+  const empty = !cur.series.length
+  document.querySelector('#sbk-ts-content .sbk-chart-canvas').style.display = empty ? 'none' : ''
+  document.getElementById('sbk-ts-chart-empty').style.display = empty ? 'flex' : 'none'
+  // 圖下方的券商標籤就是圖例，不另外畫；電腦版線尾寫「名稱 最新值」，手機改寫在標籤上
+  if (!empty) _sbkTypeChart = tsDrawChart(_sbkTypeChart, {
     canvas: document.getElementById('sbk-typeshare-canvas'),
     labels: cur.labels,
     series: cur.series.map(s => ({ label: s.name, color: sbkBrokerColor(s.code), data: s.data })),
     unit: '%',
+    endLabels: true,
   })
+  sbkRenderChips()
 }
 
 document.addEventListener('themechange', () => {
@@ -421,7 +414,7 @@ function sbkExportTypeShareXlsx() {
     ...cur.series.map(s => s.data[i] != null ? Number(s.data[i].toFixed(2)) : ''),
   ])
   const typeLabel = ['合計', '非專業投資人', '專業投資人', '高資產客戶', '專業機構投資人'][_sbkTypeIdx]
-  exportTableXlsx(xlsxFilename(['複委託月成交統計', '類型市佔', typeLabel], cur.labels[0], cur.labels[cur.labels.length - 1]), '類型市佔', headers, dataRows)
+  exportTableXlsx(xlsxFilename(['複委託月成交統計', '市佔率走勢', typeLabel], cur.labels[0], cur.labels[cur.labels.length - 1]), '市佔率走勢', headers, dataRows)
 }
 
 // ── selectScraper hook ───────────────────────────────────────────────────────
