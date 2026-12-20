@@ -270,7 +270,7 @@ function estRenderTable(etfs) {
         <td class="td-l"><span class="td-name-val" title="${e.full_name}">${estDisplayName(e)}</span></td>
         <td class="td-l"><span class="est-dist-val">${estDistribution(e.class_label)}</span></td>
         <td class="td-l"><span class="est-ccy-val">${e.currency || '-'}</span></td>
-        <td><span class="est-share-val">${estFmtPct(e.market_share_pct)}</span></td>
+        <td class="dt-share">${estFmtPct(e.market_share_pct)}</td>
         <td>${estFmtInt(e.beneficiaries_total)}</td>
         <td>${estFmtInt(e.dca_count)}</td>
         <td>${estFmtInt(e.dca_households)}</td>
@@ -285,7 +285,7 @@ function estRenderTable(etfs) {
     btn.onclick = () => exportTableXlsx(
       xlsxFilename(['ETF 規模走勢'], _estMonth),
       'ETF規模排行',
-      ['排名', '代號', '簡稱', '基金全名', '配息頻率', '幣別', '規模佔有率(%)', '總受益人數',
+      ['排名', '代號', '簡稱', '基金全名', '配息頻率', '幣別', '規模占有率(%)', '總受益人數',
        '定期定額扣款筆數', '定期定額扣款戶', '定期定額扣款金額（台幣）', '規模（台幣）'],
       etfs.map((e, i) => [
         i + 1, e.code, e.short_name, e.full_name, estDistribution(e.class_label), e.currency,
@@ -302,7 +302,7 @@ function estRenderTable(etfs) {
 let _estMSlice = 'size'
 let _estLastRanking = []
 const _EST_M_SLICES = {
-  size: { head: ['規模', '佔有率'], row: e => [mtYi(e.size_twd == null ? null : e.size_twd / 1e8), estFmtPct(e.market_share_pct)] },
+  size: { head: ['規模', '占有率'], row: e => [mtYi(e.size_twd == null ? null : e.size_twd / 1e8), { v: estFmtPct(e.market_share_pct), cls: 'dt-share' }] },
   ben:  { head: ['受益人數'], row: e => [estFmtInt(e.beneficiaries_total)] },
   dca:  { head: ['扣款筆數', '扣款戶數', '扣款金額'],
           row: e => [estFmtInt(e.dca_count), estFmtInt(e.dca_households), mtYi(e.dca_amount_twd == null ? null : e.dca_amount_twd / 1e8)] },

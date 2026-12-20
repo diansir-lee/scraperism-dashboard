@@ -429,7 +429,7 @@ function umRenderTable() {
       <td class="um-td-date">${r.label}</td>
       <td>${umFmtBal(r.balance == null ? null : r.balance / 1e8)}</td>
       <td>${umFmtPct(r.keepRate)}</td>
-      <td>${umFmtPct(r.ratio, 3)}</td>
+      <td class="dt-share">${umFmtPct(r.ratio, 3)}</td>
     </tr>`
   }
   const tbody = document.getElementById('um-table-body')
@@ -441,7 +441,7 @@ function umRenderTable() {
   for (let i = rows.length - 1; i >= startIdx; i--) {
     const r = rows[i]
     mrows.push([r.label,   // 日期寫完整 YYYY/MM/DD（4 欄放得下，使用者 2026-12-19）
-      mtYi(r.balance == null ? null : r.balance / 1e8), umFmtPct(r.keepRate), umFmtPct(r.ratio, 3)])
+      mtYi(r.balance == null ? null : r.balance / 1e8), umFmtPct(r.keepRate), { v: umFmtPct(r.ratio, 3), cls: 'dt-share' }])
   }
   mtRender('um-mtable', [daily ? '日期' : '月份', '借貸餘額', '維持率', '佔市值比重'], mrows)
 }

@@ -89,6 +89,11 @@ table.dt [class*="grp-sep"]{padding-left:26px; border-left:0}
 table.dt .dt-tot{background:var(--dt-tot)}
 table.dt th.dt-tot{color:var(--tx2)}
 table.dt tbody tr:hover td.dt-tot{background:color-mix(in srgb, var(--blue) 6%, var(--dt-tot))}
+/* 佔比欄（大版、小版同一套，使用者在設計稿選定）：.dt-share＝這張表的主要佔比；同一張表並列的第二種佔比
+   用 .dt-share-2。看種類不看期間；增減（+0.26 點）、維持率不是佔比，不加 */
+:root{ --share:#38BDF8; --share-2:#7DADE8 }
+:is(table.dt, .mt-table) .dt-share{color:var(--share); font-weight:600}
+:is(table.dt, .mt-table) .dt-share-2{color:var(--share-2)}
 /* 單位（億、百萬股…）只調淡色，字級字重跟數字一樣（data-table.js 自動包） */
 table.dt .dt-u{color:var(--tx3)}
 /* 9 欄以上自動收窄左右留白 */

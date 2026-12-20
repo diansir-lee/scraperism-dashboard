@@ -150,7 +150,6 @@ html[data-theme="dark"] #panel-sbk_trading{
 #panel-sbk_trading .sbk-spark{display:block; margin-left:auto}
 #panel-sbk_trading .sbk-spark polyline{fill:none; stroke:var(--sbk-primary); stroke-width:1.6; stroke-linejoin:round}
 #panel-sbk_trading .sbk-spark circle{fill:var(--sbk-primary)}
-#panel-sbk_trading .sbk-strong{font-weight:700}
 
 /* ── 券商排行（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
 #panel-sbk_trading .sbk-card-title{font-size:13.5px; font-weight:700}

@@ -290,9 +290,9 @@ function btRenderRankingTable(d) {
       <td>${btFmtAmt(f.tpex_prop)}</td>
       <td class="td-total-val dt-tot">${btFmtAmt(f.tpex_total)}</td>
       <td class="grp-sep td-total-val dt-tot">${btFmtAmt(f.total)}</td>
-      <td class="td-pct-val">${(f.market_share * 100).toFixed(2)}%</td>
-      <td class="td-pct-val td-share-accent">${(f.broker_share_month * 100).toFixed(2)}%</td>
-      <td class="td-pct-val">${(f.broker_share_ytd * 100).toFixed(2)}%</td>
+      <td class="dt-share">${(f.market_share * 100).toFixed(2)}%</td>
+      <td class="dt-share-2">${(f.broker_share_month * 100).toFixed(2)}%</td>
+      <td class="dt-share-2">${(f.broker_share_ytd * 100).toFixed(2)}%</td>
     </tr>`
   ).join('')
   btRenderRankingMobile(d)
@@ -301,7 +301,7 @@ function btRenderRankingTable(d) {
 // ── 手機表格（mobile-table.js，使用者 2026-12-18 定案）────────────────────────
 // 排名＋券商＋代號收成兩行名稱欄；金額四捨五入到整數億，百分比兩位小數
 function btMYi(v) { return v ? mtYi(v / 1e8) : '-' }
-function btMPct(ratio, cls = 'td-pct-val') {
+function btMPct(ratio, cls = 'dt-share') {
   return { v: ratio == null || !isFinite(ratio) ? '-' : (ratio * 100).toFixed(2) + '%', cls }
 }
 
@@ -316,7 +316,7 @@ function btRenderRankingMobile(d) {
   if (v === 'total') {
     head = ['券商', '金額', '市佔率', '經紀市佔', '年度經紀']
     row = f => [name(f), { v: btMYi(f.total), cls: 'td-total-val' }, btMPct(f.market_share),
-      btMPct(f.broker_share_month, 'td-pct-val td-share-accent'), btMPct(f.broker_share_ytd)]
+      btMPct(f.broker_share_month, 'dt-share-2'), btMPct(f.broker_share_ytd, 'dt-share-2')]
   } else {
     const grand = v === 'twse' ? d.twse_grand : d.tpex_grand
     // 不放「自營」（＝小計－經紀）：四欄金額讓名稱只剩兩字寬、長名稱折成 4 行（使用者 2026-12-18 決定）；
@@ -336,7 +336,7 @@ function btRenderBranchMobile(rows, typeLabel) {
     { rank: i + 1, name: b.name, sub: `${b.code}・${typeLabel[b.type] || b.type}` },
     { v: btMYi(ytd ? b.ytd : b.total), cls: 'td-total-val' },
     btMPct(ytd ? b.ytd_fam_share : b.month_fam_share),
-    btMPct(ytd ? b.ytd_mkt_share : b.month_mkt_share, 'td-share-accent'),
+    btMPct(ytd ? b.ytd_mkt_share : b.month_mkt_share, 'dt-share-2'),
   ]), { rank: true })
 }
 
@@ -550,11 +550,11 @@ function btRenderBranch() {
       <td class="td-l"><span class="td-name-val">${b.name}</span></td>
       <td class="td-l">${TYPE_LABEL[b.type] || b.type}</td>
       <td class="td-total-val">${btFmtAmt(b.total)}</td>
-      <td class="td-pct-val">${(b.month_fam_share * 100).toFixed(2)}%</td>
-      <td class="td-share-accent">${(b.month_mkt_share * 100).toFixed(2)}%</td>
+      <td class="dt-share">${(b.month_fam_share * 100).toFixed(2)}%</td>
+      <td class="dt-share-2">${(b.month_mkt_share * 100).toFixed(2)}%</td>
       <td class="td-total-val">${btFmtAmt(b.ytd)}</td>
-      <td class="td-pct-val">${(b.ytd_fam_share * 100).toFixed(2)}%</td>
-      <td class="td-share-accent">${(b.ytd_mkt_share * 100).toFixed(2)}%</td>
+      <td class="dt-share">${(b.ytd_fam_share * 100).toFixed(2)}%</td>
+      <td class="dt-share-2">${(b.ytd_mkt_share * 100).toFixed(2)}%</td>
     </tr>`
   ).join('')
   btRenderBranchMobile(rows, TYPE_LABEL)

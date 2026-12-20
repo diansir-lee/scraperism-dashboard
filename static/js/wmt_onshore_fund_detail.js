@@ -218,7 +218,7 @@ function wofdRenderRankingTable(d) {
       <td class="td-l"><span class="wofd-rank-num">${c.rank}</span></td>
       <td class="td-l td-full"><span class="td-name-val">${c.name}</span></td>
       <td>${wofdFmtTWDBillionFloor(c.size_twd)}</td>
-      <td><span class="td-pct-val">${wofdFmtPct(c.market_share)}</span></td>
+      <td class="dt-share">${wofdFmtPct(c.market_share)}</td>
       <td>${wofdFmtInt(c.fund_count)}</td>
       <td>${wofdFmtInt(c.series_count)}</td>
       <td>${wofdFmtInt(c.beneficiaries_individual)}</td>
@@ -236,7 +236,7 @@ function wofdRenderRankingTable(d) {
     btn.onclick = () => exportTableXlsx(
       xlsxFilename(['投信基金規模', '投信排行'], d.period),
       '投信排行',
-      ['排名', '投信公司', '投信規模（台幣）', '規模佔有率(%)', '基金檔數', '基金級別數', '自然人受益人數', '法人受益人數', '總受益人數', '申購總金額（台幣）', '買回總金額（台幣）', '定時定額扣款人數', '定時定額扣款金額（台幣）'],
+      ['排名', '投信公司', '投信規模（台幣）', '規模占有率(%)', '基金檔數', '基金級別數', '自然人受益人數', '法人受益人數', '總受益人數', '申購總金額（台幣）', '買回總金額（台幣）', '定時定額扣款人數', '定時定額扣款金額（台幣）'],
       d.companies.map(c => [c.rank, c.name, c.size_twd, c.market_share, c.fund_count, c.series_count, c.beneficiaries_individual, c.beneficiaries_institutional, c.beneficiaries_total, c.subscription_twd, c.redemption_twd, c.dca_payers, c.dca_amount_twd])
     )
   }
@@ -249,8 +249,8 @@ const _wofdYi = v => mtYi(v == null ? null : v / 1e8)
 let _wofdRankMSlice = 'size'
 let _wofdRankMRows = []
 const _WOFD_RANK_M = {
-  size: { head: ['規模', '佔有率', '檔數', '級別數'],
-          row: c => [_wofdYi(c.size_twd), wofdFmtPct(c.market_share), wofdFmtInt(c.fund_count), wofdFmtInt(c.series_count)] },
+  size: { head: ['規模', '占有率', '檔數', '級別數'],
+          row: c => [_wofdYi(c.size_twd), { v: wofdFmtPct(c.market_share), cls: 'dt-share' }, wofdFmtInt(c.fund_count), wofdFmtInt(c.series_count)] },
   ben:  { head: ['自然人', '法人', '總計'],
           row: c => [wofdFmtInt(c.beneficiaries_individual), wofdFmtInt(c.beneficiaries_institutional), wofdFmtInt(c.beneficiaries_total)] },
   flow: { head: ['申購', '買回'], row: c => [_wofdYi(c.subscription_twd), _wofdYi(c.redemption_twd)] },
@@ -363,7 +363,7 @@ async function wofdShareLoadChart() {
   if (d) wofdRenderShareChart(d.labels, d.companies)
 }
 
-let _wofdShareSeries = new Map()   // 投信名稱 → 目前區間的佔有率，手機標籤上的最新值用
+let _wofdShareSeries = new Map()   // 投信名稱 → 目前區間的占有率，手機標籤上的最新值用
 function wofdRenderShareChart(labels, companies) {
   // 圖下方的投信標籤就是圖例，不另外畫；電腦版線尾寫「名稱 最新值」，手機改寫在標籤上
   const byName = new Map(companies.map(c => [c.name, c]))

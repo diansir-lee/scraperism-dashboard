@@ -320,8 +320,8 @@ function sbkRenderTypes() {
   })
   document.getElementById('sbk-type-spark-th').textContent = `元大近 ${rows[0]?.trend.length ?? 12} 個月`
   document.getElementById('sbk-type-tbody').innerHTML = rows.map(r => `<tr>
-      <td>${r.label}</td><td>${sbkFmtBil(r.market)}</td><td>${sbkPct(r.ofMarket)}</td><td>${sbkFmtBil(r.amount)}</td>
-      <td class="sbk-strong">${sbkPct(r.share)}</td><td>${sbkChg(r.mom, ' 點')}</td><td>${sbkChg(r.yoy, ' 點')}</td>
+      <td>${r.label}</td><td>${sbkFmtBil(r.market)}</td><td class="dt-share-2">${sbkPct(r.ofMarket)}</td><td>${sbkFmtBil(r.amount)}</td>
+      <td class="dt-share">${sbkPct(r.share)}</td><td>${sbkChg(r.mom, ' 點')}</td><td>${sbkChg(r.yoy, ' 點')}</td>
       <td>${sbkSpark(r.trend)}</td></tr>`).join('')
 
   // 小版：兩行一格，四類各一列
@@ -329,7 +329,7 @@ function sbkRenderTypes() {
   const two = (a, b) => ({ html: `<span class="sbk-two"><span>${a}</span><span>${b}</span></span>` })
   mtRender('sbk-type-mtable', ['類型', two('元大市佔率', '成交'), two('較上月', '較去年同月')], rows.map(r => [
     { name: r.label, sub: `市場 ${yi(r.market)} · ${sbkPct(r.ofMarket, 1)}` },
-    two(sbkPct(r.share), yi(r.amount)),
+    two(`<span class="dt-share">${sbkPct(r.share)}</span>`, yi(r.amount)),
     two(sbkChg(r.mom, ' 點'), sbkChg(r.yoy, ' 點')),
   ]))
 }
@@ -354,11 +354,11 @@ function sbkRenderTable() {
       <td class="td-l"><span class="td-code-val">${b.code}</span></td>
       <td class="td-l"><span class="td-name-val" title="${b.name}">${b.name}</span></td>
       <td class="sbk-bar-cell"><div class="sbk-bar" style="width:${(b.trade_amount / top * 100).toFixed(2)}%"></div></td>
-      <td class="sbk-strong">${b.market_share.toFixed(2)}%</td>
+      <td class="dt-share">${b.market_share.toFixed(2)}%</td>
       <td>${sbkChg(b.share_chg, ' 點')}</td>
       <td>${sbkFmtBil(b.trade_amount)}</td>
       <td>${sbkFmtBil(b.ytd_amount)}</td>
-      <td>${b.ytd_share.toFixed(2)}%</td>
+      <td class="dt-share">${b.ytd_share.toFixed(2)}%</td>
     </tr>`
   }).join('')
 
@@ -371,8 +371,8 @@ function sbkRenderTable() {
       rank: b.rank, name: b.name, sub: ytd ? b.code : `${b.code} · ${yi(b.trade_amount)}`,
       ...(mv ? { move: mv.text, moveCls: mv.cls === 'nw' ? 'mt-new' : 'dlt-badge ' + mv.cls } : {}),
     }
-    return ytd ? [name, yi(b.ytd_amount), b.ytd_share.toFixed(2) + '%']
-      : [name, b.market_share.toFixed(2) + '%', { html: sbkChg(b.share_chg, ' 點') }]
+    return ytd ? [name, yi(b.ytd_amount), { v: b.ytd_share.toFixed(2) + '%', cls: 'dt-share' }]
+      : [name, { v: b.market_share.toFixed(2) + '%', cls: 'dt-share' }, { html: sbkChg(b.share_chg, ' 點') }]
   }), { rank: true })
   const at = rows.findIndex(me)
   if (at >= 0) document.querySelectorAll('#sbk-mtable tbody tr')[at].classList.add('sbk-me')

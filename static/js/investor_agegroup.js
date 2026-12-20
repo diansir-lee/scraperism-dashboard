@@ -62,7 +62,7 @@ function iaFmtChg(v) {
 }
 function iaFmtSharePct(v) {
   if (v == null) return '<span class="iag-nc">-</span>'
-  return `<span class="iag-td-pct">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`
+  return `${v > 0 ? '+' : ''}${v.toFixed(2)}%`
 }
 function iaDelta(arr, i) {
   return (i > 0 && arr[i] != null && arr[i - 1] != null) ? arr[i] - arr[i - 1] : null
@@ -347,10 +347,10 @@ function iaRenderTable() {
     const totalDelta = iaDelta(d.grand_total, i)
     const cells = cats.map(c => {
       if (!chg) {
-        return `<td class="iag-grp-sep">${iaFmtN(c.total[i])}</td><td class="iag-td-pct">${iaFmtPct(c.pct[i])}</td>`
+        return `<td class="iag-grp-sep">${iaFmtN(c.total[i])}</td><td class="dt-share">${iaFmtPct(c.pct[i])}</td>`
       }
       const delta = iaDelta(c.total, i)
-      return `<td class="iag-grp-sep">${iaFmtChg(delta)}</td><td>${iaFmtSharePct(iaChgShare(delta, totalDelta))}</td>`
+      return `<td class="iag-grp-sep">${iaFmtChg(delta)}</td><td class="dt-share">${iaFmtSharePct(iaChgShare(delta, totalDelta))}</td>`
     }).join('')
     const grand = chg
       ? iaFmtChg(totalDelta)
@@ -372,11 +372,11 @@ function iaRenderTable() {
   for (let i = n - 1; i >= start; i--) {
     const totalDelta = iaDelta(d.grand_total, i)
     const r = [d.labels[i], ...cats.map(c => {
-      if (!chg) return isN ? iaFmtN(c.total[i]) : iaFmtPct(c.pct[i])
+      if (!chg) return isN ? iaFmtN(c.total[i]) : { v: iaFmtPct(c.pct[i]), cls: 'dt-share' }
       const delta = iaDelta(c.total, i)
       if (isN) return chgCell(delta)
       const s = iaChgShare(delta, totalDelta)
-      return s == null ? { v: '-', cls: 'iag-nc' } : (s > 0 ? '+' : '') + s.toFixed(2) + '%'
+      return s == null ? { v: '-', cls: 'iag-nc' } : { v: (s > 0 ? '+' : '') + s.toFixed(2) + '%', cls: 'dt-share' }
     })]
     if (isN) r.push(chg ? chgCell(totalDelta) : iaFmtN(d.grand_total[i]))
     mrows.push(r)

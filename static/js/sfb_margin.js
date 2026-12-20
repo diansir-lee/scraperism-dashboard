@@ -301,13 +301,13 @@ function sfmRenderTable() {
       <td class="sfm-td-period">${labels[i]}</td>
       <td>${sfmCellYi(mkt.total_trading_value?.[i])}</td>
       <td class="sfm-grp-sep">${sfmCellYi(mkt.margin_purchasing?.[i])}</td>
-      <td>${sfmFmtPct(mkt.margin_purchasing_ratio?.[i])}</td>
+      <td class="dt-share">${sfmFmtPct(mkt.margin_purchasing_ratio?.[i])}</td>
       <td>${sfmCellN(mkt.balance_of_margin_purchasing?.[i])}</td>
       <td class="sfm-grp-sep">${sfmCellYi(mkt.short_selling?.[i])}</td>
-      <td>${sfmFmtPct(mkt.short_selling_ratio?.[i])}</td>
+      <td class="dt-share">${sfmFmtPct(mkt.short_selling_ratio?.[i])}</td>
       <td>${sfmCellN(mkt.balance_of_short_selling?.[i])}</td>
       <td class="sfm-grp-sep">${sfmCellYi(mkt[SFM_DO]?.[i])}</td>
-      <td>${sfmFmtPct(mkt[SFM_DO + '_ratio']?.[i])}</td>
+      <td class="dt-share">${sfmFmtPct(mkt[SFM_DO + '_ratio']?.[i])}</td>
     </tr>`
   }
   const tbody = document.getElementById('sfm-tbody')
@@ -318,12 +318,12 @@ function sfmRenderTable() {
   const cols = {
     val: [['總成交值', '', 'total_trading_value', yi], ['融資', 'sfm-uc1', 'margin_purchasing', yi],
           ['融券', 'sfm-uc3', 'short_selling', yi], ['資券相抵', 'sfm-uc2', SFM_DO, yi]],
-    pct: [['融資', 'sfm-uc1', 'margin_purchasing_ratio', sfmFmtPct], ['融券', 'sfm-uc3', 'short_selling_ratio', sfmFmtPct],
-          ['資券相抵', 'sfm-uc2', SFM_DO + '_ratio', sfmFmtPct]],
+    pct: [['融資', 'sfm-uc1', 'margin_purchasing_ratio', sfmFmtPct, 'dt-share'], ['融券', 'sfm-uc3', 'short_selling_ratio', sfmFmtPct, 'dt-share'],
+          ['資券相抵', 'sfm-uc2', SFM_DO + '_ratio', sfmFmtPct, 'dt-share']],
     bal: [['融資', 'sfm-uc1', 'balance_of_margin_purchasing', sfmCellN], ['融券', 'sfm-uc3', 'balance_of_short_selling', sfmCellN]],
   }[_sfmMSlice]
   const mrows = []
-  for (let i = n - 1; i >= start; i--) mrows.push([labels[i], ...cols.map(([, , key, fmt]) => fmt(mkt[key]?.[i]))])
+  for (let i = n - 1; i >= start; i--) mrows.push([labels[i], ...cols.map(([, , key, fmt, cls]) => ({ v: fmt(mkt[key]?.[i]), cls }))])
   mtRender('sfm-mtable', ['月份', ...cols.map(([v, cls]) => ({ v, cls }))], mrows)
 }
 let _sfmMSlice = 'val'   // 手機表格「顯示」：val 交易值／pct 佔比／bal 餘額

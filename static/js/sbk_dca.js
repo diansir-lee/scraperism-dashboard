@@ -311,7 +311,7 @@ function sdcaRenderTable() {
 
   const tbody = document.getElementById('sdca-tbody')
   if (tbody) tbody.innerHTML = idx.map(i => `<tr><td>${d.labels[i]}</td>
-      <td class="dt-tot sdca-strong">${sdcaYi(total[i])}</td><td>${sdcaPct(sdcaOfMarket(i, total))}</td>`
+      <td class="dt-tot sdca-strong">${sdcaYi(total[i])}</td><td class="dt-share">${sdcaPct(sdcaOfMarket(i, total))}</td>`
     + ['dca', 'dcs'].map(k => `<td class="sdca-grp-sep">${sdcaYi(col(k, 'amt', i))}</td><td>${sdcaFmtAccts(col(k, 'accts', i))}</td><td>${chg(k, i)}</td>`).join('')
     + `<td class="sdca-grp-sep">${sdcaFmtAmt(col('dca3', 'amt', i))}</td><td>${sdcaFmtAccts(col('dca3', 'accts', i))}</td></tr>`).join('')
 
@@ -322,7 +322,7 @@ function sdcaRenderTable() {
     amt: [['合計', ...cats], i => [{ v: sdcaYi(total[i]), cls: 'sdca-strong' }, sdcaYi(col('dca', 'amt', i)), sdcaYi(col('dcs', 'amt', i)), wan(col('dca3', 'amt', i))]],
     accts: [cats, i => SDCA_CATS.map(c => sdcaFmtAccts(col(c.key, 'accts', i)))],
     chg: [cats, i => SDCA_CATS.map(c => ({ html: chg(c.key, i) }))],
-    pct: [['定額定股', '複委託總成交', '佔比'], i => [sdcaYi(total[i]), d.market_amt?.[i] == null ? '-' : mtYi(d.market_amt[i] / 1e8), sdcaPct(sdcaOfMarket(i, total))]],
+    pct: [['定額定股', '複委託總成交', '佔比'], i => [sdcaYi(total[i]), d.market_amt?.[i] == null ? '-' : mtYi(d.market_amt[i] / 1e8), { v: sdcaPct(sdcaOfMarket(i, total)), cls: 'dt-share' }]],
   }[_sdcaMSlice]
   mtRender('sdca-mtable', ['月份', ...head], idx.map(i => [d.labels[i], ...row(i)]))
 }

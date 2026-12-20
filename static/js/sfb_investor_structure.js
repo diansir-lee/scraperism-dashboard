@@ -354,7 +354,7 @@ function sisRenderTable() {
   for (let i = n - 1; i >= start; i--) {
     rows += `<tr><td class="sis-td-period">${d.labels[i]}</td>` + SIS_CATS.map(cat =>
       `<td class="sis-grp-sep">${sisCellYi(mkt[`${cat.key}_amt`]?.[i])}</td>` +
-      `<td class="sis-td-pct">${sisFmtPct(mkt[`${cat.key}_pct`]?.[i])}</td>`
+      `<td class="dt-share">${sisFmtPct(mkt[`${cat.key}_pct`]?.[i])}</td>`
     ).join('') + `</tr>`
   }
   const tbody = document.getElementById('sis-table-body')
@@ -368,7 +368,7 @@ function sisRenderTable() {
     mrows.push([d.labels[i], ...SIS_CATS.map(cat => {
       // 金額用兆：整數億在 390 寬還是超出 18px，每年又大 12 倍
       if (_sisMSlice === 'amt') { const a = mkt[`${cat.key}_amt`]?.[i]; return mtZhao(a == null ? null : a * 10) }
-      return sisFmtPct(mkt[`${cat.key}_pct`]?.[i])
+      return { v: sisFmtPct(mkt[`${cat.key}_pct`]?.[i]), cls: 'dt-share' }
     })])
   }
   mtRender('sis-mtable', [_sisTablePeriod === 'month' ? '月份' : '年份',

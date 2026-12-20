@@ -7,7 +7,7 @@
   --tx1:#0F172A;--tx2:#334155;--tx3:#556275;
   /* 頂端列（2026-12-18 新色調：淺色白底、深色 #0E1526，跟著主題切換） */
   --hd-bg:#FFFFFF;--hd-line:#E2E8F0;--hd-text:#0F172A;--hd-icon:#334155;--hd-mark:#0369A1;
-  --hd-hover:#F1F5F9;--hd-track:#E2E8F0;--hd-thumb-ink:#FFFFFF;
+  --hd-hover:#F1F5F9;
   --g50:#F0FDF4;--g100:#DCFCE7;--g200:#BBF7D0;--g600:#16A34A;--g700:#15803D;
   --a50:#FFFBEB;--a100:#FEF3C7;--a600:#D97706;
   --r50:#FFF1F3;--rb:#F5BEC7;--r600:#DC2626;
@@ -24,7 +24,7 @@
   --page:#0B1120;--card:#111827;--line:#253041;--line2:#1F2837;
   --tx1:#F8FAFC;--tx2:#CBD5E1;--tx3:#94A3B8;
   --hd-bg:#0E1526;--hd-line:#1E293B;--hd-text:#F8FAFC;--hd-icon:#CBD5E1;--hd-mark:#38BDF8;
-  --hd-hover:#1B2438;--hd-track:rgba(148,163,184,.2);--hd-thumb-ink:#0B1120;
+  --hd-hover:#1B2438;
   --g50:#0A1F10;--g100:#0E2E18;--g200:#144022;--g600:#34D058;--g700:#22C944;
   --a50:#1E1600;--a100:#2E2100;--a600:#FBBF24;
   --r50:#200808;--rb:#4A1515;--r600:#F87171;

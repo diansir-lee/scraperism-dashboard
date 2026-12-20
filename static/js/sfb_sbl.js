@@ -282,13 +282,13 @@ function sblRenderTable() {
     rows += `<tr>
       <td class="sbl-td-period">${d.labels[i]}</td>
       <td class="sbl-grp-sep">${sblCellYi(d.sbl_trade_value?.[i])}</td>
-      <td class="sbl-td-pct">${sblFmtPct(d.sbl_trade_pct?.[i])}</td>
+      <td class="dt-share">${sblFmtPct(d.sbl_trade_pct?.[i])}</td>
       <td>${sblCellN(d.sbl_trading_volume?.[i])}</td>
-      <td class="sbl-td-pct">${sblFmtPct(d.sbl_trading_volume_pct?.[i])}</td>
+      <td class="dt-share-2">${sblFmtPct(d.sbl_trading_volume_pct?.[i])}</td>
       <td class="sbl-grp-sep">${sblCellYi(d.sbl_short_value?.[i])}</td>
-      <td class="sbl-td-pct">${sblFmtPct(d.sbl_short_pct?.[i])}</td>
+      <td class="dt-share">${sblFmtPct(d.sbl_short_pct?.[i])}</td>
       <td>${sblCellN(d.sbl_short_volume?.[i])}</td>
-      <td class="sbl-td-pct">${sblFmtPct(d.sbl_short_volume_pct?.[i])}</td>
+      <td class="dt-share-2">${sblFmtPct(d.sbl_short_volume_pct?.[i])}</td>
       <td class="sbl-grp-sep">${sblCellYi(d.sbl_balance_value?.[i])}</td>
       <td>${sblCellN(d.sbl_balance_shares?.[i])}</td>
       <td class="sbl-grp-sep">${sblCellN(d.sbl_short_balance_shares?.[i])}</td>
@@ -307,11 +307,11 @@ function sblRenderTable() {
     amt: [['借券交易', T, 'sbl_trade_value', yi], ['借券賣出', S, 'sbl_short_value', yi], ['借券餘額', B, 'sbl_balance_value', yi]],
     vol: [['借券交易', T, 'sbl_trading_volume', wan], ['借券賣出', S, 'sbl_short_volume', wan]],
     bal: [['借券餘額', B, 'sbl_balance_shares', wan], ['賣出餘額', S, 'sbl_short_balance_shares', wan]],
-    pct: [['交易值比', T, 'sbl_trade_pct', sblFmtPct], ['交易量比', T, 'sbl_trading_volume_pct', sblFmtPct],
-          ['賣出值比', S, 'sbl_short_pct', sblFmtPct], ['賣出量比', S, 'sbl_short_volume_pct', sblFmtPct]],
+    pct: [['交易值比', T, 'sbl_trade_pct', sblFmtPct, 'dt-share'], ['交易量比', T, 'sbl_trading_volume_pct', sblFmtPct, 'dt-share-2'],
+          ['賣出值比', S, 'sbl_short_pct', sblFmtPct, 'dt-share'], ['賣出量比', S, 'sbl_short_volume_pct', sblFmtPct, 'dt-share-2']],
   }[_sblMSlice]
   const mrows = []
-  for (let i = n - 1; i >= start; i--) mrows.push([d.labels[i], ...cols.map(([, , key, fmt]) => fmt(d[key]?.[i]))])
+  for (let i = n - 1; i >= start; i--) mrows.push([d.labels[i], ...cols.map(([, , key, fmt, cls]) => ({ v: fmt(d[key]?.[i]), cls }))])
   mtRender('sbl-mtable', ['月份', ...cols.map(([v, cls]) => ({ v, cls }))], mrows)
 }
 let _sblMSlice = 'amt'   // 手機表格「顯示」：amt 金額／vol 張數／bal 餘額（張數）／pct 佔比

@@ -200,22 +200,6 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .status-icon{width:12px;height:12px;flex-shrink:0}
 .status-short,.status-note{display:none}   /* 小版的寫法，見下方「狀態標籤同列」 */
 
-/* ── Theme toggle ──────────────────────────────────────────────────────────── */
-/* 純滑動開關，不帶文字標籤——滑鈕本身帶太陽/月亮圖示，跟 updateToggleIcon()
-   換的是同一個 #theme-icon，JS 完全不用改。按鈕本身不畫外框/底色，只是包住
-   軌道的可點擊/可鍵盤操作區塊，hover 時給一圈淡淡的底色當作互動回饋。 */
-.theme-toggle{margin-left:auto;display:flex;align-items:center;justify-content:center;
-  border:none;background:transparent;cursor:pointer;padding:4px;border-radius:999px;
-  transition:background .15s;flex-shrink:0}
-.theme-toggle:hover{background:var(--hd-hover)}
-.theme-toggle-track{position:relative;width:54px;height:26px;border-radius:999px;
-  background:var(--hd-track);flex-shrink:0;transition:background .2s}
-.theme-toggle-thumb{position:absolute;top:2px;left:2px;width:22px;height:22px;
-  border-radius:50%;background:var(--blue);display:flex;align-items:center;
-  justify-content:center;color:var(--hd-thumb-ink);transition:transform .2s ease,background .2s}
-.theme-toggle-thumb i{font-size:13px}
-[data-theme="dark"] .theme-toggle-thumb{transform:translateX(28px)}
-
 /* ── Toast ─────────────────────────────────────────────────────────────────── */
 .toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-12px);
   color:var(--card);font-size:13px;font-weight:600;padding:12px 22px;

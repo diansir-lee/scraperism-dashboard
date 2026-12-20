@@ -35,7 +35,6 @@
   --bt-cat-1-ink: #1d4ed8;
   --bt-cat-2-ink: #92590a;
   /* 經紀市佔率數字用的強調色 */
-  --bt-share-accent: #1d4ed8;
   /* 分點分析摘要的組成長條：最大分點／自營／其他分點 */
   --bt-comp-1: #0369A1;
   --bt-comp-2: #5FA8D3;
@@ -69,7 +68,6 @@
     --bt-cat-2: #e0a94a;
     --bt-cat-1-ink: #7dade8;
     --bt-cat-2-ink: #e0a94a;
-    --bt-share-accent: #7dade8;
     --bt-comp-1: #38BDF8;
     --bt-comp-2: #2F7FA8;
     --bt-comp-3: #4B5B75;
@@ -97,7 +95,6 @@ html[data-theme="dark"] #panel-broker_trading{
   --bt-cat-2: #e0a94a;
   --bt-cat-1-ink: #7dade8;
   --bt-cat-2-ink: #e0a94a;
-  --bt-share-accent: #7dade8;
   --bt-comp-1: #38BDF8;
   --bt-comp-2: #2F7FA8;
   --bt-comp-3: #4B5B75;
@@ -235,9 +232,7 @@ html[data-theme="dark"] #panel-broker_trading{
 #panel-broker_trading .bt-table tbody td.td-l{text-align:left}
 #panel-broker_trading .td-code-val{color:var(--bt-text-secondary); font-size:12px}
 #panel-broker_trading .td-name-val{font-weight:600; color:var(--bt-text-primary); display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom}
-/* 手機表格（mobile-table.js）沿用原本的強調：市佔率主色、經紀市佔率強調色、合計加粗；電腦版表格一律中性色 */
-#panel-broker_trading .mt-table td.td-pct-val{color:var(--bt-primary); font-weight:600}
-#panel-broker_trading .mt-table td.td-share-accent{color:var(--bt-share-accent)}
+/* 小版表格（mobile-table.js）合計加粗；佔比配色在 data-table.css 的 .dt-share */
 #panel-broker_trading .mt-table td.td-total-val{font-weight:700}
 
 /* ── 券商走勢 card ── */

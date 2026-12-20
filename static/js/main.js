@@ -107,33 +107,6 @@ function showToast(msg, type = 'success') {
   window._toastTimer = setTimeout(() => t.classList.remove('show'), 2800)
 }
 
-// ── Theme toggle ──────────────────────────────────────────────────────────────
-// 預設暗色；使用者切換過就照 localStorage。<head> 裡有一段同樣邏輯的 inline
-// script 先設好 data-theme，避免 main.js（在 body 最後）載入前先閃一下亮色。
-function initTheme() {
-  // storage 被擋（隱私模式、封鎖 cookie）時退回預設，不能讓後面的初始化跟著中斷
-  let saved = 'dark'
-  try { saved = localStorage.getItem('theme') || 'dark' } catch (e) { /* 用預設 */ }
-  document.documentElement.setAttribute('data-theme', saved)
-  updateToggleIcon(saved)
-}
-
-function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme') || 'dark'
-  const next    = current === 'dark' ? 'light' : 'dark'
-  document.documentElement.setAttribute('data-theme', next)
-  try { localStorage.setItem('theme', next) } catch (e) { /* 只是不記住 */ }
-  updateToggleIcon(next)
-  document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }))
-}
-
-
-function updateToggleIcon(theme) {
-  const icon = document.getElementById('theme-icon')
-  if (!icon) return
-  icon.className = theme === 'dark' ? 'ti ti-moon' : 'ti ti-sun'
-}
-
 // ── Sidebar collapse / drawer ─────────────────────────────────────────────────
 // header 的 ☰（#sidebar-toggle-btn）：電腦寬度收合／展開側欄（狀態記在
 // localStorage，<head> 的 inline script 先套用避免閃動）；≤768px 時側欄是抽屜，
@@ -228,7 +201,6 @@ function initSidebar() {
 // ── Init ──────────────────────────────────────────────────────────────────────
 function init() {
   initSidebar()
-  initTheme()
   loadScrapers()
 }
 init()
