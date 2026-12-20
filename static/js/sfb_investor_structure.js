@@ -310,11 +310,6 @@ function sisRenderTrend() {
   const n = d.labels.length
   const start = Math.max(0, n - (yr ? SIS_YEAR_MAX : _sisRange))
   const labels = d.labels.slice(start)
-  const rangeEl = document.getElementById('sis-trend-range')
-  if (rangeEl) {
-    rangeEl.textContent = labels.length ? `${labels[0]} – ${labels.at(-1)}` : '-'
-    rangeEl.style.display = yr ? '' : 'none'
-  }
   const rt = document.getElementById('sis-range-toggle')
   if (rt) rt.style.display = yr ? 'none' : ''
   const amts = SIS_CATS.map(cat => (mkt[`${cat.key}_amt`] || []).slice(start))

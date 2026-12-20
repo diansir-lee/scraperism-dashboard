@@ -236,11 +236,6 @@ function iaDrawTrendChart() {
   const start = Math.max(0, n - (yr ? IA_YEAR_MAX : _iaRange))
   const labels = d.labels.slice(start)
   const cats = iaCats(d)
-  const rangeEl = document.getElementById('ia-trend-range')
-  if (rangeEl) {
-    rangeEl.textContent = labels.length ? `${labels[0]} – ${labels.at(-1)}` : '-'
-    rangeEl.style.display = yr ? '' : 'none'
-  }
   const rt = document.getElementById('ia-range-toggle')
   if (rt) rt.style.display = yr ? 'none' : ''
   const last = labels.length - 1

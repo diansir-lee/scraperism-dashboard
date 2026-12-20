@@ -271,7 +271,7 @@ function tsCompareFocus(st, key) {
     ds.borderWidth = me ? 3 : 2
     ds.order = me ? -1 : 0
   })
-  st.chart.update('none')
+  tsRefit(st.chart)
   for (const el of [st.legend, st.side]) el?.querySelectorAll('.ts-cmp-chip,tr[data-key]').forEach(x => x.classList.toggle('dim', key != null && x.dataset.key !== key))
 }
 function tsCompareLink(chart, cfg) {
@@ -296,8 +296,8 @@ function tsCompareLink(chart, cfg) {
   legend.querySelectorAll('.dim').forEach(x => x.classList.remove('dim'))
 }
 
-// 軸的標籤密度變了要重排一次。進場／切換動畫還在跑時不能用 'none'：'none' 只改當下的值，
-// 跑到一半的動畫會把點帶回舊座標，最後一點就超出繪圖區；用一般更新讓動畫改往新座標。
+// 建立後補上 X 軸標籤、軸的標籤密度變了，都要重排一次。進場／切換動畫還在跑時不能用 'none'：'none' 只改當下的值，
+// 跑到一半的動畫會把點帶回舊座標，線跟刻度對不上、最後一點超出繪圖區；用一般更新讓動畫改往新座標。
 function tsRefit(chart) {
   chart.update(Chart.animator.running(chart) ? undefined : 'none')
 }
@@ -735,7 +735,7 @@ function tsDrawChart(chart, cfg) {
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
     chart.$tsYearly = yearly ? { labels, sub: cfg.xSub } : null
     chart.$tsDaily = monthly ? null : { labels }
-    chart.update('none')
+    tsRefit(chart)      // new Chart() 已經用沒有月份標籤的版面開始跑進場動畫，要讓動畫改往新座標
     // 在隱藏視圖裡建立時寬度是 0，等顯示出來再量一次
     requestAnimationFrame(() => chart.resize())
   }
