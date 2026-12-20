@@ -41,7 +41,7 @@ function _announceScrapers(items) {
 function selectScraper(id) {
   sessionStorage.setItem('lastScraper', id)
   document.querySelectorAll('.scraper-item').forEach(el => el.classList.toggle('active', el.dataset.id === id))
-  document.querySelectorAll('.scraper-panel').forEach(el => el.style.display = 'none')
+  document.querySelectorAll('.scraper-panel').forEach(el => { el.style.display = 'none'; el.style.minHeight = '' })
   document.getElementById('empty-state').style.display = 'none'
   const panel = document.getElementById('panel-' + id)
   if (panel) panel.style.display = 'block'
@@ -49,6 +49,38 @@ function selectScraper(id) {
   if (isMobile() && document.documentElement.dataset.drawer === 'open') setDrawer(false)
   resizePanelCharts(id)
 }
+
+// ── 切換時畫面不動 ───────────────────────────────────────────────────────────
+// 切換期間、筆數、月份後內容常常變短（每日 60 列 → 每月 12 列），或先藏起來顯示載入中。
+// 頁面不夠高時瀏覽器會把捲動位置往上推，使用者就被帶離正在看的地方。所以面板裡一有點擊，
+// 就先把面板撐到「至少到目前畫面底部」的高度（min-height），內容怎麼變位置都不動；
+// 往上捲時跟著收回，底部多出來的空白不會留著。切換模組時由 selectScraper 清掉。
+// 面板不用寫任何程式。驗收：tests/e2e_scroll.py
+;(() => {
+  const main = document.getElementById('main-area')
+  if (!main) return
+  let held = null   // 目前撐著的面板
+  // 面板要多高，才剛好到目前畫面底部。從面板實際的上緣量：有的面板上緣是負邊界，用 padding
+  // 推算會少幾 px，收回時就變成「縮一點→捲動→再縮一點」一路滑上去
+  const heightToBottom = panel => Math.ceil(main.getBoundingClientRect().top + main.clientHeight
+    - parseFloat(getComputedStyle(main).paddingBottom) - panel.getBoundingClientRect().top)
+  main.addEventListener('click', e => {   // capture：要比面板自己的點擊處理早
+    const panel = e.target.closest('.scraper-panel')
+    if (!panel || main.scrollTop <= 0) return
+    held = panel
+    panel.style.minHeight = heightToBottom(panel) + 'px'
+  }, true)
+  const release = () => {   // 只縮不長
+    if (!held) return
+    if (held.style.display === 'none') { held = null; return }
+    const cur = parseFloat(held.style.minHeight)
+    if (!cur || main.scrollTop <= 0) { held.style.minHeight = ''; held = null; return }
+    const need = heightToBottom(held)
+    if (need < cur) held.style.minHeight = need + 'px'
+  }
+  main.addEventListener('scroll', release, { passive: true })
+  window.addEventListener('resize', release)
+})()
 
 // 面板從隱藏變成顯示時，讓裡面的 Chart.js 圖表重新量一次寬度。圖表如果是在
 // 面板隱藏時建立的（寬度 0），不重量會一直擠在左邊。開場預載會先把所有面板
