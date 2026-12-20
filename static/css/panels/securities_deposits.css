@@ -236,7 +236,6 @@ table.sd-table {
 }
 
 /* Balance-change colour (Chinese convention: red = up, green = down) */
-.sd-up { color: #e34948; }
 .sd-dn { color: var(--sd-series-a); }
 .sd-nc { color: var(--sd-text-muted); }
 

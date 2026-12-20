@@ -38,8 +38,8 @@
   --sbl-trade-ink: #1d4ed8;
   --sbl-short-ink: #a83258;
   --sbl-bal-ink:   #42665a;
-  --sbl-up:   #e34948;
-  --sbl-down: #2a78d6;
+  --sbl-up:   #c62f2e;
+  --sbl-down: #1d5fb8;
 
   background:var(--sbl-bg); color:var(--sbl-text-primary);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;

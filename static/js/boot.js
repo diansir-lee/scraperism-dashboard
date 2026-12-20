@@ -249,6 +249,14 @@
     return r
   }
 
+  // 狀態標籤「檢查失敗 · 點擊重試」：重新檢查這個模組。沒登記的標籤回傳 false
+  function retryCheck(elId) {
+    const m = mods[byBadge[elId]]
+    if (!m || typeof m.check !== 'function') return false
+    runCheck(m, true)
+    return true
+  }
+
   // ── 模組的 selectScraper hook 呼叫 ─────────────────────────────────────────
 
   function panelShown(id, check) {
@@ -528,7 +536,7 @@
     render()
   }
 
-  window.Boot = { register, onBadge, consumeFresh, panelShown }
+  window.Boot = { register, onBadge, consumeFresh, retryCheck, panelShown }
 
   // 伺服器斷線（connection.js）：立刻收起開場畫面，讓斷線橫幅露出來；
   // 伺服器回來時 connection.js 會整頁重新載入，開場流程重跑一次

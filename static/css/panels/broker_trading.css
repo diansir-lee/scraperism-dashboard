@@ -25,8 +25,8 @@
   --bt-card-border-hover: #0369A1;
   --bt-shadow: 0 4px 16px rgba(15,23,42,.05);
   --bt-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
-  --bt-up:   #e34948;
-  --bt-dn:   #16a34a;
+  --bt-up:   #c62f2e;
+  --bt-dn:   #007a00;
   /* 上市／上櫃兩組序列色（表格分組表頭、圖表都用得到） */
   --bt-cat-1: #2a78d6;   /* 上市 */
   --bt-cat-2: #c2790a;   /* 上櫃 */

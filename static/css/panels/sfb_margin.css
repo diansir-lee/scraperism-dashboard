@@ -24,8 +24,8 @@
   --sfm-card-border-hover: #0369A1;
   --sfm-shadow: 0 4px 16px rgba(15,23,42,.05);
   --sfm-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
-  --sfm-up:   #e34948;
-  --sfm-dn:   #16a34a;
+  --sfm-up:   #c62f2e;
+  --sfm-dn:   #007a00;
   /* 三類的亮版序列色（圖表／KPI／圖例，疊在白色卡面上）——融資／融券沿用
      這個模組原本就在用的藍／粉紅，資券相抵是新增的第三類，比照
      sbk_dca 的綠 */

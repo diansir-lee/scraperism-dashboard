@@ -25,8 +25,8 @@
   --sdca-shadow: 0 4px 16px rgba(15,23,42,.05);
   --sdca-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
   --sdca-status-good:  #0ca30c;
-  --sdca-up:   #e34948;
-  --sdca-dn:   #16a34a;
+  --sdca-up:   #c62f2e;
+  --sdca-dn:   #007a00;
   /* 三類的亮版序列色（圖表／KPI／圖例，疊在白色卡面上） */
   --sdca-cat-1: #2a78d6;   /* 定期定股 */
   --sdca-cat-2: #008300;   /* 定期定額 */

@@ -134,7 +134,8 @@ function sdRenderSummary() {
   const all = d.labels.map((label, i) => ({ label, v: d.month_end_balance[i] })).filter(r => r.v != null)
   const n = _sdRange > 0 ? _sdRange : d.labels.length
   const shown = d.labels.slice(-n).map((label, i) => ({ label, v: d.month_end_balance.slice(-n)[i] })).filter(r => r.v != null)
-  box.innerHTML = tsLevelSummaryHtml({ p: 'sd', daily: all, shown, unit: '億', digits: 2, period: 'month' })
+  // 央行原表的月底餘額最多一位小數，整張摘要卡都用一位＝原值照登
+  box.innerHTML = tsLevelSummaryHtml({ p: 'sd', daily: all, shown, unit: '億', digits: 1, rangeDigits: 1, period: 'month' })
 }
 
 // ── Monthly table ─────────────────────────────────────────────────────────────

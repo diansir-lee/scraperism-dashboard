@@ -69,8 +69,8 @@ body.boot-preloading #empty-state{display:none!important}
 .boot-row:last-child{border-bottom:0}
 .boot-row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .boot-row .st{font-size:12px;color:var(--tx2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.boot-row .st.error{color:var(--r600)}
-.boot-row .st.done{color:var(--g600)}
+.boot-row .st.error{color:var(--r-ink)}
+.boot-row .st.done{color:var(--g-ink)}
 .boot-chip-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .boot-auto{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2);cursor:pointer}
 .boot-fetch-all{font:inherit;font-size:12px;font-weight:600;padding:4px 10px;border-radius:var(--r-md);cursor:pointer;

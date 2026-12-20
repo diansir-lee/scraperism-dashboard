@@ -31,12 +31,14 @@
   --iao-accent-ink:    #1a1200;
   --iao-series-open:   #e34948;   /* 新開戶 — 紅，對應台股紅漲慣例 */
   --iao-series-close:  #2a78d6;   /* 銷戶 — 藍 */
+  --iao-up-ink:        #c62f2e;   /* KPI 增減小字——序列色當字用對比不足，另給深一階 */
+  --iao-down-ink:      #1d5fb8;
   --iao-series-cum:    #0369A1;   /* 累計 — 藍（sequential） */
   --iao-series-cum-fill: rgba(3,105,161,.10);
   --iao-status-good:   #0ca30c;
   --iao-status-critical:#d03b3b;
-  --iao-delta-up:      #DC2626;   /* 淨變動為正——台股慣例紅漲 */
-  --iao-delta-down:    #16A34A;   /* 淨變動為負——台股慣例綠跌 */
+  --iao-delta-up:      #c62f2e;   /* 淨變動為正——台股慣例紅漲 */
+  --iao-delta-down:    #007a00;   /* 淨變動為負——台股慣例綠跌 */
   --iao-grid: #E9EEF4;
   --iao-focus-ring: #0369A1;
   --iao-shadow: 0 4px 16px rgba(15,23,42,.05);
@@ -69,6 +71,8 @@
     --iao-accent-ink:    #1a1200;
     --iao-series-open:   #e66767;
     --iao-series-close:  #3987e5;
+    --iao-up-ink:        #e66767;
+    --iao-down-ink:      #3987e5;
     --iao-series-cum:    #38BDF8;
     --iao-series-cum-fill: rgba(56,189,248,.16);
     --iao-status-good:   #16c95f;
@@ -100,6 +104,8 @@ html[data-theme="dark"] #panel-investor_account_openings{
   --iao-accent-ink:    #1a1200;
   --iao-series-open:   #e66767;
   --iao-series-close:  #3987e5;
+  --iao-up-ink:        #e66767;
+  --iao-down-ink:      #3987e5;
   --iao-series-cum:    #38BDF8;
   --iao-series-cum-fill: rgba(56,189,248,.16);
   --iao-status-good:   #16c95f;
@@ -157,8 +163,8 @@ html[data-theme="dark"] #panel-investor_account_openings{
 #panel-investor_account_openings .iao-kpi-value-row{display:flex; align-items:baseline; gap:2px 8px; flex-wrap:wrap}
 #panel-investor_account_openings .iao-kpi-value{white-space:nowrap; font-size:23px; font-weight:700; letter-spacing:-.01em}
 #panel-investor_account_openings .iao-kpi-delta{white-space:nowrap; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:2px}
-#panel-investor_account_openings .iao-kpi-delta.up{color:var(--iao-series-open)}
-#panel-investor_account_openings .iao-kpi-delta.down{color:var(--iao-series-close)}
+#panel-investor_account_openings .iao-kpi-delta.up{color:var(--iao-up-ink)}
+#panel-investor_account_openings .iao-kpi-delta.down{color:var(--iao-down-ink)}
 #panel-investor_account_openings .iao-kpi-spark-wrap{position:relative; margin-top:2px}
 #panel-investor_account_openings .iao-kpi-spark{width:100%; height:28px; display:block; cursor:crosshair}
 #panel-investor_account_openings .iao-kpi-spark path.iao-line{fill:none; stroke-width:1.6}

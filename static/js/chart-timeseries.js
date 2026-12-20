@@ -138,8 +138,9 @@ function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0
   const diff = last.v - from.v
   const sign = diff > 0 ? '+' : diff < 0 ? '−' : ''
   const dcls = diff > 0 ? `${p}-up` : diff < 0 ? `${p}-down` : ''
-  const fromName = base ? '去年底' : W.first
-  const ytdNote = (isPt ? '' : `較${fromName} ${chg(last.v, from.v)}<br>`)
+  // 寫明西元年（「2025 年底」），不寫「去年底」；數字開頭，「較」後面空一格
+  const fromName = base ? `${base.label.slice(0, 4)} 年底` : W.first
+  const ytdNote = (isPt ? '' : `較${base ? ' ' : ''}${fromName} ${chg(last.v, from.v)}<br>`)
     + `${fromName} ${num(from.v, isPt ? digits : rangeDigits)}`
   const ytd = stat(base ? `${year} 年以來` : `${from.label} 以來`,
     sign + tsFmtNum(Math.abs(diff), isPt ? digits : rangeDigits), isPt ? '百分點' : unit, ytdNote, dcls)

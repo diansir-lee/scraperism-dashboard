@@ -84,13 +84,20 @@ function renderStatusBadge(elId, state, data = {}) {
 // 「尚未公布」（使用者 2026/10 決定）。開場檢查（boot.js）會帶 fresh=1，
 // 後端不用探測快取。
 async function checkUpdateStatus(elId, apiUrl, onRetry) {
+  // 檢查失敗時點標籤＝重新檢查一次（跟點側欄紅點一樣）。不能接 onRetry（<p>StartFetch）：
+  // 沒檢查成功就沒有缺漏清單，它會直接結束，點了沒反應。
+  const retry = () => { if (!(window.Boot && window.Boot.retryCheck(elId)) && onRetry) onRetry() }
   renderStatusBadge(elId, 'checking')
   let url = apiUrl
   if (window.Boot && window.Boot.consumeFresh(elId)) url += (url.includes('?') ? '&' : '?') + 'fresh=1'
   try {
     const d = await fetch(url).then(r => r.json())
     // d.error：後端問不到來源（core/update_policy.py probe_failed）。不能當成「已最新」
-    if (!d.ok || d.error) { renderStatusBadge(elId, 'error', { onRetry }); return null }
+    if (!d.ok || d.error) {
+      // error_label：後端說得出原因時直接寫出來（例如「證期局網站沒有回應」）
+      renderStatusBadge(elId, 'error', { onRetry: retry, text: d.error_label ? `${d.error_label} · 點擊重試` : undefined })
+      return null
+    }
     const cadence = d.cadence
     if (d.missing_count === 0) {
       renderStatusBadge(elId, 'latest', { period: d.latest_cached || d.latest_available, cadence })
@@ -101,7 +108,7 @@ async function checkUpdateStatus(elId, apiUrl, onRetry) {
     }
     return d
   } catch (e) {
-    renderStatusBadge(elId, 'error', { onRetry })
+    renderStatusBadge(elId, 'error', { onRetry: retry })
     return null
   }
 }

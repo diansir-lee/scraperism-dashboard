@@ -41,8 +41,8 @@
   --sis-cat-2-ink: #9a3412;
   --sis-cat-3-ink: #065f46;
   --sis-cat-4-ink: #854d0e;
-  --sis-up:   #e34948;    /* 佔比上升（台股紅漲慣例） */
-  --sis-down: #2a78d6;    /* 佔比下降 */
+  --sis-up:   #c62f2e;    /* 佔比上升（台股紅漲慣例） */
+  --sis-down: #1d5fb8;    /* 佔比下降 */
 
   background:var(--sis-bg); color:var(--sis-text-primary);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;

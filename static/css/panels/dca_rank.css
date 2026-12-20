@@ -26,8 +26,8 @@
   --dr-shadow: 0 4px 16px rgba(15,23,42,.05);
   --dr-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
   --dr-status-good:  #0ca30c;
-  --dr-up:   #e34948;   /* 排名上升／戶數增加（台股紅漲慣例） */
-  --dr-dn:   #16a34a;
+  --dr-up:   #c62f2e;   /* 排名上升／戶數增加（台股紅漲慣例） */
+  --dr-dn:   #007a00;
   --dr-bond:    #0f766e;   /* 債券 ETF 標籤「債」 */
   --dr-bond-bg: #dff5f1;
 

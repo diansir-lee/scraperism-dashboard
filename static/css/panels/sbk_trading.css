@@ -24,8 +24,8 @@
   --sbk-shadow: 0 4px 16px rgba(15,23,42,.05);
   --sbk-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
   --sbk-status-good:  #0ca30c;
-  --sbk-up:   #e34948;   /* 排名上升／金額增加（台股紅漲慣例） */
-  --sbk-dn:   #16a34a;
+  --sbk-up:   #c62f2e;   /* 排名上升／金額增加（台股紅漲慣例） */
+  --sbk-dn:   #007a00;
   --sbk-accent: #1d4ed8; /* 市佔率數字 */
 
   background:var(--sbk-bg); color:var(--sbk-text-primary);

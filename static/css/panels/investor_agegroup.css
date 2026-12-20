@@ -26,8 +26,8 @@
   --iag-shadow: 0 4px 16px rgba(15,23,42,.05);
   --iag-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
   --iag-status-good:  #0ca30c;
-  --iag-up:   #e34948;
-  --iag-dn:   #16a34a;
+  --iag-up:   #c62f2e;
+  --iag-dn:   #007a00;
   /* 年齡層有先後順序 → 一個藍色由淺到深（0-19 最淺、61+ 最深），法人不是年齡、用中性灰。
      2026-12-18 使用者定案；OKLCH 等距、dataviz validate_palette.js --ordinal 驗證：
      亮度單調、相鄰差 ≥0.06、最淺一階對白卡 2.26:1。不用再給表頭加深版（表頭改用一般文字色）。 */

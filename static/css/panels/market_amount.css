@@ -180,11 +180,12 @@ html[data-theme="dark"] #panel-market_amount{
   height:42px; border-radius:6px; display:flex; flex-direction:column; justify-content:center; align-items:center;
   line-height:1.15; font-variant-numeric:tabular-nums; outline:2px solid transparent; outline-offset:-2px; transition:outline-color .1s;
 }
-#panel-market_amount .ma-cell .d{font-size:9.5px; opacity:.8}
+#panel-market_amount .ma-cell .d{font-size:9.5px}
 #panel-market_amount .ma-cell .a{font-size:11.5px; font-weight:700; white-space:nowrap; letter-spacing:-.01em}
-#panel-market_amount .ma-cell .u{font-size:9.5px; font-weight:600; margin-left:2px; opacity:.85}
-#panel-market_amount .ma-cell.closed{color:var(--ma-text-muted); opacity:.5}
-#panel-market_amount .ma-cell.future{color:var(--ma-text-muted); border:1px dashed var(--ma-border); opacity:.7}
+#panel-market_amount .ma-cell .u{font-size:9.5px; font-weight:600; margin-left:2px}
+#panel-market_amount .ma-cell.closed{color:var(--ma-text-muted)}
+#panel-market_amount .ma-cell.closed .a{font-weight:400}
+#panel-market_amount .ma-cell.future{color:var(--ma-text-muted); border:1px dashed var(--ma-border)}
 #panel-market_amount .ma-cell.data:hover{outline-color:var(--ma-heat-focus)}
 
 /* ── 走勢圖＋摘要卡並排 ──

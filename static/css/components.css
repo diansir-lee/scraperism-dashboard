@@ -188,9 +188,9 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   background:color-mix(in srgb, var(--blue) 10%, var(--line2));transition:background .15s}
 .status-badge.clickable:hover{background:color-mix(in srgb, var(--blue) 18%, var(--line2))}
 .status-badge.clickable .status-dot{background:var(--blue)}
-.status-badge.error{color:var(--r600);border-color:var(--r600)}
+.status-badge.error{color:var(--r-ink);border-color:var(--r600)}
 .status-badge.error .status-dot{background:var(--r600)}
-.status-badge.partial{color:var(--a600);border-color:var(--a600)}
+.status-badge.partial{color:var(--a-ink);border-color:var(--a600)}
 .status-badge.partial .status-dot{background:var(--a600)}
 .status-spin{width:9px;height:9px;border-radius:50%;flex-shrink:0;
   border:1.5px solid color-mix(in srgb, var(--blue) 30%, transparent);
@@ -221,7 +221,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   opacity:0;pointer-events:none;transition:opacity .2s,transform .22s;z-index:999;
   white-space:nowrap;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.toast.success{background:var(--g600)}
+.toast.success{background:var(--g-ink)}
 .toast.error{background:var(--r600)}
 .toast i{font-size:18px;flex-shrink:0}
 
@@ -292,7 +292,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
    出問題、點重試也沒用；這條橫幅把「連不到伺服器」跟真正的抓取失敗分開。 */
 .conn-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0;
   padding:9px 20px;background:var(--r50);border-bottom:1px solid var(--rb);
-  color:var(--r600);font-size:13px;font-weight:600}
+  color:var(--r-ink);font-size:13px;font-weight:600}
 .conn-banner[hidden]{display:none}
 .conn-banner i{font-size:17px;flex-shrink:0}
 .conn-banner-btn{display:inline-flex;align-items:center;padding:4px 12px;border-radius:6px;
@@ -300,7 +300,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   cursor:pointer;transition:filter .12s}
 .conn-banner-btn:hover{filter:brightness(1.1)}
 .conn-banner-btn:focus-visible{outline:2px solid var(--r600);outline-offset:2px}
-.conn-banner-retry{margin-left:auto;font-weight:500;opacity:.8}
+.conn-banner-retry{margin-left:auto;font-weight:500;opacity:.9}
 /* 斷線期間（body.conn-lost，main.js 設定）各模組的空狀態改成連線中斷說明：
    模組第一次點進去才載資料，伺服器停掉後才點的模組載入失敗，會落到
    「尚無本地資料」——但資料其實在，只是連不到伺服器。恢復連線後頁面會
