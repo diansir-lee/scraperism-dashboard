@@ -78,7 +78,7 @@
     --sis-cat-3-ink: #5fd0a0;
     --sis-cat-4-ink: #e8bd6a;
     --sis-up:   #e66767;
-    --sis-down: #3987e5;
+    --sis-down: #5a9cee;
   }
 }
 html[data-theme="dark"] #panel-sfb_investor_structure{
@@ -107,7 +107,7 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
   --sis-cat-3-ink: #5fd0a0;
   --sis-cat-4-ink: #e8bd6a;
   --sis-up:   #e66767;
-  --sis-down: #3987e5;
+  --sis-down: #5a9cee;
 }
 
 #panel-sfb_investor_structure *{box-sizing:border-box}

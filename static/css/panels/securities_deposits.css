@@ -72,7 +72,7 @@
     --sd-surface:       #111827;
     --sd-surface-2:     #1A2234;
     --sd-up:        #e66767;
-    --sd-down:      #3987e5;
+    --sd-down:      #5a9cee;
     --sd-text-primary:  #F8FAFC;
     --sd-text-secondary:#CBD5E1;
     --sd-text-muted:    #94A3B8;
@@ -97,7 +97,7 @@ html[data-theme="dark"] #panel-securities_deposits{
   --sd-surface:       #111827;
   --sd-surface-2:     #1A2234;
   --sd-up:        #e66767;
-  --sd-down:      #3987e5;
+  --sd-down:      #5a9cee;
   --sd-text-primary:  #F8FAFC;
   --sd-text-secondary:#CBD5E1;
   --sd-text-muted:    #94A3B8;
@@ -235,8 +235,8 @@ table.sd-table {
   table-layout: fixed;
 }
 
-/* Balance-change colour (Chinese convention: red = up, green = down) */
-.sd-dn { color: var(--sd-series-a); }
+/* 表格增減：漲色在上面的 .sd-up，跌色跟摘要卡同一個 token */
+.sd-dn { color: var(--sd-down); }
 .sd-nc { color: var(--sd-text-muted); }
 
 /* 手機（≤768px），規則見 panel-ui-system「手機版型」 */

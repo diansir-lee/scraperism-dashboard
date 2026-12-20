@@ -118,6 +118,7 @@ function sdDrawChart() {
     labels: d.labels.slice(-n),
     series: [{ label: '證券劃撥存款月底餘額', color: tsSeriesColor(), data: d.month_end_balance.slice(-n) }],
     unit: '億',
+    fmtTip: v => v == null ? '-' : `${sdFmtNum(v, 1)} 億`,   // 央行原值最多一位小數，跟摘要卡一致
   })
   sdRenderSummary()
 }

@@ -74,7 +74,7 @@
     --sbl-short-ink: #e893b5;
     --sbl-bal-ink:   #84c9a5;
     --sbl-up:   #e66767;
-    --sbl-down: #3987e5;
+    --sbl-down: #5a9cee;
   }
 }
 html[data-theme="dark"] #panel-sfb_sbl{
@@ -104,7 +104,7 @@ html[data-theme="dark"] #panel-sfb_sbl{
   --sbl-short-ink: #e893b5;
   --sbl-bal-ink:   #84c9a5;
   --sbl-up:   #e66767;
-  --sbl-down: #3987e5;
+  --sbl-down: #5a9cee;
 }
 
 #panel-sfb_sbl *{box-sizing:border-box}

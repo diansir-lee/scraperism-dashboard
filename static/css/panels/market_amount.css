@@ -46,7 +46,7 @@
     --ma-card-border:        #232C3D;
     --ma-card-border-hover:  #38BDF8;
     --ma-up:            #e66767;
-    --ma-down:          #3987e5;
+    --ma-down:          #5a9cee;
     --ma-heat-focus:    #bfdbfe;
     --ma-shadow: 0 1px 2px rgba(0,0,0,.25);
   }
@@ -68,7 +68,7 @@ html[data-theme="dark"] #panel-market_amount{
   --ma-card-border:        #232C3D;
   --ma-card-border-hover:  #38BDF8;
   --ma-up:            #e66767;
-  --ma-down:          #3987e5;
+  --ma-down:          #5a9cee;
   --ma-heat-focus:    #bfdbfe;
   --ma-shadow: 0 1px 2px rgba(0,0,0,.25);
 }
