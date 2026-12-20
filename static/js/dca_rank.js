@@ -209,7 +209,7 @@ function drCard(market) {
     <div class="mt-wrap" id="dr-mt-${market.id}"></div>
     <table class="dr-table dt dt-ranked dt-dense mt-hide-mobile">
       <colgroup><col class="c-no"><col class="c-code"><col><col class="c-cnt"><col class="c-chg"><col class="c-chg"></colgroup>
-      <thead><tr><th>排名</th><th class="dr-code-cell">代號</th><th>名稱</th><th class="th-r">交易戶數</th><th class="th-r">較上月</th><th class="th-r">較去年</th></tr></thead>
+      <thead><tr><th>排名</th><th class="dr-code-cell">代號</th><th>名稱</th><th class="th-r">交易戶數</th><th class="th-r">月增減</th><th class="th-r">年增減</th></tr></thead>
       <tbody>${list.rows.map(r => drRow(r, list.compared)).join('')}</tbody>
     </table>
     ${foot ? `<div class="dr-col-foot">${foot}</div>` : ''}
@@ -225,7 +225,7 @@ function drRenderBoard() {
 function drRenderMobile(market) {
   const list = drList(market.id, _drPeriod), el = document.getElementById('dr-mt-' + market.id)
   if (!list || !el) return
-  mtRender(el, ['名稱', '交易戶數', '較上月', '較去年'], list.rows.map(r => {
+  mtRender(el, ['名稱', '交易戶數', '月增減', '年增減'], list.rows.map(r => {
     const mv = drMove(r, list.compared)
     return [
       { rank: r.rank, name: r.name, sub: r.code, ...(mv ? { move: mv.text, moveCls: mv.cls === 'nw' ? 'mt-new' : 'td-chg-val ' + mv.cls } : {}) },
@@ -325,18 +325,16 @@ function drTrendData() {
 function drRenderTrend() {
   const { months, series } = drTrendData()
   const has = series.length > 0
-  document.getElementById('dr-trend-canvas').style.display = has ? '' : 'none'
+  document.querySelector('#dr-view-trend .ts-cmp-body').style.display = has ? '' : 'none'
   document.getElementById('dr-trend-none').style.display = has ? 'none' : ''
   document.getElementById('dr-trend-export').style.display = has ? '' : 'none'
   drRenderPicker()
   if (!has) return
-  // 戶數從幾百到上百萬：最大值滿 10 萬戶時刻度才用「萬戶」，不然只剩 0、1 兩格
-  const wan = Math.max(0, ...series.flatMap(s => s.data)) >= 1e5
   _drTrendChart = tsDrawChart(_drTrendChart, {
     canvas: document.getElementById('dr-trend-chart'), labels: months.map(drFmt),
-    series: series.map(s => ({ label: s.name, color: tsCompareColor(s.slot), data: s.data.map(v => v == null ? null : wan ? v / 1e4 : v) })),
-    unit: wan ? '萬戶' : '戶', fmtTip: v => drInt(Math.round(wan ? v * 1e4 : v)) + ' 戶',
-    endLabels: true, gaps: true,
+    series: series.map(s => ({ key: s.code, label: s.name, color: tsCompareColor(s.slot), data: s.data })),
+    unit: '戶', fmtTip: v => v == null ? '-' : drInt(v) + ' 戶', gaps: true,
+    compare: { legend: document.getElementById('dr-trend-legend'), side: document.getElementById('dr-trend-side') },
   })
 }
 
@@ -349,10 +347,6 @@ function drRenderPicker() {
         const now = new Map(drLatestRows().map(r => [r[1], r[3]]))
         return [...drUniverse()].sort((a, b) => (now.get(b[0]) || 0) - (now.get(a[0]) || 0))
           .map(([code, name]) => ({ key: code, name, code, hint: now.has(code) ? drInt(now.get(code)) + ' 戶' : '目前不在榜上' }))
-      },
-      latest: code => {
-        const v = drTrendData().series.find(s => s.code === code)?.data.filter(x => x != null).pop()
-        return v == null ? '-' : drInt(v) + ' 戶'
       },
       onAdd: code => {
         if (_drSelected.length >= TS_COMPARE_MAX) { showToast(`最多同時比較 ${TS_COMPARE_MAX} 檔`); return }
@@ -371,7 +365,7 @@ function drExportRank(marketId) {
   const market = DR_MARKETS.find(m => m.id === marketId), list = drList(marketId, _drPeriod)
   if (!market || !list) return
   exportTableXlsx(xlsxFilename(['台股定期定額', '排行', market.name, drTypeName()], _drPeriod), `${market.name}${drTypeName()}排行`,
-    ['排名', '代號', '名稱', '交易戶數', '較上月增減', '較去年同月增減'],
+    ['排名', '代號', '名稱', '交易戶數', '月增減', '年增減'],
     list.rows.map(r => [r.rank, r.code, r.name, r.count, r.mom ?? '', r.yoy ?? '']))
 }
 function drExportTrend() {

@@ -429,7 +429,7 @@ async function sbkLoadTypeHistory() {
   }
 }
 
-// 圖下方的券商標籤＋「新增」（共用的 tsComparePicker）
+// 圖上方的券商標籤＋「新增」（共用的 tsComparePicker）
 let _sbkPicker = null
 function sbkRenderChips() {
   if (!_sbkHistoryData) return
@@ -441,8 +441,6 @@ function sbkRenderChips() {
         return b && { key: code, name: sbkDisplayName(b.name), slot: _sbkSlots.get(code) ?? 0 }
       }).filter(Boolean),
       options: () => _sbkHistoryData.brokers.map(b => ({ key: b.code, name: sbkDisplayName(b.name), code: b.code })),
-      // 最新值＝目前類型、區間最後一個有值的月份（跟電腦版線尾標籤同一個數字）
-      latest: code => tsLatestText(sbkCurrentTypeShareData()?.series.find(s => s.code === code)?.data, '%'),
       onAdd: code => sbkAddBroker(code),
       onRemove: code => sbkRemoveBroker(code),
     })
@@ -484,15 +482,15 @@ function sbkDrawTypeShareChart() {
   const cur = sbkCurrentTypeShareData()
   if (!cur) return
   const empty = !cur.series.length
-  document.querySelector('#sbk-ts-content .sbk-chart-canvas').style.display = empty ? 'none' : ''
+  document.querySelector('#sbk-ts-content .ts-cmp-body').style.display = empty ? 'none' : ''
   document.getElementById('sbk-ts-chart-empty').style.display = empty ? 'flex' : 'none'
-  // 圖下方的券商標籤就是圖例，不另外畫；電腦版線尾寫「名稱 最新值」，手機改寫在標籤上
+  // 圖上方的券商標籤就是圖例，不另外畫；最新值在圖右側的清單（只有大版）
   if (!empty) _sbkTypeChart = tsDrawChart(_sbkTypeChart, {
     canvas: document.getElementById('sbk-typeshare-canvas'),
     labels: cur.labels,
-    series: cur.series.map(s => ({ label: s.name, color: sbkBrokerColor(s.code), data: s.data })),
+    series: cur.series.map(s => ({ key: s.code, label: s.name, color: sbkBrokerColor(s.code), data: s.data })),
     unit: '%',
-    endLabels: true,
+    compare: { legend: document.getElementById('sbk-ts-legend'), side: document.getElementById('sbk-ts-side') },
   })
   sbkRenderChips()
 }

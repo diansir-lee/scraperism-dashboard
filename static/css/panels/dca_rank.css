@@ -139,7 +139,6 @@ html[data-theme="dark"] #panel-dca_rank{
 #panel-dca_rank .dr-range button.active{background:var(--dr-surface); color:var(--dr-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
 #panel-dca_rank .dr-canvas{position:relative; flex:1 1 auto; min-height:240px}
 #panel-dca_rank #dr-trend-canvas{min-height:420px}
-#panel-dca_rank #dr-trend-legend{margin-top:16px}
 #panel-dca_rank .dr-none{flex:1; display:grid; place-items:center; min-height:240px; font-size:13px; color:var(--dr-text-muted)}
 
 /* ── 投資金額柱狀圖（左）＋摘要（右），規格見 panel-ui-system「走勢圖＋摘要卡」 ── */

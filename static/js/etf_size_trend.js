@@ -199,18 +199,17 @@ function estInitRangeControls() {
 // 沒選 ETF 時卡片照樣留著（「新增」在卡片裡），只把圖換成提示
 async function estLoadChart() {
   const empty = !_estSelected.length
-  document.querySelector('#panel-etf_size_trend .est-chart-canvas').style.display = empty ? 'none' : ''
+  document.querySelector('#panel-etf_size_trend .ts-cmp-body').style.display = empty ? 'none' : ''
   document.getElementById('est-chart-empty').style.display = empty ? 'flex' : 'none'
-  if (empty) { _estSeries = new Map(); estRenderChips(); return }
+  if (empty) { estRenderChips(); return }
   const d = await estFetchTrend(_estRangeM)
   if (d) estRenderChart(d.labels, d.etfs)
 }
 
-let _estSeries = new Map()   // code → 目前區間的規模（億），手機標籤上的最新值用
 function estRenderChart(labels, etfs) {
-  // 圖下方的 ETF 標籤就是圖例，不另外畫；電腦版線尾寫「簡稱 最新值」，手機改寫在標籤上。規模原始單位元，換成億
+  // 圖上方的 ETF 標籤就是圖例，不另外畫；最新值在圖右側的清單（只有大版，寫簡稱）。規模原始單位元，換成億
   const byCode = new Map(etfs.map(e => [e.code, e]))
-  _estSeries = new Map(_estSelected.map(sel => {
+  const sizes = new Map(_estSelected.map(sel => {
     const e = byCode.get(sel.code)
     return [sel.code, e ? e.sizes.map(v => v == null ? null : v / 1e8) : []]
   }))
@@ -218,10 +217,10 @@ function estRenderChart(labels, etfs) {
     canvas: document.getElementById('est-chart'),
     labels,
     series: _estSelected.map(sel => ({
-      label: sel.label, endLabel: sel.name, color: tsCompareColor(sel.slot), data: _estSeries.get(sel.code),
+      key: sel.code, label: sel.label, short: sel.name, color: tsCompareColor(sel.slot), data: sizes.get(sel.code),
     })),
-    unit: '億',
-    endLabels: true,
+    unit: '億', fmtTip: v => estFmtTWDBillionFloor(v == null ? null : Math.round(v * 1e8)),   // 跟排行表同一種捨去
+    compare: { legend: document.getElementById('est-legend'), side: document.getElementById('est-side') },
   })
   estRenderChips()
 }
@@ -242,7 +241,7 @@ function estRemoveEtf(code) {
   estLoadChart()
 }
 
-// 圖下方的 ETF 標籤＋「新增」（共用的 tsComparePicker）
+// 圖上方的 ETF 標籤＋「新增」（共用的 tsComparePicker）
 let _estPicker = null
 function estRenderChips() {
   if (!_estPicker) {
@@ -250,7 +249,6 @@ function estRenderChips() {
       noun: ' ETF ',
       selected: () => _estSelected.map(s => ({ key: s.code, name: s.label, slot: s.slot })),
       options: () => _estAll.map(e => ({ key: e.code, name: estDisplayName(e), code: e.code })),
-      latest: code => tsLatestText(_estSeries.get(code), '億'),
       onAdd: code => estAddEtf(code),
       onRemove: code => estRemoveEtf(code),
     })

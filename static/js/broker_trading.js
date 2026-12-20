@@ -388,11 +388,13 @@ async function btTrendInit() {
 
 // 沒選券商時卡片照樣留著（「新增」在卡片裡），只把圖換成提示
 function btTrendShowEmpty(empty) {
-  document.querySelector('#bt-view-trend .bt-chart-canvas').style.display = empty ? 'none' : ''
+  document.querySelector('#bt-view-trend .ts-cmp-body').style.display = empty ? 'none' : ''
   document.getElementById('bt-trend-empty').style.display = empty ? 'flex' : 'none'
 }
 
+let _btTrendReq = 0   // 連按 ×／新增時只採用最後一次請求，晚到的舊回應不可以蓋回去
 async function btTrendLoadChart() {
+  const req = ++_btTrendReq
   if (!_btTrendSelected.length) {
     btTrendShowEmpty(true)
     _btTrendSeries = []
@@ -402,6 +404,7 @@ async function btTrendLoadChart() {
   const codes = _btTrendSelected.map(s => s.code).join(',')
   try {
     const d = await fetch(`/api/broker-trading/trend?families=${codes}&mode=${_btTrendMode}`).then(r => r.json())
+    if (req !== _btTrendReq) return
     if (d.ok) {
       // 後端回傳小數，圖表與匯出統一用百分比數字
       const series = d.series.map(s => ({ ...s, data: s.data.map(v => v == null ? null : v * 100) }))
@@ -433,16 +436,16 @@ function btExportTrendXlsx() {
 }
 
 function btTrendRenderChart(periods, series) {
-  // 圖下方的券商標籤就是圖例，不另外畫；電腦版線尾寫「名稱 最新值」，手機改寫在標籤上
+  // 圖上方的券商標籤就是圖例，不另外畫；最新值在圖右側的清單（只有大版）
   _btTrendChart = tsDrawChart(_btTrendChart, {
     canvas: document.getElementById('bt-trend-chart'),
     labels: periods.map(p => btFmtPeriod(p)),
     series: series.map(s => ({
-      label: s.name, data: s.data,
+      key: s.family_code, label: s.name, data: s.data,
       color: tsCompareColor(_btTrendSelected.find(x => x.code === s.family_code)?.slot ?? 0),
     })),
     unit: '%',
-    endLabels: true,
+    compare: { legend: document.getElementById('bt-trend-legend'), side: document.getElementById('bt-trend-side') },
   })
 }
 
@@ -460,7 +463,7 @@ function btTrendRemoveBroker(code) {
   btTrendLoadChart()
 }
 
-// 圖下方的券商標籤＋「新增」（共用的 tsComparePicker）
+// 圖上方的券商標籤＋「新增」（共用的 tsComparePicker）
 let _btTrendPicker = null
 function btTrendRenderChips() {
   if (!_btTrendPicker) {
@@ -470,8 +473,6 @@ function btTrendRenderChips() {
       options: () => _btTrendFamilies.map(f => ({
         key: f.code, name: f.name, code: f.code, hint: f.share ? (f.share * 100).toFixed(2) + '%' : '',
       })),
-      // 最新值＝目前區間最後一個有值的月份（跟電腦版線尾標籤同一個數字）
-      latest: code => tsLatestText(_btTrendSeries.find(x => x.family_code === code)?.data, '%'),
       onAdd: code => { const f = _btTrendFamilies.find(x => x.code === code); if (f) btTrendAddBroker(f.code, f.name) },
       onRemove: code => btTrendRemoveBroker(code),
     })

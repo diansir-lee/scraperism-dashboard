@@ -4,8 +4,8 @@
 // 各模組只準備資料，畫法全部在這裡：
 //   _xxChart = tsDrawChart(_xxChart, {
 //     canvas, kind: 'line'|'bar'|'stack'|'stackbar', axis: 'month'|'day',
-//     labels, series: [{ label, color, data, colors?, endLabel? }], unit: '億'|'%'|'萬'|'戶'|'',
-//                         colors：柱狀圖每根柱子各自的顏色（可省略）；endLabel：線尾標籤用的短名稱（可省略，預設 label）
+//     labels, series: [{ label, color, data, colors? }], unit: '億'|'%'|'萬'|'戶'|'',
+//                         colors：柱狀圖每根柱子各自的顏色（可省略）
 //     stacked,             // 可省略：kind:'bar' 時改成堆疊柱狀圖
 //     legendEl,            // 可省略：有券商／ETF 選取標籤的圖，標籤就是圖例
 //     fmtTick, fmtTip,     // 可省略：預設「整數千分位＋空格＋單位」／「兩位小數＋單位」；fmtTip(v, dataPoint)
@@ -18,7 +18,9 @@
 //                          //   sub: i => 第二行小字（名次，只有大版畫）。寬度放不下每一期時只標最高跟最新一期；
 //                          //   thin:true 時大版改成每隔幾期寫一次（從最新往回數，最高一定寫）
 //     zero,                // 可省略，只用在 line：Y 軸從 0 起算
-//     endLabels,           // 可省略，只用在 line：每條線尾端寫「名稱 最新值」（比較圖；手機自動不畫）
+//     compare,             // 可省略，只用在 line：{ legend, side }，比較圖——series 帶 key（跟標籤同一個）、short?（清單用的短名稱）；
+//                          //   side 填最新值清單、滑過標籤或清單只強調那條線、小版不畫圓點
+//     gaps,                // 可省略，只用在 line：缺的期別斷開，不連過去
 //   })
 // 規則（panel-ui-system.md「時序圖模板」）：
 //   - 線 2px、tension .3；月資料每期 3px 圓點，日資料點太密不畫；hover 5px 圓點＋垂直虛線
@@ -173,28 +175,23 @@ const tsCompareSwatch = slot => `<i class="ts-cmp-sw" style="background:var(--ts
 
 const tsFmtTick = unit => v => unit === '%' ? `${tsFmtNum(v, 0)}%` : unit ? `${tsFmtNum(v, 0)} ${unit}` : tsFmtNum(v, 0)
 const tsFmtTip  = unit => v => v == null ? '-' : unit === '%' ? `${tsFmtNum(v, 2)}%` : unit ? `${tsFmtNum(v, 2)} ${unit}` : tsFmtNum(v, 2)
-// 序列最後一個有值的數字（格式同 tooltip）；沒有值回 '-'
-function tsLatestText(data, unit) {
-  for (let i = (data || []).length - 1; i >= 0; i--) if (data[i] != null) return tsFmtTip(unit)(data[i])
-  return '-'
-}
 
-// ── 比較圖的選取標籤列（放在圖下方，就是圖例）────────────────────────────
-// 每顆標籤＝色線＋名稱（手機多帶最新值，電腦版最新值寫在線尾 endLabels）＋×；
-// 最後一顆虛線框「＋ 新增」，點了從整列左緣往上展開搜尋框＋清單（Esc／點外面關閉），
-// 已經在比較的排到最後、灰掉。樣式在 chart-timeseries.css 的 .ts-cmp-*。
+// ── 比較圖的選取標籤列（放在圖上方，就是圖例）────────────────────────────
+// 每顆標籤＝色線＋名稱＋×；最後一顆虛線框「＋ 新增」，點了從整列左緣往下展開搜尋框＋清單
+// （Esc／點外面關閉），已經在比較的排到最後、灰掉。最新值不寫在標籤上，大版看右側清單
+// （cfg.compare.side）、小版看 tooltip。樣式在 chart-timeseries.css 的 .ts-cmp-*。
 //   const picker = tsComparePicker(el, {
 //     noun: '券商',                                     // 搜尋框「搜尋券商名稱或代號」、清單空時「找不到符合的券商」
 //     placeholder: '搜尋投信名稱',                      // 可省略：沒有代號可搜時改寫搜尋框提示
 //     selected: () => [{ key, name, slot }],            // 目前選的（順序＝標籤順序）
 //     options:  () => [{ key, name, code?, hint? }],    // 搜尋清單；code 名稱後小字、hint 右側小字
-//     latest:   key => '18.68%',                        // 手機標籤上的最新值（可省略）
 //     onAdd: key => …, onRemove: key => …,
 //   })
 //   picker.render()   // 選取或資料變了就呼叫
+const _tsEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 function tsComparePicker(el, o) {
   if (!el) return { render() {} }
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  const esc = _tsEsc
   el.classList.add('ts-cmp-legend')
   el.innerHTML = `<span class="ts-cmp-chips"></span>
     <div class="ts-cmp-add-wrap">
@@ -244,13 +241,59 @@ function tsComparePicker(el, o) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { setOpen(false); btn.focus() } })
   return {
     render() {
-      chips.innerHTML = o.selected().map(s => {
-        const v = o.latest ? o.latest(s.key) : null
-        return `<span class="ts-cmp-chip" style="${tsCompareChipStyle(s.slot)}">${tsCompareSwatch(s.slot)}${esc(s.name)}${v != null ? `<span class="ts-cmp-val">${esc(v)}</span>` : ''}<button type="button" class="ts-cmp-remove" data-key="${esc(s.key)}" title="移除" aria-label="移除 ${esc(s.name)}">×</button></span>`
-      }).join('')
+      chips.innerHTML = o.selected().map(s =>
+        `<span class="ts-cmp-chip" data-key="${esc(s.key)}" style="${tsCompareChipStyle(s.slot)}">${tsCompareSwatch(s.slot)}${esc(s.name)}<button type="button" class="ts-cmp-remove" data-key="${esc(s.key)}" title="移除" aria-label="移除 ${esc(s.name)}">×</button></span>`
+      ).join('')
       if (!pop.hidden) renderList()
     },
   }
+}
+
+// ── 比較圖的右側清單＋強調單一條線（cfg.compare）─────────────────────────
+// 清單：圖上最後一期的數字，由大到小，名稱靠左、數字靠右；那一期沒有值寫「-」、排最後。
+// 圖的容器太窄時 CSS 把清單收掉（.ts-cmp-side），數字看 tooltip。
+function tsCompareSide(cfg, fmtTip) {
+  const { side } = cfg.compare
+  if (!side) return
+  const n = cfg.labels.length - 1, rows = cfg.series.map(s => ({ ...s, v: s.data[n] ?? null }))
+  rows.sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || 0)
+  side.innerHTML = `<div class="ts-cmp-side-h">${_tsEsc(cfg.labels[n])} 最新值</div><table>${rows.map(s =>
+    `<tr data-key="${_tsEsc(s.key)}"><td><i class="ts-cmp-sw" style="background:${s.color}" aria-hidden="true"></i>${_tsEsc(s.short || s.label)}</td><td>${fmtTip(s.v)}</td></tr>`).join('')}</table>`
+}
+// 滑過標籤或清單的一列：那條線加粗、其他淡掉；觸控是點一下強調、再點一次恢復
+function tsCompareFocus(st, key) {
+  if (key === st.key || !st.chart?.canvas) return
+  st.key = key
+  st.series.forEach((s, i) => {
+    const ds = st.chart.data.datasets[i]; if (!ds) return
+    const me = String(s.key) === key, c = key == null || me ? s.color : tsAlpha(s.color, .18)
+    ds.borderColor = ds.pointBackgroundColor = ds.pointBorderColor = c
+    ds.borderWidth = me ? 3 : 2
+    ds.order = me ? -1 : 0
+  })
+  st.chart.update('none')
+  for (const el of [st.legend, st.side]) el?.querySelectorAll('.ts-cmp-chip,tr[data-key]').forEach(x => x.classList.toggle('dim', key != null && x.dataset.key !== key))
+}
+function tsCompareLink(chart, cfg) {
+  const { legend, side } = cfg.compare
+  if (!legend) return
+  let st = legend.$tsCmp
+  if (!st) {
+    st = legend.$tsCmp = {}
+    const keyOf = t => t.closest?.('.ts-cmp-chip,tr[data-key]')?.dataset.key ?? null
+    for (const el of [legend, side]) {
+      if (!el) continue
+      el.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') tsCompareFocus(st, keyOf(e.target)) })
+      el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') tsCompareFocus(st, null) })
+      el.addEventListener('click', e => {
+        if (e.pointerType === 'mouse' || e.target.closest('.ts-cmp-remove')) return
+        const k = keyOf(e.target)
+        if (k != null) tsCompareFocus(st, k === st.key ? null : k)
+      })
+    }
+  }
+  Object.assign(st, { chart, series: cfg.series, legend, side, key: null })
+  legend.querySelectorAll('.dim').forEach(x => x.classList.remove('dim'))
 }
 
 // 軸的標籤密度變了要重排一次。進場／切換動畫還在跑時不能用 'none'：'none' 只改當下的值，
@@ -417,72 +460,11 @@ const tsStackConnectPlugin = {
   },
 }
 
-// ── 外掛：線尾標籤（cfg.endLabels）────────────────────────────────────────
-// 比較圖每條線的最後一點右邊寫「名稱 最新值」，不用回頭對 chip 的顏色。
-// 名稱用次要字色、數值用主要字色，顏色只放在短引線上（黃、粉當字看不清楚）。
-// 照最新值的高度排，靠太近就往下推、超出繪圖區底部再整串往上推。
-// 右側留白由 tsDrawChart 量最寬的標籤算出（layout.padding.right）。
-const TS_END_LEAD = 24   // 最後一點 → 標籤文字的距離（引線 7→12→19px）
-const TS_END_GAP  = 16   // 兩個標籤的最小垂直間距
-// 手機（≤768px）繪圖區太窄不畫，最新值改寫在選取標籤上（tsComparePicker 的 latest）；
-// 跨過 768px 時，開了 endLabels 的圖用上一次的設定自己重畫，模組不用處理。
 const TS_NARROW = window.matchMedia('(max-width:768px)')
-const _tsEndLabelCharts = new Set()
-TS_NARROW.addEventListener('change', () => _tsEndLabelCharts.forEach(ch => {
-  if (!ch.canvas) { _tsEndLabelCharts.delete(ch); return }   // 已 destroy
-  if (ch.canvas.isConnected && ch.$tsCfg) tsDrawChart(ch, ch.$tsCfg)
-}))
-const TS_END_NAME_FONT = `600 12px ${TS_FF}`
-const TS_END_VAL_FONT  = `700 12px ${TS_FF}`
 function tsLastIndex(data) {
   let j = data.length - 1
   while (j >= 0 && data[j] == null) j--
   return j
-}
-function tsEndLabelWidth(canvas, series, fmt) {
-  const ctx = canvas.getContext('2d')
-  ctx.save()
-  let w = 0
-  series.forEach(s => {
-    const j = tsLastIndex(s.data); if (j < 0) return
-    ctx.font = TS_END_NAME_FONT; const nw = ctx.measureText(s.endLabel || s.label).width
-    ctx.font = TS_END_VAL_FONT;  const vw = ctx.measureText(fmt(s.data[j])).width
-    w = Math.max(w, nw + 6 + vw)
-  })
-  ctx.restore()
-  return Math.ceil(w)
-}
-const tsEndLabelPlugin = {
-  id: 'tsEndLabel',
-  afterDatasetsDraw(chart) {
-    const cfg = chart.$tsEndLabels; if (!cfg) return
-    const { ctx, chartArea } = chart
-    const items = []
-    chart.data.datasets.forEach((ds, i) => {
-      const j = tsLastIndex(ds.data); if (j < 0) return
-      const pt = chart.getDatasetMeta(i).data[j]; if (!pt) return
-      items.push({ name: ds.tsEndName || ds.label, value: cfg.fmt(ds.data[j]), color: ds.borderColor, px: pt.x, py: pt.y, ly: pt.y })
-    })
-    items.sort((a, b) => a.py - b.py)
-    for (let i = 1; i < items.length; i++) items[i].ly = Math.max(items[i].ly, items[i - 1].ly + TS_END_GAP)
-    for (let i = items.length - 1; i >= 0; i--) {
-      const cap = i === items.length - 1 ? chartArea.bottom : items[i + 1].ly - TS_END_GAP
-      items[i].ly = Math.min(items[i].ly, cap)
-    }
-    const clr = tsThemeColors()
-    ctx.save()
-    ctx.textBaseline = 'middle'
-    items.forEach(o => {
-      ctx.beginPath(); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-      ctx.strokeStyle = o.color
-      ctx.moveTo(o.px + 7, o.py); ctx.lineTo(o.px + 12, o.ly); ctx.lineTo(o.px + 19, o.ly); ctx.stroke()
-      const x = o.px + TS_END_LEAD
-      ctx.font = TS_END_NAME_FONT; ctx.fillStyle = clr.tickY; ctx.fillText(o.name, x, o.ly)
-      const nw = ctx.measureText(o.name).width
-      ctx.font = TS_END_VAL_FONT; ctx.fillStyle = clr.tickX; ctx.fillText(o.value, x + nw + 6, o.ly)
-    })
-    ctx.restore()
-  },
 }
 
 // ── 外掛：每一期上方的數值（cfg.pointLabels）────────────────────────────────
@@ -635,7 +617,7 @@ function tsDrawChart(chart, cfg) {
   const one = labels.length === 1
 
   const yearly = monthly && labels.length > 0 && /^\d{4}$/.test(String(labels[0]))
-  const endLabels = !!cfg.endLabels && kind === 'line' && !TS_NARROW.matches
+  const compare = kind === 'line' ? cfg.compare : null
   const surface = cfg.surface || (document.documentElement.getAttribute('data-theme') === 'dark' ? '#111827' : '#FFFFFF')
   const key = cfg.pointLabels && kind === 'line' ? tsKeyIndexes(cfg.pointLabels.values || series[0].data) : null
   const datasets = series.map((s, i) => {
@@ -657,14 +639,16 @@ function tsDrawChart(chart, cfg) {
     }
     const stack = kind === 'stack'
     return {
-      type: 'line', label: s.label, data: s.data, tsEndName: s.endLabel,
+      type: 'line', label: s.label, data: s.data,
       borderColor: s.color, pointBackgroundColor: s.color, pointBorderColor: s.color,
       backgroundColor: stack ? tsAlpha(s.color, .82) : single ? tsAlpha(s.color, clr.fillAlpha) : s.color,
       fill: stack ? (i === 0 ? 'origin' : '-1') : single,
       borderWidth: stack ? 1 : 2, borderCapStyle: 'round', borderJoinStyle: 'round',
       // 只有一點（如剛跨年的「今年以來」）時一定要畫出來，不然整張圖空白
       // 有數值標籤的圖，最高跟最新一期的點大一點
-      pointRadius: one ? 4 : monthly && !stack ? (key ? s.data.map((_, j) => j === key.hi || j === key.last ? 4 : 3) : 3) : 0,
+      // 比較圖小版不畫圓點（5～10 條線疊在一起會黏成粗線）；前後都沒值的單獨一期照畫，不然看不到
+      pointRadius: one ? 4 : !monthly || stack ? 0 : key ? s.data.map((_, j) => j === key.hi || j === key.last ? 4 : 3)
+        : compare ? c => !TS_NARROW.matches || (s.data[c.dataIndex - 1] == null && s.data[c.dataIndex + 1] == null) ? 3 : 0 : 3,
       pointHoverRadius: stack ? 0 : 5, pointHoverBorderWidth: 2,
       tension: .3, spanGaps: !cfg.gaps,   // cfg.gaps：缺的期別斷開，不連過去（dca_rank 掉出榜外的月份）
       clip: false,  // hover 圓點落在最左／最右一點時不被繪圖區裁掉一半
@@ -702,9 +686,8 @@ function tsDrawChart(chart, cfg) {
     animation: { duration: 500, easing: 'easeOutQuart' },
     transitions: { resize: { animation: { duration: 0 } } },
     interaction: { mode: 'index', intersect: false },
-    // cfg.endLabels：線尾標籤要的右側留白（最寬的「名稱 數值」＋引線）
     // cfg.pointLabels：最高那一期的數字要有地方寫（大版可能有第二行）
-    layout: { padding: { top: cfg.pointLabels ? (cfg.pointLabels.sub && !TS_NARROW.matches ? 32 : 20) : 8, right: endLabels ? TS_END_LEAD + tsEndLabelWidth(canvas, series, fmtTip) + 4 : 8 } },
+    layout: { padding: { top: cfg.pointLabels ? (cfg.pointLabels.sub && !TS_NARROW.matches ? 32 : 20) : 8, right: 8 } },
     onResize: ch => requestAnimationFrame(() => { tsFitMonthlyAxis(ch); tsFitDailyAxis(ch); tsFitYearlyAxis(ch) }),
     plugins: {
       legend: { display: false },
@@ -728,13 +711,14 @@ function tsDrawChart(chart, cfg) {
     },
   }
 
+  if (compare) tsCompareSide(cfg, fmtTip)   // 先填清單，圖的寬度才量得準
+
   const ax = yearly ? buildYearlyAxis(labels, cfg.xSub) : monthly ? buildMonthlyAxis(labels) : buildMonthAxis(labels)
   const type = kind === 'bar' || kind === 'stackbar' ? 'bar' : 'line'
   if (chart && chart.config.type !== type) { chart.destroy(); chart = null }
   if (chart) {
     chart.$tsAxis = ax
     chart.$tsConnect = kind === 'stackbar' && !!cfg.connect
-    chart.$tsEndLabels = endLabels ? { fmt: fmtTip } : null
     chart.$tsPointLabels = cfg.pointLabels || null
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
     chart.$tsYearly = yearly ? { labels, sub: cfg.xSub } : null
@@ -744,10 +728,9 @@ function tsDrawChart(chart, cfg) {
     chart.options = opts
     chart.update()
   } else {
-    chart = new Chart(canvas, { type, data: { labels, datasets }, options: opts, plugins: [tsCrosshairPlugin, monthAxisYearPlugin, tsStackConnectPlugin, tsEndLabelPlugin, tsPointLabelPlugin] })
+    chart = new Chart(canvas, { type, data: { labels, datasets }, options: opts, plugins: [tsCrosshairPlugin, monthAxisYearPlugin, tsStackConnectPlugin, tsPointLabelPlugin] })
     chart.$tsAxis = ax
     chart.$tsConnect = kind === 'stackbar' && !!cfg.connect
-    chart.$tsEndLabels = endLabels ? { fmt: fmtTip } : null
     chart.$tsPointLabels = cfg.pointLabels || null
     chart.$tsMonthly = monthly && !yearly ? { labels, kind } : null
     chart.$tsYearly = yearly ? { labels, sub: cfg.xSub } : null
@@ -760,6 +743,6 @@ function tsDrawChart(chart, cfg) {
   tsFitDailyAxis(chart)
   tsFitYearlyAxis(chart)
   if (cfg.legendEl) tsRenderLegend(cfg.legendEl, kind === 'line' ? 'line' : 'sq', series)
-  if (cfg.endLabels) { chart.$tsCfg = cfg; _tsEndLabelCharts.add(chart) }
+  if (compare) tsCompareLink(chart, cfg)
   return chart
 }

@@ -356,24 +356,22 @@ async function wofdShareFetchTrend() {
 // 沒選投信時卡片照樣留著（「新增」在卡片裡），只把圖換成提示
 async function wofdShareLoadChart() {
   const empty = !_wofdShareSelected.length
-  document.querySelector('#wofd-view-ranking .wofd-chart-canvas').style.display = empty ? 'none' : ''
+  document.querySelector('#wofd-view-ranking .ts-cmp-body').style.display = empty ? 'none' : ''
   document.getElementById('wofd-share-empty').style.display = empty ? 'flex' : 'none'
-  if (empty) { _wofdShareSeries = new Map(); wofdShareRenderChips(); return }
+  if (empty) { wofdShareRenderChips(); return }
   const d = await wofdShareFetchTrend()
   if (d) wofdRenderShareChart(d.labels, d.companies)
 }
 
-let _wofdShareSeries = new Map()   // 投信名稱 → 目前區間的占有率，手機標籤上的最新值用
 function wofdRenderShareChart(labels, companies) {
-  // 圖下方的投信標籤就是圖例，不另外畫；電腦版線尾寫「名稱 最新值」，手機改寫在標籤上
+  // 圖上方的投信標籤就是圖例，不另外畫；最新值在圖右側的清單（只有大版）
   const byName = new Map(companies.map(c => [c.name, c]))
-  _wofdShareSeries = new Map(_wofdShareSelected.map(sel => [sel.name, byName.get(sel.name)?.share || []]))
   _wofdShareChart = tsDrawChart(_wofdShareChart, {
     canvas: document.getElementById('wofd-share-chart'),
     labels,
-    series: _wofdShareSelected.map(sel => ({ label: sel.name, color: tsCompareColor(sel.slot), data: _wofdShareSeries.get(sel.name) })),
+    series: _wofdShareSelected.map(sel => ({ key: sel.name, label: sel.name, color: tsCompareColor(sel.slot), data: byName.get(sel.name)?.share || [] })),
     unit: '%',
-    endLabels: true,
+    compare: { legend: document.getElementById('wofd-share-legend'), side: document.getElementById('wofd-share-side') },
   })
   wofdShareRenderChips()
 }
@@ -392,7 +390,7 @@ function wofdShareRemoveCompany(name) {
   wofdShareLoadChart()
 }
 
-// 圖下方的投信標籤＋「新增」（共用的 tsComparePicker）
+// 圖上方的投信標籤＋「新增」（共用的 tsComparePicker）
 let _wofdSharePicker = null
 function wofdShareRenderChips() {
   if (!_wofdSharePicker) {
@@ -400,7 +398,6 @@ function wofdShareRenderChips() {
       noun: '投信', placeholder: '搜尋投信名稱',
       selected: () => _wofdShareSelected.map(s => ({ key: s.name, name: s.name, slot: s.slot })),
       options: () => _wofdShareAll.map(c => ({ key: c.name, name: c.name })),
-      latest: name => tsLatestText(_wofdShareSeries.get(name), '%'),
       onAdd: name => wofdShareAddCompany(name),
       onRemove: name => wofdShareRemoveCompany(name),
     })
