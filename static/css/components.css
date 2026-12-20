@@ -394,7 +394,7 @@ html[data-sidebar="collapsed"] .menu-dot[data-state]{display:block}
   .mt-wrap{display:block!important}
   .mt-slice{display:flex!important; margin-right:auto}
   /* 篩選列貼合（panel-ui-system「手機版的篩選列」：幾組靠左並排、間距 12px、放不下才換行）：
-     「顯示」跟前一組篩選貼著，後面的筆數／匯出放得下就在右邊、放不下換行靠左（tableControlsLayout）。
+     「顯示」跟前一組篩選貼著。
      「顯示」放在標題列裡的（逐期資料／券商排行＋顯示＋匯出），標題自己一行，篩選從下一行左邊排起，
      標題 → 篩選 18px（區段內有文字標籤的間距） */
   :has(> .mt-slice){justify-content:flex-start!important; column-gap:12px!important; row-gap:12px!important}

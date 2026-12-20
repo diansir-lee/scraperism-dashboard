@@ -354,7 +354,7 @@ function sfmExportTableXlsx() {
     ])
   }
   const mktLabel = { combined: '合計', twse: '上市', tpex: '上櫃' }[_sfmTableMkt]
-  exportTableXlsx(xlsxFilename(['信用交易', mktLabel], labels[start], labels[n - 1]), '明細', headers, dataRows)
+  exportTableXlsx(xlsxFilename(['信用交易', mktLabel], labels[start], labels[n - 1]), '逐期資料', headers, dataRows)
 }
 
 // ── Render all ───────────────────────────────────────────────────────────────

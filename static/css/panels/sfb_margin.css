@@ -199,7 +199,7 @@ html[data-theme="dark"] #panel-sfb_margin{
 #panel-sfb_margin .sfm-legend-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
 
 /* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
-/* 篩選列：市場（手機多一組顯示）靠左、筆數靠右；間距由 .dt-head／.dt-bar 給 */
+/* 篩選列：市場（手機多一組顯示）；間距由 .dt-head／.dt-bar 給 */
 #panel-sfb_margin .sfm-table-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}  /* 同列篩選群組間距，全站 18px */
 /* 逐期資料的市場切換加上文字標籤（使用者 2026-12-01）；標籤 → 控制項 9px */
 #panel-sfb_margin .sfm-fgroup{display:flex; align-items:center; gap:9px}

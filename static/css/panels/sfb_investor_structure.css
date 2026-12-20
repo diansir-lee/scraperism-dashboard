@@ -213,7 +213,7 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
   overflow:hidden;
 }
 
-/* 月度區間 12M／24M／36M：篩選版 toggle（panel-ui-system「Toggle／Chip」），靠右 */
+/* 每月區間 12M／24M／36M：篩選版 toggle（panel-ui-system「Toggle／Chip」），靠右 */
 #panel-sfb_investor_structure .sis-card-head .sis-card-sub, #panel-sfb_investor_structure .sis-toggle-group{margin-left:auto}
 #panel-sfb_investor_structure .sis-toggle-group{display:flex; gap:2px; background:var(--sis-surface-2); border:1px solid var(--sis-border); border-radius:8px; padding:2px}
 #panel-sfb_investor_structure .sis-toggle-btn{
@@ -224,7 +224,7 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
 #panel-sfb_investor_structure .sis-toggle-btn.active{background:var(--sis-surface); color:var(--sis-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
 
 /* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
-/* 篩選列：期間（手機多一組顯示）靠左、筆數靠右；間距由 .dt-head／.dt-bar 給 */
+/* 篩選列：期間（手機多一組顯示）；間距由 .dt-head／.dt-bar 給 */
 #panel-sfb_investor_structure .sis-table-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}  /* 同列篩選群組間距，全站 18px */
 #panel-sfb_investor_structure .sis-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
 #panel-sfb_investor_structure .sis-export-btn{

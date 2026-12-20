@@ -8,7 +8,7 @@
 // 2026-12-18 改版（使用者定案，設計稿「投資人類別成交比重改版示意」）：
 //   - 拿掉「最新結構」甜甜圈（跟 KPI 4 張卡同樣的數字），趨勢圖撐滿整排
 //   - 結構趨勢改百分比堆疊柱（tsDrawChart kind:'stackbar'，跟年齡分布同一套）：
-//     月度 12M／24M／36M、預設 12M；年度最多 10 年、同類淡虛線連到下一年
+//     每月 12M／24M／36M、預設 12M；每年最多 10 年、同類淡虛線連到下一年
 //   - 順序改成自然人在下、法人在上，兩者交界＝散戶佔幾成；KPI、圖例、表格、匯出都同一個順序
 //   - 配色不變（沒有先後順序 → 分類色），顏色跟著類別走
 // ══════════════════════════════════════════════════════════════════════════════
@@ -42,8 +42,8 @@ function sisThemeColors() {
 let _sisMonthData  = null   // /trend
 let _sisYearData   = null   // /annual-trend
 let _sisChart      = null
-let _sisRange      = 12           // 月度區間：12／24／36 期（預設 12M，同年齡分布）
-const SIS_YEAR_MAX = 10           // 年度最多顯示最近 10 年，更早的留在逐期資料表
+let _sisRange      = 12           // 每月區間：12／24／36 期（預設 12M，同年齡分布）
+const SIS_YEAR_MAX = 10           // 每年最多顯示最近 10 年，更早的留在逐期資料表
 let _sisMarket     = 'combined'   // 'combined' | 'twse' | 'tpex'
 let _sisPeriodType = 'month'      // 'month' | 'year'
 let _sisTableLimit = 12           // 表格顯示筆數，跟市場／期間篩選是分開的狀態
@@ -296,7 +296,7 @@ function sisBuildSpark(vals, labels, color) {
 
 // ── Stacked structure trend (Chart.js) ───────────────────────────────────────
 
-// 最新一年還沒過完時（月資料最新一期不是 12 月），年度最後一根標「至 N 月」
+// 最新一年還沒過完時（月資料最新一期不是 12 月），每年最後一根標「至 N 月」
 function sisPartialYearNote(year) {
   const m = _sisMonthData?.labels?.at(-1)
   if (!m || m.slice(0, 4) !== String(year) || m.slice(5, 7) === '12') return ''
@@ -360,18 +360,18 @@ function sisRenderTable() {
   const tbody = document.getElementById('sis-table-body')
   if (tbody) tbody.innerHTML = rows
   const thEl = document.getElementById('sis-th-period')
-  if (thEl) thEl.textContent = _sisTablePeriod === 'month' ? '月份' : '年度'
+  if (thEl) thEl.textContent = _sisTablePeriod === 'month' ? '月份' : '年份'
 
   // 手機版（mobile-table.js）：四類投資人並排，「顯示」切佔比／金額（使用者 2026-12-18 選方案 A）
   const mrows = []
   for (let i = n - 1; i >= start; i--) {
     mrows.push([d.labels[i], ...SIS_CATS.map(cat => {
-      // 金額用兆：整數億在 390 寬還是超出 18px，年度又大 12 倍
+      // 金額用兆：整數億在 390 寬還是超出 18px，每年又大 12 倍
       if (_sisMSlice === 'amt') { const a = mkt[`${cat.key}_amt`]?.[i]; return mtZhao(a == null ? null : a * 10) }
       return sisFmtPct(mkt[`${cat.key}_pct`]?.[i])
     })])
   }
-  mtRender('sis-mtable', [_sisTablePeriod === 'month' ? '月份' : '年度',
+  mtRender('sis-mtable', [_sisTablePeriod === 'month' ? '月份' : '年份',
     ...SIS_CATS.map(cat => ({ v: cat.label, cls: `sis-uc${cat.n}` }))], mrows)
 }
 let _sisMSlice = 'pct'   // 手機表格「顯示」：pct 佔比／amt 金額
@@ -400,7 +400,7 @@ function sisExportTableXlsx() {
   const mkt = d[_sisMarket]
   const n = d.labels.length
   const start = sisTableStartIdx(n)
-  const periodCol = _sisTablePeriod === 'month' ? '月份' : '年度'
+  const periodCol = _sisTablePeriod === 'month' ? '月份' : '年份'
   const headers = [periodCol]
   SIS_CATS.forEach(c => { headers.push(`${c.label} 金額(億)`, `${c.label} 佔比(%)`) })
   const dataRows = []
@@ -416,7 +416,7 @@ function sisExportTableXlsx() {
   const mktLabel = { combined: '合計', twse: '上市', tpex: '上櫃' }[_sisMarket]
   exportTableXlsx(
     xlsxFilename(['投資人類別成交比重', mktLabel], d.labels[start], d.labels[n - 1]),
-    '明細', headers, dataRows,
+    '逐期資料', headers, dataRows,
   )
 }
 

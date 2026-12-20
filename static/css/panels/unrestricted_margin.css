@@ -160,8 +160,8 @@ html[data-theme="dark"] #panel-unrestricted_margin{
 #panel-unrestricted_margin .um-legend-sq{width:10px; height:10px; border-radius:2px; flex-shrink:0}
 
 /* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ──
-   標題列（.dt-head）放標題＋區間筆數＋匯出，篩選列（.dt-bar）放「切換表格本身要顯示
-   什麼值」的 scope toggle（左）＋ 筆數 select（右）——這組 toggle 切的是表格本身的時間粒度
+   標題列（.dt-head）放標題＋筆數＋匯出，篩選列（.dt-bar）放「切換表格本身要顯示
+   什麼值」的 scope toggle——這組 toggle 切的是表格本身的時間粒度
    （每日／每月，列數／每列意義都完全不同），不是單純篩選，所以用「範圍」樣式（實心填色），
    不是「篩選」樣式。 */
 #panel-unrestricted_margin .um-table-title{font-size:13.5px; font-weight:700; color:var(--um-text-primary)}

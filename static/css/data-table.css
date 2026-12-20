@@ -4,19 +4,13 @@
    留下數字跟表頭結構。設計稿：https://claude.ai/artifact/JNK2wSL4zHCeAkPFbd5NKn
    規則見 panel-ui-system 第 3 節；接法：
 
-   <div class="dt-head">                       標題列：標題（左）、匯出（右）
+   <div class="dt-head">                       標題列：標題（左）、筆數＋匯出（右，匯出在最後）
      <div class="dt-title"><span class="<p>-...-title">逐期資料</span></div>
-     <button class="<p>-export-btn">…</button>
-   </div>
-   <div class="dt-bar">                        電腦版有篩選時才有這列：篩選左、筆數右
-     <div class="<p>-filters">…</div><div class="<p>-table-controls-row"><select …limit…></div>
-   </div>
-   電腦版沒有篩選時，筆數跟匯出一起放標題列（不留一整列只有一顆選單）：
-   <div class="dt-head">
-     <div class="dt-title">…</div>
      <div class="<p>-table-controls-row"><select …limit…><button class="<p>-export-btn">…</button></div>
+   </div>                                      排行表沒有筆數：直接放 <button class="<p>-export-btn">
+   <div class="dt-bar">                        第二列只放篩選（期間、市場…），沒有就不放這列；
+     <div class="<p>-filters">…</div>          只有手機才有的「顯示」時整列加 mt-slice
    </div>
-   <div class="dt-bar mt-slice">…手機才有的「顯示」…</div>   （沒有就不放）
    <div class="<p>-table-section dt-card">     卡片：滑過只換框色、不上浮
      <div class="… mt-hide-mobile"><table class="dt …">…</table></div>
    </div>
@@ -43,8 +37,6 @@
 .dt-meta{font-size:12px; color:var(--tx3); font-variant-numeric:tabular-nums; white-space:nowrap}
 .dt-meta:empty{display:none}
 .dt-bar{display:flex; align-items:center; justify-content:space-between; gap:12px 18px; flex-wrap:wrap; margin:0 0 14px}
-/* 筆數一律靠右：沒有篩選（或篩選只在手機出現）時也不要跑到左邊 */
-.dt-bar > [class*="controls-row"]{margin-left:auto}
 /* 間距（panel-ui-system「間距標準」）：下一列有文字標籤（期間、市場…）18px，沒有 14px */
 /* 手機才出現的「顯示」（.mt-slice）在電腦版藏著，不算 */
 .dt-head:has(+ .dt-bar [class$="-flabel"]:not(.tbl-limit-label):not(.mt-slice *)){margin-bottom:18px}
@@ -88,7 +80,7 @@ table.dt thead tr:not(:last-child) th.dt-tot:not([rowspan]){background-color:var
 table.dt td{text-align:right; padding:9px 12px; border-bottom:1px solid var(--dt-hair); white-space:nowrap; font-weight:500}
 table.dt tbody tr:last-child td{border-bottom:0}
 table.dt tbody tr:hover td{background:var(--dt-hover)}
-/* 第一欄＝鍵（日期／月份／年度）：靠左、次要字色 */
+/* 第一欄＝鍵（日期／月份／年份）：靠左、次要字色 */
 table.dt thead tr:first-child > th:first-child{text-align:left}
 table.dt tbody td:first-child{text-align:left; color:var(--tx2); font-weight:600}
 /* 排行表：第一欄是名次，淡灰小字（第 3 節「排名數字」） */

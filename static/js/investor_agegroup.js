@@ -6,9 +6,9 @@
 // 分頁），抓資料走右上角狀態標籤。沒有 KPI 列。
 //
 // 2026-12-18 改版（使用者定案，設計稿「年齡分布改版示意（定案）」）：
-//   - 結構趨勢：月度、年度都是 100% 堆疊柱（tsDrawChart kind:'stackbar'），柱上不寫比例、hover 看；
-//     月度 12M／24M／36M、預設 12M；年度最多最近 10 年，同一年齡層用淡虛線連到下一年
-//   - 最新結構：甜甜圈改成橫條＋人數＋增減（月度比上月、年度比去年底）
+//   - 結構趨勢：每月、每年都是 100% 堆疊柱（tsDrawChart kind:'stackbar'），柱上不寫比例、hover 看；
+//     每月 12M／24M／36M、預設 12M；每年最多最近 10 年，同一年齡層用淡虛線連到下一年
+//   - 最新結構：甜甜圈改成橫條＋人數＋增減（每月比上月、每年比去年底）
 //   - 年齡層有順序 → 一個藍色由淺到深（--iag-cat-1..6），法人灰
 // ══════════════════════════════════════════════════════════════════════════════
 
@@ -40,8 +40,8 @@ let _iaTablePeriod = 'month'   // 'month' | 'year' —— 逐期資料表格自�
 let _iaTableMode   = 'values'  // 'values' | 'chg'
 let _iaTableLimit  = 12
 let _iaTrendChart  = null
-let _iaRange       = 12        // 月度區間：12／24／36 期（使用者 2026-12-18 定預設 12M）
-const IA_YEAR_MAX  = 10        // 年度最多顯示最近 10 年，更早的留在逐期資料表
+let _iaRange       = 12        // 每月區間：12／24／36 期（使用者 2026-12-18 定預設 12M）
+const IA_YEAR_MAX  = 10        // 每年最多顯示最近 10 年，更早的留在逐期資料表
 let _iaInited      = false
 
 function _iaSeriesOf(period) { return period === 'month' ? _iaTrendSeries : _iaYearSeries }
@@ -222,7 +222,7 @@ function iaCats(d) {
   ]
 }
 
-// 最新一年還沒過完時（月資料最新一期不是 12 月），年度最後一根標「至 N 月」
+// 最新一年還沒過完時（月資料最新一期不是 12 月），每年最後一根標「至 N 月」
 function iaPartialYearNote(year) {
   const m = _iaTrendSeries?.labels?.at(-1)
   if (!m || m.slice(0, 4) !== String(year) || m.slice(5, 7) === '12') return ''
@@ -271,7 +271,7 @@ function iaRenderStruct() {
   const i = d.labels.length - 1, j = i - 1
   const periodEl = document.getElementById('ia-struct-period')
   if (periodEl) periodEl.textContent = d.labels[i]
-  // 月度比上月；年度比去年底（年度最後一根沒過完時是「今年以來」）
+  // 每月比上月；每年比去年底（每年最後一根沒過完時是「今年以來」）
   const word = !yr ? '本月' : iaPartialYearNote(d.labels[i]) ? '今年' : `${d.labels[i]} 年`
   const vs = yr ? '比去年底' : '比上月'
   const rows = cats.map(c => {
@@ -313,11 +313,11 @@ document.addEventListener('themechange', () => { if (_iaCurData()) iaRenderAll()
 
 // ── Detail table ────────────────────────────────────────────────────────────
 
-// 表格期間對應的文字：月度 → 月份／月底值／月增減；年度 → 年度／年底值／年增減（標題固定「逐期資料」）
+// 表格期間對應的文字：每月 → 月份／月底值／月增減；每年 → 年份／年底值／年增減（標題固定「逐期資料」）
 function iaTableLabels() {
   return _iaTablePeriod === 'month'
     ? { period: '月份', values: '月底值', chg: '月增減' }
-    : { period: '年度', values: '年底值', chg: '年增減' }
+    : { period: '年份', values: '年底值', chg: '年增減' }
 }
 
 function iaTableStartIdx(n) {
@@ -331,6 +331,7 @@ function iaRenderTable() {
   const start = iaTableStartIdx(n)
   const chg = _iaTableMode === 'chg'
 
+  document.querySelector('#panel-investor_agegroup .iag-table')?.classList.toggle('iag-chg', chg)  // 兩種模式各一組欄寬
   const lb = iaTableLabels()
   const thEl = document.getElementById('ia-th-period')
   if (thEl) thEl.textContent = lb.period
@@ -426,7 +427,7 @@ function iaExportTableXlsx() {
     dataRows.push(row)
   }
   const modeTag = chg ? lb.chg : lb.values
-  exportTableXlsx(xlsxFilename(['投資人年齡分布', modeTag], d.labels[start], d.labels[n - 1]), '明細', headers, dataRows)
+  exportTableXlsx(xlsxFilename(['投資人年齡分布', modeTag], d.labels[start], d.labels[n - 1]), '逐期資料', headers, dataRows)
 }
 
 // ── Render all ───────────────────────────────────────────────────────────────

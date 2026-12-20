@@ -318,7 +318,7 @@ function sdcaExportTableXlsx() {
     })
     dataRows.push(row)
   }
-  exportTableXlsx(xlsxFilename(['複委託定額定股'], d.labels[start], d.labels[n - 1]), '明細', headers, dataRows)
+  exportTableXlsx(xlsxFilename(['複委託定額定股'], d.labels[start], d.labels[n - 1]), '逐期資料', headers, dataRows)
 }
 
 // ── Render all ───────────────────────────────────────────────────────────────

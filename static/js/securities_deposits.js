@@ -227,7 +227,7 @@ function sdExportTableXlsx(){
       d.stock_price_index_monthly_avg?.[i] ?? '',
     ])
   }
-  exportTableXlsx(xlsxFilename(['證券劃撥存款'], d.labels[startIdx], d.labels[n-1]), '月度明細', headers, dataRows)
+  exportTableXlsx(xlsxFilename(['證券劃撥存款'], d.labels[startIdx], d.labels[n-1]), '逐期資料', headers, dataRows)
 }
 
 // ── Start fetch (status badge entry point) ────────────────────────────────────

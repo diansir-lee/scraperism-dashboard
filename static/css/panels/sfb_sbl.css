@@ -204,7 +204,7 @@ html[data-theme="dark"] #panel-sfb_sbl{
 #panel-sfb_sbl .sbl-legend-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
 
 /* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
-/* 篩選列：「顯示」只有手機出現（mt-slice），電腦版這一格是空的、筆數照樣靠右；間距由 .dt-head／.dt-bar 給 */
+/* 篩選列：「顯示」只有手機出現（mt-slice），電腦版整列藏起來；間距由 .dt-head／.dt-bar 給 */
 #panel-sfb_sbl .sbl-table-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}
 #panel-sfb_sbl .sbl-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
 #panel-sfb_sbl .sbl-export-btn{

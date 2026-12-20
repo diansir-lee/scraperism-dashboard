@@ -10,7 +10,7 @@
 //     legendEl,            // 可省略：有券商／ETF 選取標籤的圖，標籤就是圖例
 //     fmtTick, fmtTip,     // 可省略：預設「整數千分位＋空格＋單位」／「兩位小數＋單位」；fmtTip(v, dataPoint)
 //     tipExtra,            // 可省略：i => [{ label, text, color }]，tooltip 多加的列
-//     connect,             // 可省略，只用在 stackbar：同一類別的上緣用淡虛線連到下一根（年度那種根數少的）
+//     connect,             // 可省略，只用在 stackbar：同一類別的上緣用淡虛線連到下一根（每年那種根數少的）
 //     xSub,                // 可省略，只用在年資料：i => X 軸第二行小字（例如最新一年「至 11 月」）
 //     surface,             // 可省略，只用在 stackbar：段與段之間縫隙的顏色＝卡片底色
 //     endLabels,           // 可省略，只用在 line：每條線尾端寫「名稱 最新值」（比較圖；手機自動不畫）
@@ -293,7 +293,7 @@ function buildMonthlyAxis(labels, step = 1, short = false, yearGap = 1) {
   }
 }
 
-// 年資料（labels 是 'YYYY'，例如投資人結構切到「年度」）：每期都標「2024 年」，不畫分隔線
+// 年資料（labels 是 'YYYY'，例如投資人結構切到「每年」）：每期都標「2024 年」，不畫分隔線
 // sub（可省略）：i => 第二行小字，例如最新一年還沒結束時寫「至 11 月」；第二行由 monthAxisYearPlugin 補畫
 // short／step（tsFitYearlyAxis 依寬度決定）：放不下「2024 年」就只寫「2024」，再放不下隔年標（最後一年一定標）
 function buildYearlyAxis(labels, sub, step = 1, short = false) {

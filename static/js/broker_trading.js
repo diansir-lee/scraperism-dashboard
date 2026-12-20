@@ -324,7 +324,7 @@ function btRenderRankingMobile(d) {
   mtRender('bt-rank-mtable', head, d.families.map(row), { rank: true })
 }
 
-// 分點分析：「顯示」切本月／年度：成交金額｜自占率｜市占率
+// 分點分析：「顯示」切本月／今年以來：成交金額｜自占率｜市占率
 let _btBranchMSlice = 'month'
 function btRenderBranchMobile(rows, typeLabel) {
   const ytd = _btBranchMSlice === 'ytd'

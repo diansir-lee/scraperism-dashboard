@@ -166,3 +166,16 @@ function measureAxisText(text, font, family) {
   _axisMeasureCtx.font = `${font.weight || 400} ${font.size}px ${family}`
   return _axisMeasureCtx.measureText(String(text)).width
 }
+
+// 縮窗時圖表立刻跟上（全站 Chart.js 圖表共用）：動畫播放中收到縮放，Chart.js 只把新尺寸記下來、
+// 等下一次重畫才套用；動畫剛好結束或被取消就沒有下一次，圖表停在舊寬度、超出卡片。
+// 尺寸真的有變才停掉動畫再量；沒變就不停，不然切換區間後的補量（requestAnimationFrame → resize）
+// 會把進場動畫切掉。
+if (window.Chart) {
+  const resize = Chart.prototype.resize
+  Chart.prototype.resize = function (w, h) {
+    const box = this.canvas?.parentNode
+    if (box && this.width && (Math.abs((w ?? box.clientWidth) - this.width) > 1 || Math.abs((h ?? box.clientHeight) - this.height) > 1)) this.stop()
+    return resize.call(this, w, h)
+  }
+}

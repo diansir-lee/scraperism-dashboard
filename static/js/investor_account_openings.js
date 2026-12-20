@@ -336,7 +336,7 @@ function iaoExportTableXlsx(){
   const dataRows = rows.map(d => [iaoFmtPeriod(d.period), d.opened, d.closed, d.net, d.cumulative])
   exportTableXlsx(
     xlsxFilename(['投資人開戶異動'], rows[0].period, rows[rows.length-1].period),
-    '月度明細', headers, dataRows,
+    '逐期資料', headers, dataRows,
   )
 }
 
