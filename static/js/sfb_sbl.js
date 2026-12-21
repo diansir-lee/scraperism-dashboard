@@ -1,9 +1,10 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 借券交易統計 (sfb_sbl)
 //
-// sfb_investor_structure 的儀表板視覺語言。純儀表板（沒有「管理」分頁），
-// 抓資料走右上角狀態標籤。趨勢圖是手刻 SVG 面積圖（比照
-// investor_account_openings 的「累計開戶人數」），KPI sparkline 也是手刻 SVG。
+// 由上而下：借券餘額（堆疊柱：賣出未還＋其他用途）＋摘要卡 → 當月交易（指標切換，
+// 借券交易、借券賣出兩張圖並排，區間跟借券餘額連動）→ 逐期資料。純儀表板，抓資料走
+// 右上角狀態標籤。原始資料單位：金額十億元（×10＝億）、張數（÷1e4＝萬張）、佔比是
+// 小數（×100＝%）。
 // ══════════════════════════════════════════════════════════════════════════════
 
 function _sblVar(name) {
@@ -14,10 +15,20 @@ function _sblVar(name) {
 let _sblMissing    = []
 let _sblFetching   = false
 let _sblTrend      = null
-let _sblMetric     = 'val'   // 'val' | 'ratio'
-let _sblRange      = 12      // 12 | 24 | 36（月）
+let _sblCharts     = { bal: null, trade: null, short: null }
+let _sblView       = 'val'   // 當月交易：'val' 成交值 | 'vp' 值佔比 | 'vol' 成交量 | 'qp' 量佔比
+let _sblRange      = 12      // 12 | 24 | 36（月）：借券餘額跟當月交易共用
 let _sblTableLimit = 12
 let _sblInited     = false
+
+// 當月交易的指標 → 兩張圖的欄位、單位、換算、畫法（金額、張數用柱狀；佔比是比率用折線）
+const _sblX10 = v => v == null ? null : v * 10, _sblX100 = v => v == null ? null : v * 100, _sblWan = v => v == null ? null : v / 1e4
+const SBL_VIEWS = {
+  val: { name: '成交值', unit: '億',   conv: _sblX10,  kind: 'bar',  trade: 'sbl_trade_value',        short: 'sbl_short_value' },
+  vp:  { name: '值佔比', unit: '%',    conv: _sblX100, kind: 'line', trade: 'sbl_trade_pct',          short: 'sbl_short_pct' },
+  vol: { name: '成交量', unit: '萬張', conv: _sblWan,  kind: 'bar',  trade: 'sbl_trading_volume',     short: 'sbl_short_volume' },
+  qp:  { name: '量佔比', unit: '%',    conv: _sblX100, kind: 'line', trade: 'sbl_trading_volume_pct', short: 'sbl_short_volume_pct' },
+}
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 
@@ -36,14 +47,19 @@ function sblFmtPct(v) {
   if (v == null) return '-'
   return (v * 100).toFixed(2) + '%'
 }
-// 佔比的期間增減：兩期佔比相減，寫「百分點」（全站比率增減規則）；方向由呼叫端的 ▲▼ 表示
-function sblFmtPP(d) {
-  if (d == null) return '-'
-  return Math.abs(d * 100).toFixed(2) + ' 百分點'
+function sblFmt(v, d = 2) {
+  return v == null ? '-' : v.toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d })
 }
-function sblFmtYiDelta(d) {
-  if (d == null) return '-'
-  return (d >= 0 ? '+' : '−') + Math.abs(d * 10).toLocaleString('zh-TW', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' 億'
+// 較上月：金額、張數寫變動率 %；佔比寫兩期相減的百分點（panel-ui-system「比率的增減」）
+function sblChgHtml(a, b, isPt) {
+  if (a == null || b == null || (!isPt && !b)) return '-'
+  const d = Number((isPt ? a - b : (a / b - 1) * 100).toFixed(2))
+  if (d === 0) return '<span class="sbl-nc">–</span>'   // 持平：不上色
+  return `<span class="${d > 0 ? 'sbl-up' : 'sbl-down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}${isPt ? ' 百分點' : '%'}</span>`
+}
+function sblNum(v, unit, d = 2) {
+  if (v == null) return '-'
+  return unit === '%' ? `${sblFmt(v, d)}%` : `${sblFmt(v, d)} <small>${unit}</small>`
 }
 
 // ── State banners ────────────────────────────────────────────────────────────
@@ -102,27 +118,19 @@ async function sblLoadTrend() {
 
 // ── Toggles ──────────────────────────────────────────────────────────────────
 
+function sblBindGroup(id, onPick) {
+  const g = document.getElementById(id)
+  if (!g || g.dataset.bound) return
+  g.dataset.bound = '1'
+  g.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b || !g.contains(b)) return
+    g.querySelectorAll('button[data-v]').forEach(x => x.classList.toggle('active', x === b))
+    onPick(b.dataset.v)
+  })
+}
 function sblInitToggles() {
-  const mt = document.getElementById('sbl-metric-toggle')
-  if (mt && !mt.dataset.bound) {
-    mt.dataset.bound = '1'
-    mt.addEventListener('click', e => {
-      const b = e.target.closest('.sbl-toggle-btn'); if (!b) return
-      _sblMetric = b.dataset.v
-      mt.querySelectorAll('.sbl-toggle-btn').forEach(x => x.classList.toggle('active', x === b))
-      sblRenderArea()
-    })
-  }
-  const rt = document.getElementById('sbl-range-toggle')
-  if (rt && !rt.dataset.bound) {
-    rt.dataset.bound = '1'
-    rt.addEventListener('click', e => {
-      const b = e.target.closest('.sbl-toggle-btn'); if (!b) return
-      _sblRange = parseInt(b.dataset.v, 10)
-      rt.querySelectorAll('.sbl-toggle-btn').forEach(x => x.classList.toggle('active', x === b))
-      sblRenderArea()
-    })
-  }
+  sblBindGroup('sbl-range', v => { _sblRange = parseInt(v, 10); sblDrawBalance(); sblDrawTrade() })
+  sblBindGroup('sbl-view', v => { _sblView = v; sblDrawTrade() })
 }
 
 function sblInitTableControls() {
@@ -139,134 +147,72 @@ function sblInitTableControls() {
   }
 }
 
-// ── KPI row ──────────────────────────────────────────────────────────────────
+// ── 借券餘額：堆疊柱＋摘要卡 ─────────────────────────────────────────────────
 
-function sblRenderKPI() {
-  const d = _sblTrend; if (!d || !d.labels.length) return
-  const n = d.labels.length, i = n - 1
-  const cards = [
-    { cls: 'sbl-kpi-trade', label: '借券交易金額', series: d.sbl_trade_value, kind: 'yi' },
-    { cls: 'sbl-kpi-trade', label: '借券交易佔比', series: d.sbl_trade_pct,   kind: 'pct' },
-    { cls: 'sbl-kpi-short', label: '借券賣出金額', series: d.sbl_short_value, kind: 'yi' },
-    { cls: 'sbl-kpi-short', label: '借券賣出佔比', series: d.sbl_short_pct,   kind: 'pct' },
-  ]
-
-  const el = document.getElementById('sbl-kpi-row')
-  el.innerHTML = ''
-  cards.forEach(c => {
-    const s = c.series || []
-    const v = s[i], prev = i >= 1 ? s[i - 1] : null
-    const dlt = (v != null && prev != null) ? v - prev : null
-    // 佔比捨入到兩位是 0 就算持平，只寫「–」
-    const flatPt = c.kind === 'pct' && dlt != null && Number((dlt * 100).toFixed(2)) === 0
-    const cls = dlt == null || flatPt ? 'flat' : dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'flat'
-    const arrow = cls === 'up' ? '▲' : cls === 'down' ? '▼' : '–'
-    const color = c.cls === 'sbl-kpi-trade' ? _sblVar('--sbl-trade') : _sblVar('--sbl-short')
-    const spark = s.slice(-24)
-    const sparkLabels = d.labels.slice(-24)
-    const valStr = c.kind === 'yi' ? `${sblFmtYi(v)} 億` : sblFmtPct(v)
-    const dltStr = dlt == null ? '-' : c.kind === 'yi' ? sblFmtYiDelta(dlt) : flatPt ? '' : sblFmtPP(dlt)
-
-    const div = document.createElement('div')
-    div.className = `sbl-kpi ${c.cls}`
-    div.innerHTML = `
-      <div class="sbl-kpi-label">${c.label}</div>
-      <div class="sbl-kpi-value-row">
-        <span class="sbl-kpi-value">${valStr}</span>
-        <span class="sbl-kpi-delta ${cls}">${arrow} ${dltStr}</span>
-      </div>
-      <div class="sbl-kpi-spark-wrap"></div>
-      <div class="sbl-kpi-foot"><span>${sparkLabels[0] || ''}</span><span>${sparkLabels[sparkLabels.length - 1] || ''}</span></div>`
-    div.querySelector('.sbl-kpi-spark-wrap').append(
-      sblBuildSpark(spark, sparkLabels, color, c.kind))
-    el.appendChild(div)
-  })
-}
-
-function sblBuildSpark(vals, labels, color, kind) {
-  const ns = 'http://www.w3.org/2000/svg'
-  const wrap = document.createElement('div')
-  wrap.style.position = 'relative'
-
-  const svg = document.createElementNS(ns, 'svg')
-  svg.setAttribute('class', 'sbl-kpi-spark')
-  svg.setAttribute('viewBox', '0 0 100 30')
-  svg.setAttribute('preserveAspectRatio', 'none')
-
-  const clean = vals.map(v => v == null ? 0 : v)
-  const mn = Math.min(...clean), mx = Math.max(...clean), span = (mx - mn) || 1
-  const pts = clean.map((v, i) => {
-    const x = clean.length > 1 ? (i / (clean.length - 1)) * 100 : 50
-    const y = 28 - ((v - mn) / span) * 24
-    return [x, y]
-  })
-  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')
-  const fill = line + ' L100,30 L0,30 Z'
-
-  const fillEl = document.createElementNS(ns, 'path')
-  fillEl.setAttribute('class', 'sbl-fill'); fillEl.setAttribute('d', fill)
-  fillEl.setAttribute('fill', color); fillEl.style.opacity = '.12'
-  const lineEl = document.createElementNS(ns, 'path')
-  lineEl.setAttribute('class', 'sbl-line'); lineEl.setAttribute('d', line)
-  lineEl.setAttribute('stroke', color)
-  svg.append(fillEl, lineEl)
-
-  const last = pts[pts.length - 1]
-  const endDot = document.createElement('div')
-  endDot.className = 'sbl-kpi-dot-el sbl-kpi-dot-end'
-  endDot.style.background = color
-  endDot.style.left = `${last[0]}%`; endDot.style.top = `${(last[1] / 30) * 100}%`
-
-  const dot = document.createElement('div')
-  dot.className = 'sbl-kpi-dot-el'; dot.style.background = color
-
-  const tip = document.createElement('div')
-  tip.className = 'sbl-kpi-tooltip'
-
-  svg.addEventListener('pointermove', e => {
-    const rect = svg.getBoundingClientRect()
-    const frac = rect.width ? (e.clientX - rect.left) / rect.width : 0
-    let idx = Math.round(frac * (pts.length - 1))
-    idx = Math.max(0, Math.min(pts.length - 1, idx))
-    const [px, py] = pts[idx]
-    dot.style.left = `${px}%`; dot.style.top = `${(py / 30) * 100}%`; dot.style.opacity = '1'
-    const raw = vals[idx]
-    const txt = kind === 'yi' ? `${sblFmtYi(raw)} 億` : sblFmtPct(raw)
-    tip.innerHTML = `<span class="tt-m">${labels[idx]}</span><span class="tt-v">${txt}</span>`
-    tip.style.left = `${(px / 100) * rect.width}px`
-    tip.classList.add('show')
-  })
-  svg.addEventListener('pointerleave', () => { dot.style.opacity = '0'; tip.classList.remove('show') })
-
-  wrap.append(svg, endDot, dot, tip)
-  return wrap
-}
-
-// ── Trend chart (Chart.js) ───────────────────────────────────────────────────
-
-// 畫法在 static/js/chart-timeseries.js 的 tsDrawChart()，跟全站其他時序圖同一套。
-let _sblChart = null
-
-function sblRenderArea() {
+function sblDrawBalance() {
   if (!_sblTrend) return
-  const d = _sblTrend
-  const isVal = _sblMetric === 'val'
-  // 金額模式：原始值 * 10 = 億；比率模式：* 100 = %
-  const conv = isVal ? (v => v == null ? null : v * 10) : (v => v == null ? null : v * 100)
-  const n = _sblRange > 0 ? _sblRange : d.labels.length
-  const v = getComputedStyle(document.getElementById('panel-sfb_sbl'))
-  _sblChart = tsDrawChart(_sblChart, {
-    canvas: document.getElementById('sbl-chart'),
-    labels: d.labels.slice(-n).map(l => String(l).includes('/') ? l : `${String(l).slice(0, 4)}/${String(l).slice(4)}`),
+  const d = _sblTrend, n = d.labels.length, last = n - 1, from = Math.max(0, n - _sblRange)
+  const tot = d.sbl_balance_shares.map(_sblWan), sold = d.sbl_short_balance_shares.map(_sblWan)
+  const rest = tot.map((v, i) => v == null || sold[i] == null ? null : v - sold[i])
+  const ratio = d.sbl_balance_shares.map((v, i) => v && d.sbl_short_balance_shares[i] != null ? d.sbl_short_balance_shares[i] / v * 100 : null)
+  const bv = d.sbl_balance_value.map(_sblX10)
+  const panel = getComputedStyle(document.getElementById('panel-sfb_sbl'))
+  const css = k => panel.getPropertyValue(k).trim()
+  const sl = a => a.slice(from)
+  _sblCharts.bal = tsDrawChart(_sblCharts.bal, {
+    canvas: document.getElementById('sbl-chart-bal'),
+    kind: 'stackbar', absolute: true, surface: css('--sbl-surface'),
+    labels: sl(d.labels),
     series: [
-      { label: '借券交易', color: v.getPropertyValue('--sbl-trade').trim(), data: (isVal ? d.sbl_trade_value : d.sbl_trade_pct).map(conv).slice(-n) },
-      { label: '借券賣出', color: v.getPropertyValue('--sbl-short').trim(), data: (isVal ? d.sbl_short_value : d.sbl_short_pct).map(conv).slice(-n) },
+      { label: '賣出未還', color: css('--sbl-short'), data: sl(sold) },
+      { label: '其他用途', color: css('--sbl-other'), data: sl(rest) },
     ],
-    unit: isVal ? '億' : '%',
+    unit: '萬張',
+    legendEl: document.getElementById('sbl-bal-legend'),
+    pointLabels: { values: sl(tot), fmt: v => sblFmt(v, 0) },
+    tipExtra: i => [
+      { label: '借券餘額', text: `${sblFmt(sl(tot)[i])} 萬張` },
+      { label: '賣出佔餘額', text: `${sblFmt(sl(ratio)[i])}%` },
+    ],
   })
+
+  // 摘要：最新一期（張數＋市值）、賣出未還、賣出佔餘額、圖上區間的最高／最低
+  const shown = sl(tot).map((v, k) => ({ v, l: d.labels[from + k] })).filter(r => r.v != null)
+  const hi = shown.reduce((a, r) => r.v > a.v ? r : a, shown[0]), lo = shown.reduce((a, r) => r.v < a.v ? r : a, shown[0])
+  const stat = (k, v, note, cls = '', wide = false) =>
+    `<div class="sbl-stat${wide ? ' wide' : ''}"><div class="sbl-stat-k">${k}</div><div class="sbl-stat-v ${cls}">${v}</div><div class="sbl-stat-n">${note}</div></div>`
+  document.getElementById('sbl-stats').innerHTML =
+    stat(`最新一期（${d.labels[last]}）`, sblNum(tot[last], '萬張'),
+      `較上月 ${sblChgHtml(tot[last], tot[last - 1])}<br>市值 ${sblFmt(bv[last])} 億 · 較上月 ${sblChgHtml(bv[last], bv[last - 1])}`, '', true) +
+    stat('賣出未還', sblNum(sold[last], '萬張'), `較上月 ${sblChgHtml(sold[last], sold[last - 1])}`) +
+    stat('賣出佔餘額', sblNum(ratio[last], '%'), `較上月 ${sblChgHtml(ratio[last], ratio[last - 1], true)}`) +
+    stat('區間最高', sblNum(hi?.v, '萬張', 0), hi?.l || '-', 'sbl-up') +
+    stat('區間最低', sblNum(lo?.v, '萬張', 0), lo?.l || '-', 'sbl-down')
 }
 
-document.addEventListener('themechange', () => { if (_sblTrend) sblRenderArea() })
+// ── 當月交易：借券交易、借券賣出兩張圖 ───────────────────────────────────────
+
+function sblDrawTrade() {
+  if (!_sblTrend) return
+  const d = _sblTrend, view = SBL_VIEWS[_sblView], isPt = view.unit === '%'
+  const n = d.labels.length, last = n - 1, from = Math.max(0, n - _sblRange)
+  const panel = getComputedStyle(document.getElementById('panel-sfb_sbl'))
+  ;[['trade', '借券交易', '--sbl-trade'], ['short', '借券賣出', '--sbl-short']].forEach(([k, name, color]) => {
+    const all = (d[view[k]] || []).map(view.conv)
+    document.getElementById(`sbl-fig-${k}`).innerHTML =
+      `<span class="sbl-fig-k">${view.name}</span><strong>${sblNum(all[last], view.unit)}</strong>` +
+      `<span class="sbl-fig-d">較上月 ${sblChgHtml(all[last], all[last - 1], isPt)}</span>`
+    const shown = all.slice(from)
+    _sblCharts[k] = tsDrawChart(_sblCharts[k], {
+      canvas: document.getElementById(`sbl-chart-${k}`),
+      kind: view.kind,
+      labels: d.labels.slice(from),
+      series: [{ label: name + view.name, color: panel.getPropertyValue(color).trim(), data: shown }],
+      unit: view.unit,
+      ...(isPt ? { fmtTick: v => `${tsFmtNum(v, Math.max(...shown.filter(x => x != null)) < 3 ? 2 : 0)}%` } : {}),
+    })
+  })
+}
 
 // ── Detail table ────────────────────────────────────────────────────────────
 
@@ -350,8 +296,8 @@ function sblExportTableXlsx() {
 
 function sblRenderAll() {
   if (!_sblTrend) return
-  sblRenderKPI()
-  sblRenderArea()
+  sblDrawBalance()
+  sblDrawTrade()
   sblRenderTable()
 }
 
