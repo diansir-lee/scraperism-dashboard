@@ -1,16 +1,10 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 投資人類別成交比重 (sfb_investor_structure)
 //
-// 比照 investor_account_openings / securities_deposits 的儀表板視覺
-// 語言。純儀表板（沒有「管理」分頁），抓資料走右上角狀態標籤。KPI 卡的 sparkline
-// 是手刻 SVG（比照 iao）。
-//
-// 2026-12-18 改版（使用者定案，設計稿「投資人類別成交比重改版示意」）：
-//   - 拿掉「最新結構」甜甜圈（跟 KPI 4 張卡同樣的數字），趨勢圖撐滿整排
-//   - 結構趨勢改百分比堆疊柱（tsDrawChart kind:'stackbar'，跟年齡分布同一套）：
-//     每月 12M／24M／36M、預設 12M；每年最多 10 年、同類淡虛線連到下一年
-//   - 順序改成自然人在下、法人在上，兩者交界＝散戶佔幾成；KPI、圖例、表格、匯出都同一個順序
-//   - 配色不變（沒有先後順序 → 分類色），顏色跟著類別走
+// 版面：走勢圖（結構趨勢，百分比堆疊柱）＋摘要卡（最新一期），下面逐期資料。
+// 頁首的「市場｜期間」管整頁：摘要卡、圖、表格永遠是同一個市場、同一種期間。
+// 外國自然人只佔 0.0x%，堆疊柱裡細到看不見，圖上不畫、放 tooltip 跟圖表匯出；
+// 摘要卡、表格照樣列出（panel-ui-system「小到畫出來永遠貼在底線的類別不畫在圖上」）。
 // ══════════════════════════════════════════════════════════════════════════════
 
 const _SIS_FF = "-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif"
@@ -47,13 +41,11 @@ const SIS_YEAR_MAX = 10           // 每年最多顯示最近 10 年，更早的
 let _sisMarket     = 'combined'   // 'combined' | 'twse' | 'tpex'
 let _sisPeriodType = 'month'      // 'month' | 'year'
 let _sisTableLimit = 12           // 表格顯示筆數，跟市場／期間篩選是分開的狀態
-let _sisTablePeriod = 'month'     // 'month' | 'year' —— 逐期資料表格自己的期間，跟圖表各自獨立（比照 iag）
 let _sisMissing    = []
 let _sisFetching   = false
 let _sisInited     = false
 
 function _sisCur() { return _sisPeriodType === 'month' ? _sisMonthData : _sisYearData }
-function _sisTableData() { return _sisTablePeriod === 'month' ? _sisMonthData : _sisYearData }
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 
@@ -67,13 +59,6 @@ function sisFmtPct(v) {
   if (v == null) return '-'
   return (v * 100).toFixed(2) + '%'
 }
-// 佔比的增減寫「百分點」（panel-ui-system 第 6 節「比率的增減」）：KPI 卡數字旁是 ▲ 0.26 百分點，
-// 方向看箭頭、不再帶正負號；持平只寫「–」
-function sisFmtPP(d) {
-  if (d == null) return '-'
-  return Math.abs(d * 100).toFixed(2) + ' 百分點'
-}
-
 // ── State banners ────────────────────────────────────────────────────────────
 
 function sisShowState(which) {
@@ -132,7 +117,6 @@ async function sisLoadTrend() {
     if (d.ok) {
       _sisMonthData = d
       if (_sisPeriodType === 'month') sisRenderAll()
-      else if (_sisTablePeriod === 'month') sisRenderTable()
     }
   } catch {}
 }
@@ -142,17 +126,12 @@ async function sisLoadAnnualTrend() {
     if (d.ok) {
       _sisYearData = d
       if (_sisPeriodType === 'year') sisRenderAll()
-      else if (_sisTablePeriod === 'year') sisRenderTable()
     }
   } catch {}
 }
 async function sisReload() {
   if (_sisPeriodType === 'year') { if (!_sisYearData) await sisLoadAnnualTrend(); else sisRenderAll() }
   else await sisLoadTrend()
-  // 表格期間跟圖表不同時，另外補載表格要用的那一份
-  if (_sisTablePeriod !== _sisPeriodType && !_sisTableData()) {
-    await (_sisTablePeriod === 'year' ? sisLoadAnnualTrend() : sisLoadTrend())
-  }
 }
 
 // ── Toggles ──────────────────────────────────────────────────────────────────
@@ -189,110 +168,63 @@ function sisInitToggles() {
       sisRenderTrend()
     })
   }
-  const tp = document.getElementById('sis-table-period-toggle')
-  if (tp && !tp.dataset.bound) {
-    tp.dataset.bound = '1'
-    tp.addEventListener('click', e => {
-      const b = e.target.closest('.sis-chip'); if (!b) return
-      _sisTablePeriod = b.dataset.v
-      tp.querySelectorAll('.sis-chip').forEach(x => x.classList.toggle('active', x === b))
-      if (_sisTablePeriod === 'year' && !_sisYearData) sisLoadAnnualTrend()
-      else sisRenderTable()
-    })
+  const ex = document.getElementById('sis-chart-export-btn')
+  if (ex && !ex.dataset.bound) {
+    ex.dataset.bound = '1'
+    ex.addEventListener('click', sisExportChartXlsx)
   }
 }
 
-// ── KPI row ──────────────────────────────────────────────────────────────────
-
-function sisRenderKPI() {
-  const d = _sisCur(); if (!d || !d.labels.length) return
-  const mkt = d[_sisMarket]
-  const n = d.labels.length, i = n - 1
-
-  const el = document.getElementById('sis-kpi-row')
-  el.innerHTML = ''
-  SIS_CATS.forEach((cat, ci) => {
-    const series = mkt[`${cat.key}_pct`] || []
-    const v = series[i], prev = i >= 1 ? series[i - 1] : null
-    const dlt = (v != null && prev != null) ? v - prev : null
-    const cls = dlt == null ? 'flat' : dlt > 0.00005 ? 'up' : dlt < -0.00005 ? 'down' : 'flat'
-    const arrow = cls === 'up' ? '▲' : cls === 'down' ? '▼' : '–'
-    const color = _sisCatColor(ci)
-
-    const spark = series.slice(-24)
-    const sparkLabels = d.labels.slice(-24)
-
-    const div = document.createElement('div')
-    div.className = `sis-kpi sis-kpi-k${cat.n}`
-    div.innerHTML = `
-      <div class="sis-kpi-label">${cat.label}</div>
-      <div class="sis-kpi-value-row">
-        <span class="sis-kpi-value">${sisFmtPct(v)}</span>
-        <span class="sis-kpi-delta ${cls}">${dlt == null ? '-' : cls === 'flat' ? '–' : `${arrow} ${sisFmtPP(dlt)}`}</span>
-      </div>
-      <div class="sis-kpi-spark-wrap"></div>
-      <div class="sis-kpi-range"><span>${sparkLabels[0] || ''}</span><span>${sparkLabels[sparkLabels.length - 1] || ''}</span></div>`
-
-    div.querySelector('.sis-kpi-spark-wrap').append(sisBuildSpark(spark, sparkLabels, color))
-    el.appendChild(div)
-  })
+// ── 摘要卡：最新一期，三列（合計成交金額｜本國自然人、僑外法人｜本國法人、外國自然人） ──
+// 佔比增減寫「百分點」、金額增減寫變動率 %（panel-ui-system 第 6 節）
+function sisChgPt(a, b) {
+  if (a == null || b == null) return '-'
+  const r = Number(((a - b) * 100).toFixed(2))
+  return r === 0 ? '–' : `<span class="${r > 0 ? 'sis-up' : 'sis-down'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)} 百分點</span>`
 }
+function sisChgPct(a, b) {
+  if (a == null || !b) return '-'
+  const r = Number(((a / b - 1) * 100).toFixed(2))
+  return r === 0 ? '–' : `<span class="${r > 0 ? 'sis-up' : 'sis-down'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)}%</span>`
+}
+// 金額（原始單位跟 sisFmtYi 相同，×10＝億）換成兆、兩位小數
+function sisFmtZhao(n) {
+  if (n == null) return '-'
+  return (n / 1000).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+const SIS_SUMMARY_ORDER = ['domestic_individual', 'foreign_juridical', 'domestic_juridical', 'foreign_individual']   // 佔比由大到小
 
-// 手刻 SVG sparkline + hover 追蹤（比照 investor_account_openings）
-function sisBuildSpark(vals, labels, color) {
-  const ns = 'http://www.w3.org/2000/svg'
-  const wrap = document.createElement('div')
-  wrap.style.position = 'relative'
+function sisRenderSummary() {
+  const d = _sisCur(); if (!d || !d.labels.length) return
+  const m = d[_sisMarket], yr = _sisPeriodType === 'year', n = d.labels.length - 1
+  const total = i => SIS_CATS.reduce((s, c) => s + (m[`${c.key}_amt`]?.[i] || 0), 0)
+  const partial = yr ? sisPartialYearNote(d.labels[n]) : ''
+  const prevName = yr ? `較 ${d.labels[n - 1]} 年` : '較上月'
+  document.getElementById('sis-summary-period').textContent = partial ? `${d.labels[n]}（${partial}）` : d.labels[n]
 
-  const svg = document.createElementNS(ns, 'svg')
-  svg.setAttribute('class', 'sis-kpi-spark')
-  svg.setAttribute('viewBox', '0 0 100 30')
-  svg.setAttribute('preserveAspectRatio', 'none')
-
-  const mn = Math.min(...vals), mx = Math.max(...vals), span = (mx - mn) || 1
-  const pts = vals.map((v, i) => {
-    const x = vals.length > 1 ? (i / (vals.length - 1)) * 100 : 50
-    const y = 28 - ((v - mn) / span) * 24
-    return [x, y]
-  })
-  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')
-  const fill = line + ' L100,30 L0,30 Z'
-
-  const fillEl = document.createElementNS(ns, 'path')
-  fillEl.setAttribute('class', 'sis-fill'); fillEl.setAttribute('d', fill)
-  fillEl.setAttribute('fill', color); fillEl.style.opacity = '.12'
-  const lineEl = document.createElementNS(ns, 'path')
-  lineEl.setAttribute('class', 'sis-line'); lineEl.setAttribute('d', line)
-  lineEl.setAttribute('stroke', color)
-  svg.append(fillEl, lineEl)
-
-  const last = pts[pts.length - 1]
-  const endDot = document.createElement('div')
-  endDot.className = 'sis-kpi-dot-el sis-kpi-dot-end'
-  endDot.style.background = color
-  endDot.style.left = `${last[0]}%`; endDot.style.top = `${(last[1] / 30) * 100}%`
-
-  const dot = document.createElement('div')
-  dot.className = 'sis-kpi-dot-el'; dot.style.background = color
-
-  const tip = document.createElement('div')
-  tip.className = 'sis-kpi-tooltip'
-
-  svg.addEventListener('pointermove', e => {
-    const rect = svg.getBoundingClientRect()
-    const frac = rect.width ? (e.clientX - rect.left) / rect.width : 0
-    let idx = Math.round(frac * (pts.length - 1))
-    idx = Math.max(0, Math.min(pts.length - 1, idx))
-    const [px, py] = pts[idx]
-    dot.style.left = `${px}%`; dot.style.top = `${(py / 30) * 100}%`; dot.style.opacity = '1'
-    tip.innerHTML = `<span class="tt-m">${labels[idx]}</span><span class="tt-v">${sisFmtPct(vals[idx])}</span>`
-    tip.style.left = `${(px / 100) * rect.width}px`
-    tip.classList.add('show')
-  })
-  svg.addEventListener('pointerleave', () => { dot.style.opacity = '0'; tip.classList.remove('show') })
-
-  wrap.append(svg, endDot, dot, tip)
-  return wrap
+  // 合計：每月比上月、去年同月；每年比前一年，今年還沒過完時只寫累計到幾月
+  let totNote
+  if (partial) totNote = `<span>1 – ${partial.match(/\d+/)[0]} 月累計</span>`
+  else {
+    totNote = `<span>${prevName} ${n >= 1 ? sisChgPct(total(n), total(n - 1)) : '-'}</span>`
+    if (!yr) {
+      const j = d.labels.indexOf(`${+d.labels[n].slice(0, 4) - 1}${d.labels[n].slice(4)}`)
+      totNote += `<span>較去年同月 ${j >= 0 ? sisChgPct(total(n), total(j)) : '-'}</span>`
+    }
+  }
+  const cell = key => {
+    const ci = SIS_CATS.findIndex(c => c.key === key), pct = m[`${key}_pct`] || []
+    return `<div class="sis-stat">
+      <div class="sis-stat-k"><i style="background:${_sisCatColor(ci)}"></i>${SIS_CATS[ci].label}</div>
+      <div class="sis-stat-v">${sisFmtPct(pct[n])}</div>
+      <div class="sis-stat-n">${prevName} ${n >= 1 ? sisChgPt(pct[n], pct[n - 1]) : '-'}<br>${sisFmtZhao(m[`${key}_amt`]?.[n])} 兆</div>
+    </div>`
+  }
+  document.getElementById('sis-summary').innerHTML = `<div class="sis-stat wide">
+      <div class="sis-stat-k">合計成交金額</div>
+      <div class="sis-stat-v">${sisFmtZhao(total(n))}<small>兆</small></div>
+      <div class="sis-stat-n">${totNote}</div>
+    </div>` + SIS_SUMMARY_ORDER.map(cell).join('')
 }
 
 // ── Stacked structure trend (Chart.js) ───────────────────────────────────────
@@ -304,24 +236,33 @@ function sisPartialYearNote(year) {
   return `至 ${+m.slice(5, 7)} 月`
 }
 
+// 圖上畫的類別（外國自然人太小，放 tooltip）
+const SIS_CHART_CATS = SIS_CATS.filter(c => c.key !== 'foreign_individual')
+const SIS_FI = SIS_CATS.find(c => c.key === 'foreign_individual')
+
+function sisChartRange() {
+  const d = _sisCur(), n = d.labels.length
+  return Math.max(0, n - (_sisPeriodType === 'year' ? SIS_YEAR_MAX : _sisRange))
+}
+
 function sisRenderTrend() {
   const d = _sisCur(); if (!d) return
   const mkt = d[_sisMarket]
   const yr = _sisPeriodType === 'year'
-  const n = d.labels.length
-  const start = Math.max(0, n - (yr ? SIS_YEAR_MAX : _sisRange))
+  const start = sisChartRange()
   const labels = d.labels.slice(start)
   const rt = document.getElementById('sis-range-toggle')
   if (rt) rt.style.display = yr ? 'none' : ''
-  const amts = SIS_CATS.map(cat => (mkt[`${cat.key}_amt`] || []).slice(start))
+  const amts = SIS_CHART_CATS.map(cat => (mkt[`${cat.key}_amt`] || []).slice(start))
+  const fiPct = (mkt.foreign_individual_pct || []).slice(start), fiAmt = (mkt.foreign_individual_amt || []).slice(start)
   const last = labels.length - 1
   _sisChart = tsDrawChart(_sisChart, {
     canvas: document.getElementById('sis-chart'),
     legendEl: document.getElementById('sis-legend'),
     kind: 'stackbar',
     labels,
-    series: SIS_CATS.map((cat, ci) => ({
-      label: cat.label, color: _sisCatColor(ci),
+    series: SIS_CHART_CATS.map(cat => ({
+      label: cat.label, color: _sisCatColor(SIS_CATS.indexOf(cat)),
       data: (mkt[`${cat.key}_pct`] || []).slice(start).map(v => v != null ? v * 100 : null),
     })),
     unit: '%',
@@ -330,6 +271,7 @@ function sisRenderTrend() {
     xSub: yr ? (i => i === last ? sisPartialYearNote(labels[i]) : '') : undefined,
     // 比重後面帶成交金額：「本國法人：10.20%（1,234.56 億）」
     fmtTip: (v, dp) => `${v != null ? tsFmtNum(v, 2) : '-'}%（${sisFmtYi(amts[dp.datasetIndex][dp.dataIndex])} 億）`,
+    tipExtra: i => [{ label: SIS_FI.label, text: `${sisFmtPct(fiPct[i])}（${sisFmtYi(fiAmt[i])} 億）` }],
   })
 }
 
@@ -342,7 +284,7 @@ function sisTableStartIdx(n) {
 }
 
 function sisRenderTable() {
-  const d = _sisTableData(); if (!d) return
+  const d = _sisCur(); if (!d) return
   const mkt = d[_sisMarket]
   const n = d.labels.length
   const start = sisTableStartIdx(n)
@@ -356,7 +298,7 @@ function sisRenderTable() {
   const tbody = document.getElementById('sis-table-body')
   if (tbody) tbody.innerHTML = rows
   const thEl = document.getElementById('sis-th-period')
-  if (thEl) thEl.textContent = _sisTablePeriod === 'month' ? '月份' : '年份'
+  if (thEl) thEl.textContent = _sisPeriodType === 'month' ? '月份' : '年份'
 
   // 手機版（mobile-table.js）：四類投資人並排，「顯示」切佔比／金額（使用者 2026-12-18 選方案 A）
   const mrows = []
@@ -367,7 +309,7 @@ function sisRenderTable() {
       return { v: sisFmtPct(mkt[`${cat.key}_pct`]?.[i]), cls: 'dt-share' }
     })])
   }
-  mtRender('sis-mtable', [_sisTablePeriod === 'month' ? '月份' : '年份',
+  mtRender('sis-mtable', [_sisPeriodType === 'month' ? '月份' : '年份',
     ...SIS_CATS.map(cat => ({ v: cat.label, cls: `sis-uc${cat.n}` }))], mrows)
 }
 let _sisMSlice = 'pct'   // 手機表格「顯示」：pct 佔比／amt 金額
@@ -392,13 +334,13 @@ function sisInitTableControls() {
 }
 
 function sisExportTableXlsx() {
-  const d = _sisTableData(); if (!d) return
+  const d = _sisCur(); if (!d) return
   const mkt = d[_sisMarket]
   const n = d.labels.length
   const start = sisTableStartIdx(n)
-  const periodCol = _sisTablePeriod === 'month' ? '月份' : '年份'
+  const periodCol = _sisPeriodType === 'month' ? '月份' : '年份'
   const headers = [periodCol]
-  SIS_CATS.forEach(c => { headers.push(`${c.label} 金額(億)`, `${c.label} 佔比(%)`) })
+  SIS_CATS.forEach(c => { headers.push(`${c.label} 金額 (億)`, `${c.label} 佔比 (%)`) })
   const dataRows = []
   for (let i = n - 1; i >= start; i--) {
     const row = [d.labels[i]]
@@ -409,10 +351,26 @@ function sisExportTableXlsx() {
     })
     dataRows.push(row)
   }
-  const mktLabel = { combined: '合計', twse: '上市', tpex: '上櫃' }[_sisMarket]
   exportTableXlsx(
-    xlsxFilename(['投資人類別成交比重', mktLabel], d.labels[start], d.labels[n - 1]),
+    xlsxFilename(['投資人類別成交比重', '逐期資料', sisMarketLabel(), periodCol === '月份' ? '每月' : '每年'], d.labels[start], d.labels[n - 1]),
     '逐期資料', headers, dataRows,
+  )
+}
+function sisMarketLabel() { return { combined: '合計', twse: '上市', tpex: '上櫃' }[_sisMarket] }
+
+// 圖表匯出：跟圖上目前的市場、期間、區間一致；圖上沒畫的外國自然人也一起匯出
+function sisExportChartXlsx() {
+  const d = _sisCur(); if (!d) return
+  const mkt = d[_sisMarket], start = sisChartRange(), n = d.labels.length
+  const yr = _sisPeriodType === 'year'
+  const headers = [yr ? '年份' : '月份', ...SIS_CATS.map(c => `${c.label} 佔比 (%)`)]
+  const rows = []
+  for (let i = start; i < n; i++) {
+    rows.push([d.labels[i], ...SIS_CATS.map(c => { const v = mkt[`${c.key}_pct`]?.[i]; return v != null ? +(v * 100).toFixed(2) : '' })])
+  }
+  exportTableXlsx(
+    xlsxFilename(['投資人類別成交比重', '結構趨勢', sisMarketLabel(), yr ? '每年' : '每月'], d.labels[start], d.labels[n - 1]),
+    '結構趨勢', headers, rows,
   )
 }
 
@@ -420,8 +378,8 @@ function sisExportTableXlsx() {
 
 function sisRenderAll() {
   if (!_sisCur()) return
-  sisRenderKPI()
   sisRenderTrend()
+  sisRenderSummary()
   sisRenderTable()
 }
 
