@@ -460,7 +460,7 @@ let _btTrendFamilies = []
 let _btTrendInited   = false
 let _btTrendMode     = 'total'   // 'total' | 'broker' | 'ytd_broker'
 let _btTrendRange    = 12        // 顯示最近幾個月：12 | 24 | 36
-let _btTrendFull     = null      // 後端回傳的完整月份序列（未截取期間）
+let _btTrendFull     = null      // 後端回傳的完整月份序列（未截取區間）
 const BT_TREND_MODE_LABEL = {
   total: '當月市佔率（含自營）',
   broker: '當月經紀市佔率（不含自營）',
@@ -509,7 +509,7 @@ async function btTrendLoadChart() {
   } catch (e) {}
 }
 
-// 依目前期間（12M / 24M / 36M）截取完整資料後重繪；不重新請求後端
+// 依目前區間（12M / 24M / 36M）截取完整資料後重繪；不重新請求後端
 function btTrendApplyRange() {
   if (!_btTrendFull) return
   const start = Math.max(0, _btTrendFull.periods.length - _btTrendRange)

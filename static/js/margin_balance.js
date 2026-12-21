@@ -177,7 +177,7 @@ async function mbLoadTrend() {
 }
 
 // ── Chart ─────────────────────────────────────────────────────────────────────
-// 圖表固定顯示融資餘額（合計，不分上市上櫃），只保留期間切換。
+// 圖表固定顯示融資餘額（合計，不分上市上櫃），只保留區間切換。
 
 function mbInitToggles() {
   const rt = document.getElementById('mb-range-toggle')
