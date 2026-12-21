@@ -67,10 +67,11 @@ function sisFmtPct(v) {
   if (v == null) return '-'
   return (v * 100).toFixed(2) + '%'
 }
+// 佔比的增減寫「百分點」（panel-ui-system 第 6 節「比率的增減」）：KPI 卡數字旁是 ▲ 0.26 百分點，
+// 方向看箭頭、不再帶正負號；持平只寫「–」
 function sisFmtPP(d) {
   if (d == null) return '-'
-  const sign = d >= 0 ? '+' : '−'
-  return sign + Math.abs(d * 100).toFixed(2) + ' pp'
+  return Math.abs(d * 100).toFixed(2) + ' 百分點'
 }
 
 // ── State banners ────────────────────────────────────────────────────────────
@@ -227,7 +228,7 @@ function sisRenderKPI() {
       <div class="sis-kpi-label">${cat.label}</div>
       <div class="sis-kpi-value-row">
         <span class="sis-kpi-value">${sisFmtPct(v)}</span>
-        <span class="sis-kpi-delta ${cls}">${arrow} ${dlt == null ? '-' : sisFmtPP(dlt)}</span>
+        <span class="sis-kpi-delta ${cls}">${dlt == null ? '-' : cls === 'flat' ? '–' : `${arrow} ${sisFmtPP(dlt)}`}</span>
       </div>
       <div class="sis-kpi-spark-wrap"></div>
       <div class="sis-kpi-range"><span>${sparkLabels[0] || ''}</span><span>${sparkLabels[sparkLabels.length - 1] || ''}</span></div>`

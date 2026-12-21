@@ -160,7 +160,7 @@ html[data-theme="dark"] #panel-institutional_trading{
 #panel-institutional_trading .it-sec-title{font-size:13.5px; font-weight:700; margin:0 0 18px}
 
 /* ── 走勢圖＋區間累計 ── */
-#panel-institutional_trading .it-top{display:grid; grid-template-columns:minmax(0,2.1fr) minmax(0,1fr); gap:14px; margin-bottom:32px; align-items:stretch}
+#panel-institutional_trading .it-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; margin-bottom:32px; align-items:stretch}
 #panel-institutional_trading .it-chart-card{padding:14px 16px 12px; display:flex; flex-direction:column; min-width:0}
 /* 卡片標題列：寬畫面標題左、日期右同一列；手機日期換到標題正下方 */
 #panel-institutional_trading .it-card-head{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px}
