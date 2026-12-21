@@ -137,7 +137,6 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
 }
 #panel-sfb_investor_structure .sis-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:12px}
 #panel-sfb_investor_structure .sis-head-right{display:flex; align-items:center; gap:8px}
-#panel-sfb_investor_structure .sis-card-meta{font-size:12px; font-weight:600; color:var(--sis-text-muted); font-variant-numeric:tabular-nums}
 #panel-sfb_investor_structure .sis-card-title{font-size:13.5px; font-weight:700}
 #panel-sfb_investor_structure .sis-legend{display:flex; gap:14px; font-size:11.5px; color:var(--sis-text-secondary); flex-wrap:wrap; margin-top:10px}
 #panel-sfb_investor_structure .sis-chart-canvas{

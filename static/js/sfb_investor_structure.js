@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 投資人類別成交比重 (sfb_investor_structure)
 //
-// 版面：走勢圖（結構趨勢，百分比堆疊柱）＋摘要卡（最新一期），下面逐期資料。
+// 版面：走勢圖（結構趨勢，百分比堆疊柱）＋摘要卡（標題「摘要」，右邊寫最新一期），下面逐期資料。
 // 頁首的「市場｜期間」管整頁：摘要卡、圖、表格永遠是同一個市場、同一種期間。
 // 外國自然人只佔 0.0x%，堆疊柱裡細到看不見，圖上不畫、放 tooltip 跟圖表匯出；
 // 摘要卡、表格照樣列出（panel-ui-system「小到畫出來永遠貼在底線的類別不畫在圖上」）。
@@ -175,7 +175,7 @@ function sisInitToggles() {
   }
 }
 
-// ── 摘要卡：最新一期，三列（合計成交金額｜本國自然人、僑外法人｜本國法人、外國自然人） ──
+// ── 摘要卡：標題「摘要」＋右邊最新一期，三列（合計成交金額｜本國自然人、僑外法人｜本國法人、外國自然人） ──
 // 佔比增減寫「百分點」、金額增減寫變動率 %（panel-ui-system 第 6 節）
 function sisChgPt(a, b) {
   if (a == null || b == null) return '-'
@@ -200,7 +200,8 @@ function sisRenderSummary() {
   const total = i => SIS_CATS.reduce((s, c) => s + (m[`${c.key}_amt`]?.[i] || 0), 0)
   const partial = yr ? sisPartialYearNote(d.labels[n]) : ''
   const prevName = yr ? `較 ${d.labels[n - 1]} 年` : '較上月'
-  document.getElementById('sis-summary-period').textContent = partial ? `${d.labels[n]}（${partial}）` : d.labels[n]
+  // 標題右邊「最新一期 2026/11」；每年的最新一年還沒過完時「最新一期 2026（至 11 月）」
+  document.getElementById('sis-summary-meta').textContent = tsSummaryMeta(partial ? `${d.labels[n]}（${partial}）` : d.labels[n], 'month')
 
   // 合計：每月比上月、去年同月；每年比前一年，今年還沒過完時只寫累計到幾月
   let totNote

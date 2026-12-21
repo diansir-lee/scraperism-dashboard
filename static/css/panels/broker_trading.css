@@ -26,8 +26,7 @@
   --bt-shadow: 0 4px 16px rgba(15,23,42,.05);
   --bt-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
   --bt-up:   #c62f2e;
-  --bt-dn:   #007a00;
-  --bt-sum-dn: #1d5fb8;  /* 元大摘要的跌用藍（使用者定案：摘要卡全站藍跌），排行表照舊綠 */
+  --bt-dn:   #1d5fb8;  /* 跌用藍：本模組只有摘要卡標漲跌（使用者定案：摘要卡全站藍跌） */
   /* 上市／上櫃兩組序列色（表格分組表頭、圖表都用得到） */
   --bt-cat-1: #2a78d6;   /* 上市 */
   --bt-cat-2: #c2790a;   /* 上櫃 */
@@ -64,8 +63,7 @@
     --bt-card-border-hover: #38BDF8;
     --bt-shadow: 0 1px 2px rgba(0,0,0,.25);
     --bt-up:   #e66767;
-    --bt-dn:   #3fb87f;
-    --bt-sum-dn: #5a9cee;
+    --bt-dn:   #5a9cee;
     --bt-cat-1: #3987e5;
     --bt-cat-2: #e0a94a;
     --bt-cat-1-ink: #7dade8;
@@ -92,8 +90,7 @@ html[data-theme="dark"] #panel-broker_trading{
   --bt-card-border-hover: #38BDF8;
   --bt-shadow: 0 1px 2px rgba(0,0,0,.25);
   --bt-up:   #e66767;
-  --bt-dn:   #3fb87f;
-  --bt-sum-dn: #5a9cee;
+  --bt-dn:   #5a9cee;
   --bt-cat-1: #3987e5;
   --bt-cat-2: #e0a94a;
   --bt-cat-1-ink: #7dade8;
@@ -186,7 +183,6 @@ html[data-theme="dark"] #panel-broker_trading{
 #panel-broker_trading .bt-bs-note:not(:has(> span + span)){gap:0 6px}
 #panel-broker_trading .bt-bs-up{color:var(--bt-up); font-weight:600; white-space:nowrap}
 #panel-broker_trading .bt-bs-dn{color:var(--bt-dn); font-weight:600; white-space:nowrap}
-#panel-broker_trading .bt-mkt-summary .bt-bs-dn{color:var(--bt-sum-dn)}
 #panel-broker_trading .bt-rank-tag{font-size:13px; font-weight:700; color:var(--bt-primary); margin-left:10px}
 #panel-broker_trading .bt-bs-comp{margin-top:16px; padding-top:16px; border-top:1px solid var(--bt-border-hair)}
 #panel-broker_trading .bt-bs-bar{display:flex; gap:2px; height:12px; margin:10px 0; border-radius:6px; overflow:hidden}
