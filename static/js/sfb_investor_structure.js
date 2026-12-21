@@ -3,8 +3,7 @@
 //
 // 版面：走勢圖（結構趨勢，百分比堆疊柱）＋摘要卡（標題「摘要」，右邊寫最新一期），下面逐期資料。
 // 頁首的「市場｜期間」管整頁：摘要卡、圖、表格永遠是同一個市場、同一種期間。
-// 外國自然人只佔 0.0x%，堆疊柱裡細到看不見，圖上不畫、放 tooltip 跟圖表匯出；
-// 摘要卡、表格照樣列出（panel-ui-system「小到畫出來永遠貼在底線的類別不畫在圖上」）。
+// 四類都畫在堆疊柱上（外國自然人雖然只佔 0.0x%，使用者定案照樣畫、圖例列出）。
 // ══════════════════════════════════════════════════════════════════════════════
 
 const _SIS_FF = "-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif"
@@ -237,10 +236,6 @@ function sisPartialYearNote(year) {
   return `至 ${+m.slice(5, 7)} 月`
 }
 
-// 圖上畫的類別（外國自然人太小，放 tooltip）
-const SIS_CHART_CATS = SIS_CATS.filter(c => c.key !== 'foreign_individual')
-const SIS_FI = SIS_CATS.find(c => c.key === 'foreign_individual')
-
 function sisChartRange() {
   const d = _sisCur(), n = d.labels.length
   return Math.max(0, n - (_sisPeriodType === 'year' ? SIS_YEAR_MAX : _sisRange))
@@ -254,16 +249,15 @@ function sisRenderTrend() {
   const labels = d.labels.slice(start)
   const rt = document.getElementById('sis-range-toggle')
   if (rt) rt.style.display = yr ? 'none' : ''
-  const amts = SIS_CHART_CATS.map(cat => (mkt[`${cat.key}_amt`] || []).slice(start))
-  const fiPct = (mkt.foreign_individual_pct || []).slice(start), fiAmt = (mkt.foreign_individual_amt || []).slice(start)
+  const amts = SIS_CATS.map(cat => (mkt[`${cat.key}_amt`] || []).slice(start))
   const last = labels.length - 1
   _sisChart = tsDrawChart(_sisChart, {
     canvas: document.getElementById('sis-chart'),
     legendEl: document.getElementById('sis-legend'),
     kind: 'stackbar',
     labels,
-    series: SIS_CHART_CATS.map(cat => ({
-      label: cat.label, color: _sisCatColor(SIS_CATS.indexOf(cat)),
+    series: SIS_CATS.map((cat, ci) => ({
+      label: cat.label, color: _sisCatColor(ci),
       data: (mkt[`${cat.key}_pct`] || []).slice(start).map(v => v != null ? v * 100 : null),
     })),
     unit: '%',
@@ -272,7 +266,6 @@ function sisRenderTrend() {
     xSub: yr ? (i => i === last ? sisPartialYearNote(labels[i]) : '') : undefined,
     // 比重後面帶成交金額：「本國法人：10.20%（1,234.56 億）」
     fmtTip: (v, dp) => `${v != null ? tsFmtNum(v, 2) : '-'}%（${sisFmtYi(amts[dp.datasetIndex][dp.dataIndex])} 億）`,
-    tipExtra: i => [{ label: SIS_FI.label, text: `${sisFmtPct(fiPct[i])}（${sisFmtYi(fiAmt[i])} 億）` }],
   })
 }
 
@@ -359,7 +352,7 @@ function sisExportTableXlsx() {
 }
 function sisMarketLabel() { return { combined: '合計', twse: '上市', tpex: '上櫃' }[_sisMarket] }
 
-// 圖表匯出：跟圖上目前的市場、期間、區間一致；圖上沒畫的外國自然人也一起匯出
+// 圖表匯出：跟圖上目前的市場、期間、區間一致
 function sisExportChartXlsx() {
   const d = _sisCur(); if (!d) return
   const mkt = d[_sisMarket], start = sisChartRange(), n = d.labels.length

@@ -118,7 +118,7 @@ html[data-theme="dark"] #panel-sbk_dca{
 #panel-sbk_dca .sdca-sum-card .sdca-up, #panel-sbk_dca .sdca-sdn{white-space:nowrap}
 #panel-sbk_dca .sdca-nc{color:var(--sdca-text-muted)}
 #panel-sbk_dca .sdca-strong{font-weight:700}
-/* 投顧合作：摘要卡最下面一行 */
+/* 摘要卡最下面一行：總成交含投顧合作多少 */
 #panel-sbk_dca .sdca-note{margin:12px 0 0; font-size:12px; line-height:18px; color:var(--sdca-text-muted); font-variant-numeric:tabular-nums}
 
 /* ── Chart card ── */

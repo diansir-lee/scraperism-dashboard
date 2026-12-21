@@ -8,7 +8,7 @@
 // 2026-12-18 改版（使用者定案，設計稿「年齡分布改版示意（定案）」）：
 //   - 結構趨勢：每月、每年都是 100% 堆疊柱（tsDrawChart kind:'stackbar'），柱上不寫比例、hover 看；
 //     每月 12M／24M／36M、預設 12M；每年最多最近 10 年，同一年齡層用淡虛線連到下一年
-//   - 最新結構：甜甜圈改成橫條＋人數＋增減（每月較上月、每年較前一年底）
+//   - 最新一期：甜甜圈改成橫條＋人數＋增減（每月較上月、每年較前一年底），不放重點句
 //   - 年齡層有順序 → 一個藍色由淺到深（--iag-cat-1..6），法人灰
 // ══════════════════════════════════════════════════════════════════════════════
 
@@ -159,8 +159,6 @@ function iaInitToggles() {
       const b = e.target.closest('.iag-chip'); if (!b) return
       _iaPeriodType = b.dataset.v
       pt.querySelectorAll('.iag-chip').forEach(x => x.classList.toggle('active', x === b))
-      const snap = document.getElementById('ia-struct-snapshot-label')
-      if (snap) snap.textContent = _iaPeriodType === 'year' ? '（年底值）' : '（月底值）'
       if (_iaPeriodType === 'year' && !_iaYearSeries) iaLoadAnnualSeries()
       else iaRenderAll()
     })
@@ -253,7 +251,7 @@ function iaDrawTrendChart() {
   })
 }
 
-// ── 最新結構：橫條＋人數＋增減 ──────────────────────────────────────────────
+// ── 最新一期：橫條＋人數＋增減 ──────────────────────────────────────────────
 
 const _iaWan = v => (v / 1e4).toFixed(1)
 const _iaSign = (v, dp) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(dp)
@@ -276,23 +274,13 @@ function iaRenderStruct() {
   const rows = cats.map(c => {
     const now = c.total[i], prev = j >= 0 ? c.total[j] : null
     const dN = prev != null && now != null ? now - prev : null
-    return { c, now, pct: c.pct[i], dN, grow: dN != null && prev ? dN / prev * 100 : null,
+    return { c, now, pct: c.pct[i], dN,
              dP: j >= 0 && c.pct[j] != null && c.pct[i] != null ? c.pct[i] - c.pct[j] : null }
   })
-  // 重點句：年齡層裡成長率最高的一群；有年齡層人數變少的一併寫出（法人不算）
-  let find = ''
-  const ages = rows.filter(r => r.c.ci < 6 && r.grow != null)
-  if (ages.length) {
-    const best = ages.reduce((a, b) => b.grow > a.grow ? b : a)
-    const falls = ages.filter(r => +_iaWan(r.dN) < 0)
-    find = (best.dN > 0 ? `<b>${best.c.label} 歲${word}多了 ${_iaWan(best.dN)} 萬人（+${best.grow.toFixed(1)}%）</b>，成長最快` : '')
-      + (falls.length ? `${best.dN > 0 ? '；' : ''}${falls.map(r => `${r.c.label} 少了 ${_iaWan(-r.dN)} 萬人`).join('、')}` : '')
-  }
   // 每年 1 月證交所依出生年重新歸組，1 月的月增減會被放大
   const jan = !yr && d.labels[i].endsWith('/01')
   const max = Math.max(...rows.map(r => r.pct || 0)) || 1
-  el.innerHTML = (find ? `<div class="iag-struct-find">${find}</div>` : '')
-    + (jan ? `<div class="iag-struct-note">1 月含年齡重新分組（每年 1 月依出生年重新歸組），增減會比較大</div>` : '')
+  el.innerHTML = (jan ? `<div class="iag-struct-note">1 月含年齡重新分組（每年 1 月依出生年重新歸組），增減會比較大</div>` : '')
     + `<div class="iag-struct-cap"><span>人數 · ${vs}</span><span>佔比 · ${vs}</span></div>`
     + `<div class="iag-struct-bars">${rows.map(r => `
       <div class="iag-struct-row">

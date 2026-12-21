@@ -164,7 +164,7 @@ function sdcaInitTableControls() {
 
 // ── 摘要卡 ───────────────────────────────────────────────────────────────────
 // 固定看最新一期（不跟著「指標」換），三列：總成交金額（較上月、較去年同月、佔複委託總成交）／
-// 兩類成交金額／兩類累計戶數；投顧合作金額太小，寫在卡片最下面一行。
+// 兩類成交金額／兩類累計戶數；投顧合作金額太小，卡片最下面一行只寫總成交含它多少。
 // 增減照摘要卡寫法：金額寫變動率 %、戶數寫戶、佔比寫百分點，▲▼、跌用藍（.sdca-sdn）
 
 // 摘要卡的增減：▲／▼＋數字，持平「–」、缺值「-」
@@ -199,9 +199,8 @@ function sdcaRenderSummary() {
       `<span>佔複委託總成交 ${sdcaPct(share)}</span><span>較上月 ${sdcaSumChg(share == null || shareP == null ? null : share - shareP, ' 百分點')}</span>`,
     ], true)
     + amtStat(dca) + amtStat(dcs) + acctStat(dca) + acctStat(dcs)
-  const a3 = sdcaCol(dca3.key, 'accts'), v3 = sdcaCol(dca3.key, 'amt')
-  document.getElementById('sdca-note').innerHTML = `另有${dca3.label}：當月成交 ${sdcaFmtAmt(v3[i])}`
-    + `（較上月 ${sdcaSumChg(sdcaRate(v3[i], v3[p]), '%')}），累計 ${sdcaFmtAccts(a3[i])} 戶（較上月 ${sdcaSumChg(sdcaDelta(a3, i), ' 戶', 0)}）`
+  // 只說明總成交跟兩類加總的差額，投顧合作的增減、戶數在表格裡
+  document.getElementById('sdca-note').textContent = `總成交含${dca3.label}${sdcaFmtAmt(sdcaCol(dca3.key, 'amt')[i])}`
 }
 
 // ── Trend chart (Chart.js) ───────────────────────────────────────────────────
