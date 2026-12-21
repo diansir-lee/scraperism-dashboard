@@ -548,7 +548,7 @@ function maInitHeatControls() {
 async function maStartFetch() {
   if (_maFetching || _maMissing.length === 0) return
   _maFetching = true
-  renderStatusBadge('ma-update-status', 'fetching', { text: '補抓中，請稍候…' })
+  renderStatusBadge('ma-update-status', 'fetching', { text: '補抓中，請稍候' })
   try {
     const d = await fetch('/api/fetch-batch', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

@@ -253,13 +253,15 @@ function sdcaBuildSpark(vals, labels, color) {
 
 // ── Trend chart (Chart.js) ───────────────────────────────────────────────────
 
-// 畫圖跟匯出共用：目前指標、區間內的三類數字
+// 畫圖跟匯出共用：目前指標、區間內的數字。圖上只畫定期定額、定期定股（series）；
+// 投顧合作（extra）每月只有幾百萬、一千多戶，畫出來永遠貼在底線，只放 tooltip 跟匯出
 function sdcaCurrentChartData() {
   if (!_sdcaTrend) return null
   const n = _sdcaRange, cut = a => a.slice(-n)
+  const all = SDCA_CATS.map(c => ({ ...c, data: cut(sdcaCol(c.key, _sdcaMetric)) }))
   return {
     labels: cut(_sdcaTrend.labels), total: cut(sdcaTotal()),
-    series: SDCA_CATS.map(c => ({ ...c, data: cut(sdcaCol(c.key, _sdcaMetric)) })),
+    series: all.filter(s => s.key !== 'dca3'), extra: all.find(s => s.key === 'dca3'),
   }
 }
 
@@ -267,20 +269,28 @@ function sdcaDrawChart() {
   const cur = sdcaCurrentChartData()
   if (!cur) return
   const isAmt = _sdcaMetric === 'amt'
-  // 金額原始單位是元，畫圖換成億（刻度「80 億」）；tooltip 換回元交給 sdcaFmtAmt 自己挑億／萬
+  // 金額原始單位是元，畫圖換成億（刻度「80 億」）；戶數畫圖換成萬（刻度「80 萬」）。
+  // tooltip 跟右側最新值清單換回原單位，跟表格一樣寫到個位（金額交給 sdcaFmtAmt 自己挑億／萬）
   const yi = a => a.map(v => v == null ? null : v / 1e8)
+  const wan = a => a.map(v => v == null ? null : v / 1e4)
+  const accts = v => v == null ? '-' : sdcaFmtAccts(v) + ' 戶'
+  const side = document.getElementById('sdca-side')
+  side.style.display = isAmt ? 'none' : ''
   _sdcaChart = tsDrawChart(_sdcaChart, {
     canvas: document.getElementById('sdca-chart'),
     kind: isAmt ? 'stackbar' : 'line', absolute: isAmt, surface: _sdcaVar('--sdca-surface'),
     labels: cur.labels,
-    series: cur.series.map(s => ({ label: s.label, color: _sdcaVar(s.var), data: isAmt ? yi(s.data) : s.data })),
-    unit: isAmt ? '億' : '戶',
-    fmtTip: isAmt ? (v => v == null ? '-' : sdcaFmtAmt(v * 1e8)) : (v => sdcaFmtAccts(v) + ' 戶'),
+    series: cur.series.map(s => ({ key: s.key, label: s.label, color: _sdcaVar(s.var), data: isAmt ? yi(s.data) : wan(s.data) })),
+    unit: isAmt ? '億' : '萬',
+    fmtTip: isAmt ? (v => v == null ? '-' : sdcaFmtAmt(v * 1e8)) : (v => accts(v == null ? null : v * 1e4)),
     legendEl: document.getElementById('sdca-legend'),
     ...(isAmt ? {
       pointLabels: { values: yi(cur.total), fmt: v => v.toFixed(1) },
-      tipExtra: i => [{ label: '合計', text: sdcaYi(cur.total[i]) }],
-    } : {}),
+      tipExtra: i => [{ label: cur.extra.short, text: sdcaFmtAmt(cur.extra.data[i]) }, { label: '合計', text: sdcaYi(cur.total[i]) }],
+    } : {
+      compare: { side },
+      tipExtra: i => [{ label: cur.extra.short, text: accts(cur.extra.data[i]) }],
+    }),
   })
 }
 
@@ -288,8 +298,10 @@ function sdcaExportChartXlsx() {
   const cur = sdcaCurrentChartData()
   if (!cur) return
   const isAmt = _sdcaMetric === 'amt', name = isAmt ? '成交金額' : '累計戶數', unit = isAmt ? ' (元)' : ' (戶)'
-  const headers = ['月份', ...cur.series.map(s => s.label + unit), ...(isAmt ? ['合計 (元)'] : [])]
-  const rows = cur.labels.map((m, i) => [m, ...cur.series.map(s => s.data[i] ?? ''), ...(isAmt ? [cur.total[i] ?? ''] : [])])
+  // 跟圖＋tooltip 同一份：兩條線、投顧合作，金額再加合計（合計含投顧合作）
+  const cols = [...cur.series, cur.extra]
+  const headers = ['月份', ...cols.map(s => s.label + unit), ...(isAmt ? ['合計 (元)'] : [])]
+  const rows = cur.labels.map((m, i) => [m, ...cols.map(s => s.data[i] ?? ''), ...(isAmt ? [cur.total[i] ?? ''] : [])])
   exportTableXlsx(xlsxFilename(['複委託定額定股', '定額定股走勢', name], cur.labels[0], cur.labels[cur.labels.length - 1]), '定額定股走勢', headers, rows)
 }
 

@@ -58,6 +58,7 @@ function sfmFmtN(n) {
   return n.toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 // 表格儲存格帶單位（`1,234.56 億`、`1,234.56 百萬股`），缺值只顯示 `-`
+// 融資餘額的原始值跟交易值一樣是十億元（用 sfmCellYi）；只有融券餘額是百萬股
 function sfmCellYi(n) { return n == null ? '-' : sfmFmtYi(n) + ' 億' }
 function sfmCellN(n)  { return n == null ? '-' : sfmFmtN(n) + ' 百萬股' }
 function sfmFmtPct(r) {
@@ -302,7 +303,7 @@ function sfmRenderTable() {
       <td>${sfmCellYi(mkt.total_trading_value?.[i])}</td>
       <td class="sfm-grp-sep">${sfmCellYi(mkt.margin_purchasing?.[i])}</td>
       <td class="dt-share">${sfmFmtPct(mkt.margin_purchasing_ratio?.[i])}</td>
-      <td>${sfmCellN(mkt.balance_of_margin_purchasing?.[i])}</td>
+      <td>${sfmCellYi(mkt.balance_of_margin_purchasing?.[i])}</td>
       <td class="sfm-grp-sep">${sfmCellYi(mkt.short_selling?.[i])}</td>
       <td class="dt-share">${sfmFmtPct(mkt.short_selling_ratio?.[i])}</td>
       <td>${sfmCellN(mkt.balance_of_short_selling?.[i])}</td>
@@ -320,7 +321,7 @@ function sfmRenderTable() {
           ['融券', 'sfm-uc3', 'short_selling', yi], ['資券相抵', 'sfm-uc2', SFM_DO, yi]],
     pct: [['融資', 'sfm-uc1', 'margin_purchasing_ratio', sfmFmtPct, 'dt-share'], ['融券', 'sfm-uc3', 'short_selling_ratio', sfmFmtPct, 'dt-share'],
           ['資券相抵', 'sfm-uc2', SFM_DO + '_ratio', sfmFmtPct, 'dt-share']],
-    bal: [['融資', 'sfm-uc1', 'balance_of_margin_purchasing', sfmCellN], ['融券', 'sfm-uc3', 'balance_of_short_selling', sfmCellN]],
+    bal: [['融資', 'sfm-uc1', 'balance_of_margin_purchasing', yi], ['融券', 'sfm-uc3', 'balance_of_short_selling', sfmCellN]],
   }[_sfmMSlice]
   const mrows = []
   for (let i = n - 1; i >= start; i--) mrows.push([labels[i], ...cols.map(([, , key, fmt, cls]) => ({ v: fmt(mkt[key]?.[i]), cls }))])
@@ -336,7 +337,7 @@ function sfmExportTableXlsx() {
   const n = labels.length
   const start = sfmTableStartIdx(n)
   const headers = [
-    '月份', '總成交值(億)', '融資交易(億)', '融資佔比', '融資餘額(百萬股)',
+    '月份', '總成交值(億)', '融資交易(億)', '融資佔比', '融資餘額(億)',
     '融券交易(億)', '融券佔比', '融券餘額(百萬股)', '資券相抵(億)', '資券相抵佔比',
   ]
   const yi  = v => v != null ? +(v * 10).toFixed(2) : ''
@@ -347,7 +348,7 @@ function sfmExportTableXlsx() {
       labels[i],
       yi(mkt.total_trading_value?.[i]),
       yi(mkt.margin_purchasing?.[i]), pct(mkt.margin_purchasing_ratio?.[i]),
-      mkt.balance_of_margin_purchasing?.[i] ?? '',
+      yi(mkt.balance_of_margin_purchasing?.[i]),
       yi(mkt.short_selling?.[i]), pct(mkt.short_selling_ratio?.[i]),
       mkt.balance_of_short_selling?.[i] ?? '',
       yi(mkt[SFM_DO]?.[i]), pct(mkt[SFM_DO + '_ratio']?.[i]),

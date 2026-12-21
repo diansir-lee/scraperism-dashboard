@@ -485,7 +485,7 @@ function mbExportTableXlsx() {
 async function mbStartFetch() {
   if (_mbFetching || _mbMissing.length === 0) return
   _mbFetching = true
-  renderStatusBadge('mb-update-status', 'fetching', { text: '補抓中，請稍候…' })
+  renderStatusBadge('mb-update-status', 'fetching', { text: '補抓中，請稍候' })
   try {
     const d = await fetch('/api/fetch-batch', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

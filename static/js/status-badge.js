@@ -47,7 +47,7 @@ function renderStatusBadge(elId, state, data = {}) {
   } else switch (state) {
     case 'checking':
       cls = 'muted'
-      full = data.text || '檢查中...'
+      full = data.text || '檢查中'
       short = '檢查中'
       break
     case 'latest':
@@ -71,7 +71,7 @@ function renderStatusBadge(elId, state, data = {}) {
       break
     case 'fetching':
       mark = '<span class="status-spin"></span>'
-      full = data.text || (data.total ? `補抓中 ${data.total} 個月，請稍候…` : '抓取中...')
+      full = data.text || (data.total ? `補抓中 ${data.total} 個月，請稍候` : '抓取中')
       short = '更新中'
       break
     case 'error':

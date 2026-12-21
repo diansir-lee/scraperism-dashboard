@@ -510,7 +510,7 @@ function umExportTableXlsx() {
 async function umStartFetch() {
   if (_umFetching || _umMissing.length === 0) return
   _umFetching = true
-  renderStatusBadge('um-update-status', 'fetching', { text: '補抓中，請稍候…' })
+  renderStatusBadge('um-update-status', 'fetching', { text: '補抓中，請稍候' })
   try {
     const d = await fetch('/api/fetch-batch', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

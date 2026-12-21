@@ -381,7 +381,7 @@ async function itLoadTrend() {
 async function itStartFetch() {
   if (_itFetching || _itMissing.length === 0) return
   _itFetching = true
-  renderStatusBadge('it-update-status', 'fetching', { text: '補抓中，請稍候…' })
+  renderStatusBadge('it-update-status', 'fetching', { text: '補抓中，請稍候' })
   try {
     const d = await fetch('/api/fetch-batch', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

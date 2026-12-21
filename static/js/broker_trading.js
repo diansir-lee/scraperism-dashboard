@@ -66,16 +66,13 @@ function btInitViewToggle() {
       document.querySelectorAll('#panel-broker_trading .bt-view').forEach(el => {
         el.classList.toggle('active', el.id === 'bt-view-' + _btView)
       })
-      // 月份選單只跟排行榜／分點分析有關，走勢是全歷史的圖，用不到。
-      // 月份自己是獨立一排（跟視圖切換不同列），用 visibility:hidden 只會
-      // 讓內容看不見、還是佔著那一排的高度，變成一塊空白——要用 display:none
-      // 真的把這排從版面收掉。
+      // 這一排（月份＋券商）只給分點分析：排行榜的月份在券商排行的篩選列，走勢用不到。
+      // 用 display:none 收掉整排；visibility:hidden 還是佔著高度，會留一塊空白
       const mg = document.getElementById('bt-month-group')
-      if (mg) mg.style.display = _btView === 'trend' ? 'none' : ''
-      // 券商選單只在分點分析視圖出現，與月份同一列
-      const fg = document.getElementById('bt-family-group')
-      if (fg) fg.style.display = _btView === 'branch' ? '' : 'none'
+      if (mg) mg.style.display = _btView === 'branch' ? '' : 'none'
 
+      // 在隱藏視圖裡建立／更新過的圖寬度是 0，切回來時要重新量
+      if (_btView === 'ranking' && _btMktChart) requestAnimationFrame(() => _btMktChart.resize())
       if (_btView === 'trend') {
         btTrendInit()
       } else if (_btView === 'branch') {
@@ -103,6 +100,16 @@ function btInitViewToggle() {
       btTrendApplyRange()
     })
   }
+  const mr = document.getElementById('bt-mkt-range')
+  if (mr && !mr.dataset.bound) {
+    mr.dataset.bound = '1'
+    mr.addEventListener('click', e => {
+      const b = e.target.closest('.bt-chip-sm'); if (!b) return
+      _btMktRange = Number(b.dataset.v)
+      mr.querySelectorAll('.bt-chip-sm').forEach(x => x.classList.toggle('active', x === b))
+      btRenderMarketChart()
+    })
+  }
   mtBindSlice('bt-rank-mslice', v => { _btRankMSlice = v; btRenderRankingMobile(_btRankData) })
   mtBindSlice('bt-branch-mslice', v => { _btBranchMSlice = v; if (_btBranchData) btRenderBranch() })
   const rankBtn = document.getElementById('bt-rank-export-btn')
@@ -122,29 +129,33 @@ function btInitViewToggle() {
   }
 }
 
-// ── Month select（排行榜／分點分析共用） ──────────────────────────────────────
+// ── 月份選單：排行榜（券商排行的篩選列）跟分點分析（視圖分頁下面）各一個 ──────
 
 async function btLoadPeriods() {
   try {
     const list = await fetch('/api/available-data?scraper=broker_trading').then(r => r.json())
     _btPeriods = (list || []).map(it => it.period).filter(Boolean).sort().reverse()
   } catch { _btPeriods = [] }
-  const sel = document.getElementById('bt-month-select')
-  if (!sel) return
+  const rankSel = document.getElementById('bt-rank-month-select')
+  const branchSel = document.getElementById('bt-month-select')
+  if (!rankSel || !branchSel) return
   if (!_btPeriods.length) { btShowState('bt-state-empty'); return }
-  sel.innerHTML = _btPeriods.map(p => `<option value="${p}">${btFmtPeriod(p)}</option>`).join('')
-  if (!sel.dataset.bound) {
-    sel.dataset.bound = '1'
-    sel.addEventListener('change', () => btOnMonthChange(sel.value))
+  const opts = _btPeriods.map(p => `<option value="${p}">${btFmtPeriod(p)}</option>`).join('')
+  rankSel.innerHTML = opts
+  branchSel.innerHTML = opts
+  if (!rankSel.dataset.bound) {
+    rankSel.dataset.bound = '1'
+    rankSel.addEventListener('change', () => btLoadRanking(rankSel.value))
   }
+  if (!branchSel.dataset.bound) {
+    branchSel.dataset.bound = '1'
+    branchSel.addEventListener('change', () => btLoadBranch(branchSel.value))
+  }
+  enhanceDropdownSelect('bt-rank-month-select')
   enhanceDropdownSelect('bt-month-select')
-  await btLoadRanking(_btPeriods[0])
+  await Promise.all([btLoadRanking(_btPeriods[0]), btLoadMarket()])
   btShowState('bt-content')
-}
-
-function btOnMonthChange(period) {
-  if (_btView === 'branch') btLoadBranch(period)
-  else btLoadRanking(period)
+  if (_btMktChart) requestAnimationFrame(() => _btMktChart.resize())
 }
 
 // ── 更新狀態偵測（沿用既有的 check-latest／partial／一鍵補齊邏輯） ───────────
@@ -205,7 +216,7 @@ function btRenderStatus(d) {
 }
 
 async function btDownloadLatest(from_period, to_period) {
-  renderStatusBadge('bt-update-status', 'fetching', { text: '下載中...' })
+  renderStatusBadge('bt-update-status', 'fetching', { text: '下載中' })
   try {
     const d = await fetch('/api/fetch-batch', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -244,7 +255,7 @@ async function btDownloadLatest(from_period, to_period) {
 
 async function btLoadRanking(period) {
   if (!period) return
-  const sel = document.getElementById('bt-month-select')
+  const sel = document.getElementById('bt-rank-month-select')
   if (sel && sel.value !== period) sel.value = period
   document.getElementById('bt-rank-empty').style.display = 'none'
   try {
@@ -254,26 +265,101 @@ async function btLoadRanking(period) {
       document.getElementById('bt-rank-empty').style.display = 'flex'
       document.getElementById('bt-rank-tbody').innerHTML = ''
       document.getElementById('bt-rank-mtable').innerHTML = ''
-      document.getElementById('bt-rank-summary').innerHTML = ''
       return
     }
     _btRankData = d
-    btRenderRankingSummary(d)
     btRenderRankingTable(d)
   } catch (e) {
     document.getElementById('bt-rank-empty').style.display = 'flex'
   }
 }
 
-function btRenderRankingSummary(d) {
-  const el = document.getElementById('bt-rank-summary')
-  if (!el) return
-  el.innerHTML =
-    `<span class="bt-sum-item">共 <b>${d.families.length}</b> 家券商</span>` +
-    `<span class="bt-sum-item">上市合計 <b>${btFmtAmt(d.twse_grand)}</b></span>` +
-    `<span class="bt-sum-item">上櫃合計 <b>${btFmtAmt(d.tpex_grand)}</b></span>` +
-    `<span class="bt-sum-item">總計 <b>${btFmtAmt(d.grand_total)}</b></span>`
+// ── 月份排行榜上半部：全市場買賣合計走勢＋最新一期摘要 ───────────────────────
+// 固定看最新一期，不跟下面排行表的月份選單走（使用者定案：上半部看最新、下半部查過去）。
+// 資料是 /api/broker-trading/market：每個月的上市／上櫃／全部合計＋元大的名次、金額、市佔率；
+// 只有一個市場公布的月份（complete=false）不畫、不比較。
+let _btMkt      = null   // 只留兩個市場都公布的月份，舊到新
+let _btMktFocus = '元大'
+let _btMktChart = null
+let _btMktRange = 12     // 12 | 24 | 36
+
+// 方向看捨入後的數字，畫面上是 0.00 就寫持平
+function btDelta(v, u) {
+  if (v == null || !isFinite(v)) return '-'
+  const r = +v.toFixed(2)
+  return r === 0 ? '–' : `<span class="${r > 0 ? 'bt-bs-up' : 'bt-bs-dn'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)}${u}</span>`
 }
+function btFmtZhao(v) {
+  return v == null ? '-' : (v / 1e12).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+async function btLoadMarket() {
+  const top = document.getElementById('bt-mkt-top')
+  try {
+    const d = await fetch('/api/broker-trading/market').then(r => r.json())
+    _btMkt = d.ok ? d.periods.filter(p => p.complete && p.total) : []
+    _btMktFocus = d.focus_name || '元大'
+  } catch { _btMkt = [] }
+  if (!top) return
+  top.style.display = _btMkt.length ? '' : 'none'
+  if (!_btMkt.length) return
+  btRenderMarketSummary()
+  btRenderMarketChart()
+}
+
+function btRenderMarketChart() {
+  if (!_btMkt || !_btMkt.length) return
+  const rows = _btMkt.slice(-_btMktRange)
+  const zhao = v => v / 1e12
+  _btMktChart = tsDrawChart(_btMktChart, {
+    canvas: document.getElementById('bt-mkt-chart'),
+    kind: 'bar',
+    labels: rows.map(r => btFmtPeriod(r.period)),
+    series: [{ label: '全市場買賣合計', color: tsSeriesColor(), data: rows.map(r => zhao(r.total)) }],
+    unit: '兆',
+    fmtTip: v => v == null ? '-' : `${btFmtZhao(v * 1e12)} 兆`,
+    // 上市、上櫃不分色畫（比例每月都差不多），改在 tooltip 列出
+    tipExtra: i => [
+      { label: '上市', text: `${btFmtZhao(rows[i].twse)} 兆（${(rows[i].twse / rows[i].total * 100).toFixed(2)}%）` },
+      { label: '上櫃', text: `${btFmtZhao(rows[i].tpex)} 兆（${(rows[i].tpex / rows[i].total * 100).toFixed(2)}%）` },
+    ],
+    pointLabels: { fmt: v => v.toFixed(1), thin: true },
+  })
+  requestAnimationFrame(() => _btMktChart && _btMktChart.resize())
+}
+
+function btRenderMarketSummary() {
+  const box = document.getElementById('bt-mkt-stats')
+  if (!box) return
+  const cur = _btMkt[_btMkt.length - 1]
+  const byPeriod = Object.fromEntries(_btMkt.map(r => [r.period, r]))
+  const prev = byPeriod[_prevPeriod(cur.period)]
+  const lastYear = byPeriod[(+cur.period.slice(0, 4) - 1) + cur.period.slice(4)]
+  const me = cur.focus, meP = prev && prev.focus
+  const pct = v => (v * 100).toFixed(2) + '%'
+  const stat = (k, v, u, note, wide) =>
+    `<div class="bt-stat${wide ? ' wide' : ''}"><div class="bt-stat-k">${k}</div>` +
+    `<div class="bt-stat-v">${v}${u ? `<small>${u}</small>` : ''}</div><div class="bt-stat-n">${note}</div></div>`
+  document.getElementById('bt-mkt-period').textContent = btFmtPeriod(cur.period)
+  box.innerHTML =
+    stat('全市場買賣合計', btFmtZhao(cur.total), '兆',
+      `<span>較上月 ${btDelta(prev ? (cur.total / prev.total - 1) * 100 : null, '%')}</span>` +
+      `<span>較去年同月 ${btDelta(lastYear ? (cur.total / lastYear.total - 1) * 100 : null, '%')}</span>`, true) +
+    stat('上市', btFmtZhao(cur.twse), '兆', `<span>佔 ${pct(cur.twse / cur.total)}</span>`) +
+    stat('上櫃', btFmtZhao(cur.tpex), '兆', `<span>佔 ${pct(cur.tpex / cur.total)}</span>`) +
+    stat(`${_btMktFocus}市佔率（含自營）`, me ? (me.share * 100).toFixed(2) : '-', me ? '%' : '',
+      `<span>${me ? `第 ${me.rank} 名` : '-'}</span>` +
+      `<span>較上月 ${btDelta(me && meP ? (me.share - meP.share) * 100 : null, ' 百分點')}</span>`) +
+    stat(`${_btMktFocus}買賣合計`, me ? btFmtZhao(me.total) : '-', me ? '兆' : '',
+      `<span>較上月 ${btDelta(me && meP ? (me.total / meP.total - 1) * 100 : null, '%')}</span>`)
+}
+
+function _prevPeriod(p) {
+  const y = +p.slice(0, 4), m = +p.slice(4)
+  return m === 1 ? `${y - 1}12` : `${y}${String(m - 1).padStart(2, '0')}`
+}
+
+document.addEventListener('themechange', () => { if (_btMktChart) btRenderMarketChart() })
 
 function btRenderRankingTable(d) {
   const tbody = document.getElementById('bt-rank-tbody')
@@ -352,7 +438,7 @@ function btExportRankingXlsx() {
     f.broker_share_month,
     f.broker_share_ytd,
   ])
-  const period = document.getElementById('bt-month-select')?.value || ''
+  const period = document.getElementById('bt-rank-month-select')?.value || ''
   exportTableXlsx(xlsxFilename(['券商成交量', '券商排行'], period), '券商排行', headers, dataRows)
 }
 
@@ -567,12 +653,7 @@ function btRenderBranch() {
 function btBranchSummaryHtml(d) {
   const pct = v => v == null ? '-' : (v * 100).toFixed(2) + '%'
   const unit = s => s.replace(/ ?(億|萬|%)$/, '<span class="bt-bs-u">$&</span>')
-  // 方向看捨入後的數字，畫面上是 0.00 就寫持平
-  const delta = (v, u) => {
-    if (v == null) return '-'
-    const r = +v.toFixed(2)
-    return r === 0 ? '–' : `<span class="${r > 0 ? 'bt-bs-up' : 'bt-bs-dn'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)}${u}</span>`
-  }
+  const delta = btDelta
   const dTotal = d.prev_total ? (d.family_total / d.prev_total - 1) * 100 : null
   const dShare = d.prev_market_share == null ? null : (d.market_share - d.prev_market_share) * 100
   const kpi = (label, v, note) => `<div class="bt-bs-kpi"><div class="bt-bs-label">${label}</div><div class="bt-bs-num">${unit(v)}</div><div class="bt-bs-note">${note}</div></div>`
