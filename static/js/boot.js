@@ -281,8 +281,8 @@
   function tipHtml(m) {
     const u = unread[m.id]
     switch (dotState(m)) {
-      case 'checking': return '<b>檢查中…</b>'
-      case 'fetching': return '<b>抓取中…</b>'
+      case 'checking': return '<b>檢查中</b>'
+      case 'fetching': return '<b>抓取中</b>'
       case 'missing':  return `<b>有新資料${m.info && m.info.cadence !== 'daily' && m.info.count ? `（缺 ${m.info.count} 個月）` : ''}</b>` +
                               `<small>${autoFetch ? '等待抓取' : '點右上角狀態標籤抓取'}</small>`
       case 'error':    return `<b>${m.errorFrom === 'fetch' ? '抓取失敗' : '無法檢查更新'}</b><small>點擊重試</small>`
@@ -357,11 +357,11 @@
 
   function chipRows(list) {
     const label = m => {
-      if (m.state === 'fetching') return ['抓取中…', '']
+      if (m.state === 'fetching') return ['抓取中', '']
       if (batch && batch.done.has(m.id) || lastBatch && lastBatch.done.has(m.id)) return ['已更新' + (m.period ? ' · ' + fmtP(m.period) : ''), 'done']
       if (m.state === 'error') return [m.errorFrom === 'fetch' ? '抓取失敗' : '無法檢查', 'error']
       if (m.state === 'missing') return [queue.includes(m) ? '等待抓取' : '有新資料', '']
-      if (m.state === 'checking') return ['檢查中…', '']
+      if (m.state === 'checking') return ['檢查中', '']
       return ['', '']
     }
     return list.map(m => {
@@ -388,7 +388,7 @@
       const cur = list.find(m => m.fetching)
       icon.className = 'boot-chip-icon spin'
       title = `抓取新資料 ${fin} / ${batch.ids.size}`
-      sub = cur ? cur.name : '準備中…'
+      sub = cur ? cur.name : '準備中'
       rows = list.filter(m => batch.ids.has(m.id))
       const w = Math.round(fin / batch.ids.size * 100) + '%'
       $('boot-chip-fill').style.width = w

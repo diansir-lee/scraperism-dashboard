@@ -192,7 +192,7 @@ function drCard(market) {
   const list = drList(market.id, _drPeriod)
   const title = `${market.name} ${drTypeName()}`
   const head = `<div class="dt-head">
-      <div class="dt-title"><span class="dr-col-title">${title}</span><span class="dr-hint-m">點名稱看走勢</span></div>
+      <div class="dt-title"><span class="dr-col-title">${title}</span></div>
       ${list ? `<button type="button" class="dr-export-btn" data-market="${market.id}" title="匯出${title}排行為 XLSX">${_DR_EXPORT_ICON}<span>匯出<span class="exp-x"> XLSX</span></span></button>` : ''}
     </div>`
   if (!list) {
