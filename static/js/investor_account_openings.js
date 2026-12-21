@@ -1,56 +1,83 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // 投資人開戶異動 (investor_account_openings)
 //
-// 視覺／互動邏輯直接移植自使用者確認過的 HTML prototype，只把寫死的靜態
-// 陣列換成打真正的後端 API；圖表故意不用 Chart.js（跟其他模組不同），維持
-// prototype 手刻 SVG 的原樣——這是使用者明確授權跳過既有慣例的一次性設計。
+// 版面：走勢圖（新開戶與銷戶柱狀）＋摘要卡（最新一期），下面逐期資料（每月／每年）。
+// 走勢圖用共用的 tsDrawChart()，版型跟劃撥存款的 .sd-top 相同（panel-ui-system「走勢圖＋摘要卡」）。
 // ══════════════════════════════════════════════════════════════════════════════
 
-let _iaoData      = null   // trend 資料，欄位轉成物件陣列後存這裡
-let _iaoRange     = 12     // 12 | 24 | 36 — 對應區間 chip，跟 HTML 裡預設 active 的那顆一致
-let _iaoTableLimit = 12    // 表格顯示筆數，跟上面的區間篩選是分開的兩個狀態
-let _iaoMissing   = []
-let _iaoBarChart  = null
-let _iaoAreaChart = null
-let _iaoFetching  = false
+let _iaoData       = null   // [{ period:'YYYYMM', opened, closed, net, cumulative }]，舊到新
+let _iaoRange      = 12     // 走勢圖區間 12 | 24 | 36
+let _iaoTableLimit = 12     // 表格筆數，跟走勢圖區間分開
+let _iaoPeriod     = 'month' // 表格期間 'month' | 'year'
+let _iaoMissing    = []
+let _iaoBarChart   = null
+let _iaoFetching   = false
 
-function iaoFmt(n){ return n.toLocaleString('zh-TW') }
-function iaoFmtPeriod(p){ return p.slice(0,4) + '/' + p.slice(4) }
-
-function iaoCurrentSlice(){
-  return _iaoRange > 0 ? _iaoData.slice(-_iaoRange) : _iaoData
+function iaoFmt(n){ return n == null ? '-' : Math.round(n).toLocaleString('en-US') }
+function iaoPpl(n){ return n == null ? '-' : `${iaoFmt(n)} 人` }
+function iaoFmtPeriod(p){ return p.length === 4 ? p : p.slice(0,4) + '/' + p.slice(4) }
+// 淨變動：正數帶 +、負數用 −
+function iaoSigned(n){ return n == null ? '-' : (n > 0 ? '+' : n < 0 ? '−' : '') + iaoFmt(Math.abs(n)) }
+// 人數的增減寫變動率（panel-ui-system 第 6 節）：▲ 11.61%／▼ 43.75%，跌色是藍
+function iaoChg(a, b){
+  if (a == null || b == null || !b) return '-'
+  const d = Number(((a / b - 1) * 100).toFixed(2))
+  // 持平寫「–」（跟 ▲▼ 同一組的符號，不是缺值）
+  return d === 0 ? '–' : `<span class="${d > 0 ? 'iao-up' : 'iao-down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</span>`
 }
 
-// 兩張圖一起重畫（區間切換時）。畫法在 static/js/chart-timeseries.js 的 tsDrawChart()：
-// 軸、tooltip、圖例跟全站其他時序圖同一套。數字原始單位是「人」，畫圖換成萬，
-// tooltip 顯示完整人數。
-function iaoRenderCharts(){
-  const rows = iaoCurrentSlice()
-  const labels = rows.map(d => iaoFmtPeriod(d.period))
+// ── 走勢圖：新開戶與銷戶（柱狀，淨變動放 tooltip） ─────────────────────────
+function iaoChartRows(){ return _iaoData.slice(-_iaoRange) }
+
+function iaoRenderChart(){
+  const rows = iaoChartRows()
   const v = getComputedStyle(document.getElementById('panel-investor_account_openings'))
-  const cOpen = v.getPropertyValue('--iao-series-open').trim()
-  const cClose = v.getPropertyValue('--iao-series-close').trim()
-  const toWan = x => x == null ? null : x / 1e4
-  const fmtPeople = w => w == null ? '-' : `${iaoFmt(Math.round(w * 1e4))} 人`
   _iaoBarChart = tsDrawChart(_iaoBarChart, {
     canvas: document.getElementById('iao-bar-chart'),
     legendEl: document.getElementById('iao-bar-legend'),
-    kind: 'bar', labels, unit: '萬',
+    kind: 'bar', labels: rows.map(d => iaoFmtPeriod(d.period)), unit: '人',
     series: [
-      { label: '新開戶', color: cOpen,  data: rows.map(d => toWan(d.opened)) },
-      { label: '銷戶',   color: cClose, data: rows.map(d => toWan(d.closed)) },
+      { label: '新開戶', color: v.getPropertyValue('--iao-series-open').trim(),  data: rows.map(d => d.opened) },
+      { label: '銷戶',   color: v.getPropertyValue('--iao-series-close').trim(), data: rows.map(d => d.closed) },
     ],
-    fmtTip: fmtPeople,
-    tipExtra: i => [{ label: '淨變動', color: rows[i].net >= 0 ? cOpen : cClose,
-                      text: `${rows[i].net >= 0 ? '+' : ''}${iaoFmt(rows[i].net)} 人` }],
+    fmtTip: iaoPpl,
+    tipExtra: i => [{ label: '淨變動', text: `${iaoSigned(rows[i].net)} 人` }],
   })
-  _iaoAreaChart = tsDrawChart(_iaoAreaChart, {
-    canvas: document.getElementById('iao-area-chart'),
-    legendEl: document.getElementById('iao-area-legend'),
-    labels, unit: '萬',
-    series: [{ label: '累計開戶人數', color: tsSeriesColor(), data: rows.map(d => toWan(d.cumulative)) }],
-    fmtTip: fmtPeople,
-  })
+}
+
+function iaoExportChartXlsx(){
+  if (!_iaoData) return
+  const rows = iaoChartRows()
+  exportTableXlsx(
+    xlsxFilename(['投資人開戶異動', '新開戶與銷戶'], rows[0].period, rows[rows.length - 1].period),
+    '新開戶與銷戶', ['月份', '新開戶人數 (人)', '銷戶人數 (人)', '淨變動人數 (人)'],
+    rows.map(d => [iaoFmtPeriod(d.period), d.opened, d.closed, d.net]),
+  )
+}
+
+// ── 摘要卡：固定看最新一期，三列（新開戶｜銷戶、淨變動｜今年累計、累計開戶） ───
+function iaoRenderSummary(){
+  const n = _iaoData.length, L = _iaoData[n - 1], P = _iaoData[n - 2]
+  const yr = L.period.slice(0, 4), m = +L.period.slice(4), py = String(yr - 1)
+  const Y = _iaoData.find(d => d.period === py + L.period.slice(4))
+  const ytd  = _iaoData.filter(d => d.period.startsWith(yr)).reduce((s, d) => s + d.opened, 0)
+  const pYtd = _iaoData.filter(d => d.period.startsWith(py) && +d.period.slice(4) <= m)
+  const pYtdSum = pYtd.length === m ? pYtd.reduce((s, d) => s + d.opened, 0) : null   // 前一年 1～N 月都齊全才比
+  const base = _iaoData.filter(d => d.period.startsWith(py)).pop()                   // 前一年最後一期（年底）
+  const stat = (k, v, note, wide) => `<div class="iao-stat${wide ? ' wide' : ''}">
+    <div class="iao-stat-k">${k}</div>
+    <div class="iao-stat-v">${v}<small>人</small></div>
+    <div class="iao-stat-n">${note}</div></div>`
+  document.getElementById('iao-summary-period').textContent = iaoFmtPeriod(L.period)
+  document.getElementById('iao-summary').innerHTML =
+      stat('新開戶人數', iaoFmt(L.opened),
+           `<span>較上月 ${iaoChg(L.opened, P?.opened)}</span><span>較去年同月 ${iaoChg(L.opened, Y?.opened)}</span>`, true)
+    + stat('銷戶人數', iaoFmt(L.closed), `較上月 ${iaoChg(L.closed, P?.closed)}`)
+    + stat('淨變動人數', iaoSigned(L.net), `較上月 ${iaoChg(L.net, P?.net)}`)
+    // 寫法同定期定額排行的「YYYY 年累計」：較 YYYY 年同期，下一行標 1 – N 月
+    + stat(`${yr} 年累計新開戶`, iaoFmt(ytd), `較 ${py} 年同期 ${iaoChg(ytd, pYtdSum)}<br>${m === 1 ? '1 月' : `1 – ${m} 月`}`)
+    + stat('累計開戶人數', iaoFmt(L.cumulative),
+           base ? `較 ${py} 年底 ${iaoChg(L.cumulative, base.cumulative)}` : `較上月 ${iaoChg(L.cumulative, P?.cumulative)}`)
 }
 
 // ── Status badge ─────────────────────────────────────────────────────────────
@@ -121,221 +148,96 @@ async function iaoLoadTrend() {
   }
 }
 
-// ── KPI row — 固定顯示最新一期快照，不受區間篩選影響 ──────────────────────────
-
-function iaoRenderKPI(){
-  const el = document.getElementById('iao-kpi-row')
-  const n = _iaoData.length
-  const latest = _iaoData[n - 1]
-  const prev   = n >= 2 ? _iaoData[n - 2] : null
-  const spark12 = _iaoData.slice(-12)
-
-  const tiles = [
-    { label: '新開戶人數',   value: latest.opened,     prevValue: prev?.opened,     series: spark12.map(d=>({period:d.period, value:d.opened})),     color: 'var(--iao-series-open)' },
-    { label: '銷戶人數',     value: latest.closed,     prevValue: prev?.closed,     series: spark12.map(d=>({period:d.period, value:d.closed})),     color: 'var(--iao-series-close)' },
-    { label: '淨變動',       value: latest.net,        prevValue: prev?.net,        series: spark12.map(d=>({period:d.period, value:d.net})),        color: null },
-    { label: '累計開戶人數', value: latest.cumulative, prevValue: prev?.cumulative, series: spark12.map(d=>({period:d.period, value:d.cumulative})), color: 'var(--iao-series-cum)' },
-  ]
-
-  el.innerHTML = ''
-  tiles.forEach(t => {
-    const div = document.createElement('div')
-    div.className = 'iao-kpi iao-fade-in'
-    // animation-fill-mode:both 讓動畫結束後的 transform 值持續生效，優先權
-    // 蓋過 :hover 規則的 transform；動畫播完就拿掉這個 class，:hover 的
-    // 位移效果才不會被卡住。
-    div.addEventListener('animationend', () => div.classList.remove('iao-fade-in'), { once: true })
-
-    const labelEl = document.createElement('div')
-    labelEl.className = 'iao-kpi-label'
-    labelEl.textContent = t.label
-
-    const color = t.color || (t.value >= 0 ? 'var(--iao-series-open)' : 'var(--iao-series-close)')
-
-    const row = document.createElement('div')
-    row.className = 'iao-kpi-value-row'
-    const valEl = document.createElement('span')
-    valEl.className = 'iao-kpi-value'
-    valEl.textContent = iaoFmt(t.value)
-
-    let deltaEl = null
-    if (t.prevValue != null) {
-      const delta = t.value - t.prevValue
-      const up = delta >= 0
-      deltaEl = document.createElement('span')
-      deltaEl.className = 'iao-kpi-delta ' + (up ? 'up' : 'down')
-      deltaEl.textContent = (up ? '▲+' : '▼') + iaoFmt(delta)
-    }
-    row.append(valEl)
-    if (deltaEl) row.append(deltaEl)
-
-    const sparkWrap = document.createElement('div')
-    sparkWrap.className = 'iao-kpi-spark-wrap'
-
-    const spark = document.createElementNS('http://www.w3.org/2000/svg','svg')
-    spark.setAttribute('class','iao-kpi-spark')
-    spark.setAttribute('viewBox','0 0 100 28')
-    spark.setAttribute('preserveAspectRatio','none')
-    const vals = t.series.map(d => d.value)
-    const min = Math.min(...vals), max = Math.max(...vals)
-    const span = (max - min) || 1
-    const pts = vals.map((v,i)=>{
-      const x = vals.length > 1 ? (i/(vals.length-1))*100 : 50
-      const y = 26 - ((v-min)/span)*24
-      return [x,y]
-    })
-    const linePath = pts.map((p,i)=> (i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')
-    const fillPath = linePath + ` L100,28 L0,28 Z`
-    const fillEl = document.createElementNS('http://www.w3.org/2000/svg','path')
-    fillEl.setAttribute('class','iao-fill'); fillEl.setAttribute('d', fillPath)
-    fillEl.setAttribute('fill', color); fillEl.style.opacity = '.12'
-    const lineEl = document.createElementNS('http://www.w3.org/2000/svg','path')
-    lineEl.setAttribute('class','iao-line'); lineEl.setAttribute('d', linePath)
-    lineEl.setAttribute('stroke', color)
-    spark.append(fillEl, lineEl)
-
-    // 圓點跟 tooltip 一樣改用一般 HTML 元素、疊在 SVG 上面定位——SVG 用
-    // preserveAspectRatio="none" 讓線條非等比拉伸撐滿寬度，直接在 SVG 座標
-    // 系裡畫 <circle> 會被同一個非等比縮放拉成橢圓，不是正圓。用百分比定位
-    // （x 本來就是 0~100、y 除以 28 換算），不用等 DOM 量測寬高才能下座標。
-    const lastPt = pts[pts.length - 1]
-    const endDotEl = document.createElement('div')
-    endDotEl.className = 'iao-kpi-dot-el iao-kpi-dot-end'
-    endDotEl.style.background = color
-    endDotEl.style.left = `${lastPt[0]}%`
-    endDotEl.style.top = `${(lastPt[1]/28)*100}%`
-
-    const dotEl = document.createElement('div')
-    dotEl.className = 'iao-kpi-dot-el'
-    dotEl.style.background = color
-
-    const tooltip = document.createElement('div')
-    tooltip.className = 'iao-kpi-tooltip'
-
-    spark.addEventListener('pointermove', (e) => {
-      const rect = spark.getBoundingClientRect()
-      const frac = rect.width ? (e.clientX - rect.left) / rect.width : 0
-      let idx = Math.round(frac * (pts.length - 1))
-      idx = Math.max(0, Math.min(pts.length - 1, idx))
-      const [px, py] = pts[idx]
-      const pxPix = (px / 100) * rect.width
-      dotEl.style.left = `${px}%`; dotEl.style.top = `${(py/28)*100}%`; dotEl.style.opacity = '1'
-
-      tooltip.innerHTML = ''
-      const m = document.createElement('span'); m.className = 'tt-m'; m.textContent = iaoFmtPeriod(t.series[idx].period)
-      const v = document.createElement('span'); v.className = 'tt-v'; v.textContent = iaoFmt(t.series[idx].value)
-      tooltip.append(m, v)
-      tooltip.style.left = `${pxPix}px`
-      tooltip.classList.add('show')
-    })
-    spark.addEventListener('pointerleave', () => {
-      dotEl.style.opacity = '0'
-      tooltip.classList.remove('show')
-    })
-
-    sparkWrap.append(spark, endDotEl, dotEl, tooltip)
-
-    const foot = document.createElement('div')
-    foot.className = 'iao-kpi-foot'
-    const footStart = document.createElement('span'); footStart.textContent = iaoFmtPeriod(t.series[0].period)
-    const footEnd   = document.createElement('span'); footEnd.textContent   = iaoFmtPeriod(t.series[t.series.length-1].period)
-    foot.append(footStart, footEnd)
-
-    div.append(labelEl, row, sparkWrap, foot)
-    el.appendChild(div)
+// ── 逐期資料：期間 每月｜每年 ──────────────────────────────────────────────
+// 每年＝當年各月加總，累計取當年最後一期；最新一年沒過完時標「至 N 月」
+function iaoPeriodRows(){
+  if (_iaoPeriod === 'month') return _iaoData
+  const g = {}
+  _iaoData.forEach(d => {
+    const y = d.period.slice(0, 4)
+    const r = g[y] || (g[y] = { period: y, opened: 0, closed: 0, net: 0 })
+    r.opened += d.opened; r.closed += d.closed; r.net += d.net
+    r.cumulative = d.cumulative; r.last = d.period
   })
+  return Object.values(g)
 }
-
-// ── Table ─────────────────────────────────────────────────────────────────────
+function iaoPartialNote(d){ return d.last && !d.last.endsWith('12') ? `至 ${+d.last.slice(4)} 月` : '' }
 
 function iaoCurrentTableRows(){
-  return _iaoTableLimit > 0 ? _iaoData.slice(-_iaoTableLimit) : _iaoData
+  const rows = iaoPeriodRows()
+  return _iaoTableLimit > 0 ? rows.slice(-_iaoTableLimit) : rows
 }
 
 function iaoRenderTable(){
-  const tbody = document.getElementById('iao-table-body')
   const rows = iaoCurrentTableRows().slice().reverse()
-  tbody.innerHTML = ''
-  rows.forEach(d => {
-    const tr = document.createElement('tr')
-    const cells = [
-      iaoFmtPeriod(d.period),
-      iaoFmt(d.opened),
-      iaoFmt(d.closed),
-      (d.net>=0?'+':'') + iaoFmt(d.net),
-      iaoFmt(d.cumulative),
-    ]
-    cells.forEach((text, idx) => {
-      const td = document.createElement('td')
-      td.textContent = text
-      if (idx === 3) td.className = d.net >= 0 ? 'iao-delta-up' : 'iao-delta-down'
-      tr.appendChild(td)
-    })
-    tbody.appendChild(tr)
-  })
-  // 標題旁的區間＋筆數（data-table.js）：_iaoData 舊到新，畫面顯示最後 _iaoTableLimit 筆
+  const yearly = _iaoPeriod === 'year'
+  document.getElementById('iao-th-period').textContent = yearly ? '年份' : '月份'
+  const netCls = d => d.net > 0 ? 'iao-up' : d.net < 0 ? 'iao-down' : ''
+  document.getElementById('iao-table-body').innerHTML = rows.map(d => {
+    const note = iaoPartialNote(d)
+    return `<tr><td>${iaoFmtPeriod(d.period)}${note ? `<span class="iao-period-note">（${note}）</span>` : ''}</td>`
+      + `<td>${iaoPpl(d.opened)}</td><td>${iaoPpl(d.closed)}</td>`
+      + `<td class="${netCls(d)}">${iaoSigned(d.net)} 人</td><td>${iaoPpl(d.cumulative)}</td></tr>`
+  }).join('')
 
-  // 手機版（mobile-table.js）：本來就 5 欄，不用切換；數字照電腦版（不帶單位、淨變動帶 +）。
-  // 欄寬由數字決定（累計 14,863,566、2021 年的六位數開戶數），表頭不用縮；「全部」時的 4px 由面板 CSS 收窄格距
-  mtRender('iao-mtable', ['月份', '新開戶人數', '銷戶人數', '淨變動人數', '累計開戶人數'], rows.map(d => [
-    iaoFmtPeriod(d.period), iaoFmt(d.opened), iaoFmt(d.closed),
-    { v: (d.net >= 0 ? '+' : '') + iaoFmt(d.net), cls: d.net >= 0 ? 'iao-delta-up' : 'iao-delta-down' },
-    iaoFmt(d.cumulative),
-  ]))
+  // 手機表格（mobile-table.js）：儲存格帶單位後 390 寬放不下 5 欄，照 references/mobile-tables.md
+  // 先拿掉能從其他欄算出來的「淨變動」（＝新開戶－銷戶），單位不拿掉
+  mtRender('iao-mtable', [yearly ? '年份' : '月份', '新開戶', '銷戶', '累計開戶'], rows.map(d => {
+    const note = iaoPartialNote(d)
+    return [note ? { name: iaoFmtPeriod(d.period), sub: note } : iaoFmtPeriod(d.period),
+            iaoPpl(d.opened), iaoPpl(d.closed), iaoPpl(d.cumulative)]
+  }))
 }
 
 function iaoRenderAll(){
   if (!_iaoData) return
-  iaoRenderKPI()
-  iaoRenderCharts()
+  iaoRenderChart()
+  iaoRenderSummary()
   iaoRenderTable()
 }
 
-// ── Range chips ──────────────────────────────────────────────────────────────
+// ── 控制項：走勢圖區間、表格期間、筆數、匯出 ─────────────────────────────────
 
-function iaoInitRangeChips(){
-  const el = document.getElementById('iao-range-chips')
-  if (!el || el.dataset.bound) return
-  el.dataset.bound = '1'
-  el.addEventListener('click', (e) => {
-    const btn = e.target.closest('.iao-chip')
+function iaoInitControls(){
+  const bind = (id, ev, fn) => {
+    const el = document.getElementById(id)
+    if (!el || el.dataset.bound) return
+    el.dataset.bound = '1'
+    el.addEventListener(ev, fn)
+  }
+  bind('iao-range', 'click', e => {
+    const btn = e.target.closest('button[data-range]')
     if (!btn) return
     _iaoRange = parseInt(btn.dataset.range, 10)
-    el.querySelectorAll('.iao-chip').forEach(c => c.classList.toggle('active', c === btn))
-    iaoRenderAll()
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn))
+    if (_iaoData) iaoRenderChart()
   })
+  bind('iao-period-toggle', 'click', e => {
+    const btn = e.target.closest('.iao-chip')
+    if (!btn) return
+    _iaoPeriod = btn.dataset.v
+    btn.parentElement.querySelectorAll('.iao-chip').forEach(b => b.classList.toggle('active', b === btn))
+    if (_iaoData) iaoRenderTable()
+  })
+  bind('iao-table-limit', 'change', e => {
+    _iaoTableLimit = parseInt(e.target.value, 10)
+    if (_iaoData) iaoRenderTable()
+  })
+  bind('iao-export-btn', 'click', iaoExportTableXlsx)
+  bind('iao-chart-export-btn', 'click', iaoExportChartXlsx)
 }
 
-document.addEventListener('themechange', () => { if (_iaoData) iaoRenderAll() })
-
-// ── Table controls（顯示筆數 + XLSX 匯出）───────────────────────────────────
-
-function iaoInitTableControls(){
-  const sel = document.getElementById('iao-table-limit')
-  if (sel && !sel.dataset.bound) {
-    sel.dataset.bound = '1'
-    sel.addEventListener('change', (e) => {
-      _iaoTableLimit = parseInt(e.target.value, 10)
-      iaoRenderTable()
-    })
-  }
-  const btn = document.getElementById('iao-export-btn')
-  if (btn && !btn.dataset.bound) {
-    btn.dataset.bound = '1'
-    btn.addEventListener('click', iaoExportTableXlsx)
-  }
-}
-
-// ── XLSX 匯出 ──────────────────────────────────────────────────────────────
-// 實作邏輯共用 static/js/xlsx-export.js，不再自己維護一份。
+// ── XLSX 匯出（static/js/xlsx-export.js）：跟表格目前顯示的列一致 ─────────────
 
 function iaoExportTableXlsx(){
   if (!_iaoData) return
-  const rows = iaoCurrentTableRows() // 匯出跟表格目前顯示的筆數一致（所見即所得）
-  const headers = ['月份', '新開戶人數', '銷戶人數', '淨變動人數', '累計開戶人數']
-  const dataRows = rows.map(d => [iaoFmtPeriod(d.period), d.opened, d.closed, d.net, d.cumulative])
+  const rows = iaoCurrentTableRows()
+  const yearly = _iaoPeriod === 'year'
+  const headers = [yearly ? '年份' : '月份', '新開戶人數 (人)', '銷戶人數 (人)', '淨變動人數 (人)', '累計開戶人數 (人)']
+  const dataRows = rows.map(d => [iaoFmtPeriod(d.period) + (iaoPartialNote(d) ? `（${iaoPartialNote(d)}）` : ''),
+                                  d.opened, d.closed, d.net, d.cumulative])
   exportTableXlsx(
-    xlsxFilename(['投資人開戶異動'], rows[0].period, rows[rows.length-1].period),
+    xlsxFilename(['投資人開戶異動', '逐期資料', yearly ? '每年' : '每月'], rows[0].period, rows[rows.length - 1].period),
     '逐期資料', headers, dataRows,
   )
 }
@@ -347,8 +249,7 @@ let _iaoInited = false
 // 同一個 Promise，只會跑一次；Promise 在畫面渲染完才 resolve。
 let _iaoPreloading = null
 function iaoPreload() {
-  iaoInitRangeChips()
-  iaoInitTableControls()
+  iaoInitControls()
   if (!_iaoPreloading) {
     _iaoInited = true
     _iaoPreloading = iaoLoadTrend()
