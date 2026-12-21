@@ -277,6 +277,7 @@ function drRenderAmount() {
     unit: '億', fmtTip: v => drFmtYi(v * 1e8) + ' 億',
   })
 
+  // 摘要三列（使用者定案）：投資金額（最新一期）／區間條（跟著圖的 12M／24M／36M）／今年累計｜去年同期
   const shown = months.filter(m => a[m] != null), v = a[last]
   const hi = shown.reduce((x, y) => a[y] > a[x] ? y : x), lo = shown.reduce((x, y) => a[y] < a[x] ? y : x)
   const avg = shown.reduce((s, m) => s + a[m], 0) / shown.length
@@ -288,15 +289,19 @@ function drRenderAmount() {
   }
   const int = x => Math.round(x / 1e8).toLocaleString('zh-TW')
   const stat = (k, val, note, cls = '', wide = '') => `<div class="dr-stat${wide}"><div class="dr-stat-k">${k}</div>
-    <div class="dr-stat-v ${cls}">${val}${val === '-' ? '' : '<small>億</small>'}</div><div class="dr-stat-n">${note}</div></div>`
-  const y0 = drBack(last, 12), sum = ytd(year), latestRank = drLatest('twse')
+    <div class="dr-stat-v ${cls}">${val}${val === '-' ? '' : '<small>億</small>'}</div>${note ? `<div class="dr-stat-n">${note}</div>` : ''}</div>`
+  const y0 = drBack(last, 12), sum = ytd(year), prevSum = ytd(year - 1), latestRank = drLatest('twse')
+  const span = n === 1 ? `${year - 1}/01` : `${year - 1}/01 – ${year - 1}/${String(n).padStart(2, '0')}`
+  document.getElementById('dr-summary-meta').textContent = `最新一期 ${drFmt(last)}`
   document.getElementById('dr-summary').innerHTML =
-    stat(`最新一期（${drFmt(last)}）`, drFmtYi(v),
+    stat('投資金額', drFmtYi(v),
       `較上月 ${drPct(v, a[drBack(last, 1)])}<br>較去年同月 ${drPct(v, a[y0])}${a[y0] == null ? '' : `（${drFmt(y0)} ${drFmtYi(a[y0])} 億）`}`
       + (latestRank > last ? `<br>${drFmt(latestRank)} 尚未公布，通常比排行晚 1～2 天` : ''), '', ' wide')
-    + stat('區間最高', int(a[hi]), drFmt(hi), 'up') + stat('區間最低', int(a[lo]), drFmt(lo), 'dn')
-    + stat('區間平均', int(avg), `<span class="dr-nowrap">${drFmt(shown[0])} –</span> <span class="dr-nowrap">${drFmt(last)}</span><br>${shown.length} 個月`)
-    + stat(`${year} 年累計`, sum == null ? '-' : int(sum), `較 ${year - 1} 年同期 ${drPct(sum, ytd(year - 1))}<br>${n === 1 ? '1 月' : `1 – ${n} 月`}`)
+    + tsRangeStatHtml({ p: 'dr', lo: { v: a[lo], label: drFmt(lo) }, hi: { v: a[hi], label: drFmt(hi) }, avg, latest: v,
+        unit: '億', fmt: int, span: `${drFmt(shown[0])} – ${drFmt(last)}`, upCls: 'up', dnCls: 'dn',
+        color: getComputedStyle(document.getElementById('panel-dca_rank')).getPropertyValue('--dr-primary').trim() })
+    + stat(`${year} 年累計`, sum == null ? '-' : int(sum), `較 ${year - 1} 年同期 ${drPct(sum, prevSum)}`)
+    + stat(`${year - 1} 年同期`, prevSum == null ? '-' : int(prevSum), span)
 }
 
 // ── 走勢：交易戶數比較圖 ─────────────────────────────────────────────────────

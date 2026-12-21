@@ -176,18 +176,20 @@ function sblDrawBalance() {
     ],
   })
 
-  // 摘要：最新一期（張數＋市值）、賣出未還、賣出佔餘額、圖上區間的最高／最低
-  const shown = sl(tot).map((v, k) => ({ v, l: d.labels[from + k] })).filter(r => r.v != null)
+  // 摘要三列（使用者定案）：借券餘額（最新一期，張數＋市值）／賣出未還｜賣出佔餘額／區間條
+  // （圖上區間的最高／最低＋最新一期，沒有平均）。卡片標題右邊寫「最新一期 月份」。
+  const shown = sl(tot).map((v, k) => ({ v, label: d.labels[from + k] })).filter(r => r.v != null)
   const hi = shown.reduce((a, r) => r.v > a.v ? r : a, shown[0]), lo = shown.reduce((a, r) => r.v < a.v ? r : a, shown[0])
   const stat = (k, v, note, cls = '', wide = false) =>
     `<div class="sbl-stat${wide ? ' wide' : ''}"><div class="sbl-stat-k">${k}</div><div class="sbl-stat-v ${cls}">${v}</div><div class="sbl-stat-n">${note}</div></div>`
+  document.getElementById('sbl-summary-meta').textContent = `最新一期 ${d.labels[last]}`
   document.getElementById('sbl-stats').innerHTML =
-    stat(`最新一期（${d.labels[last]}）`, sblNum(tot[last], '萬張'),
+    stat('借券餘額', sblNum(tot[last], '萬張'),
       `較上月 ${sblChgHtml(tot[last], tot[last - 1])}<br>市值 ${sblFmt(bv[last])} 億 · 較上月 ${sblChgHtml(bv[last], bv[last - 1])}`, '', true) +
     stat('賣出未還', sblNum(sold[last], '萬張'), `較上月 ${sblChgHtml(sold[last], sold[last - 1])}`) +
     stat('賣出佔餘額', sblNum(ratio[last], '%'), `較上月 ${sblChgHtml(ratio[last], ratio[last - 1], true)}`) +
-    stat('區間最高', sblNum(hi?.v, '萬張', 0), hi?.l || '-', 'sbl-up') +
-    stat('區間最低', sblNum(lo?.v, '萬張', 0), lo?.l || '-', 'sbl-down')
+    (shown.length ? tsRangeStatHtml({ p: 'sbl', lo, hi, latest: tot[last], unit: '萬張', fmt: v => sblFmt(v, 0),
+      span: `${shown[0].label} – ${shown[shown.length - 1].label}` }) : '')
 }
 
 // ── 當月交易：借券交易、借券賣出兩張圖 ───────────────────────────────────────

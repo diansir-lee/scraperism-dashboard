@@ -127,7 +127,7 @@ document.addEventListener('themechange', () => { if (_sdChart) sdDrawChart() })
 
 // ── 摘要卡（走勢圖右邊，比照 margin_balance）─────────────────────────────────
 // 內容由共用的 tsLevelSummaryHtml()（chart-timeseries.js，period:'month'）產生：最新一期月底餘額
-// （較上月）、跟著走勢圖 12M／24M／36M 的區間最高／最低／平均、今年以來增減。數字跟圖上同一條序列。
+// （較上月）、跟著走勢圖 12M／24M／36M 的區間條、今年以來增減｜去年底的值。數字跟圖上同一條序列。
 function sdRenderSummary() {
   const box = document.getElementById('sd-summary')
   if (!box || !_sdTrendData) return
@@ -136,7 +136,8 @@ function sdRenderSummary() {
   const n = _sdRange > 0 ? _sdRange : d.labels.length
   const shown = d.labels.slice(-n).map((label, i) => ({ label, v: d.month_end_balance.slice(-n)[i] })).filter(r => r.v != null)
   // 央行原表的月底餘額最多一位小數，整張摘要卡都用一位＝原值照登
-  box.innerHTML = tsLevelSummaryHtml({ p: 'sd', daily: all, shown, unit: '億', digits: 1, rangeDigits: 1, period: 'month' })
+  box.innerHTML = tsLevelSummaryHtml({ p: 'sd', name: '月底餘額', daily: all, shown, unit: '億', digits: 1, rangeDigits: 1, period: 'month' })
+  document.getElementById('sd-summary-meta').textContent = tsSummaryMeta(all.at(-1)?.label, 'month')
 }
 
 // ── Monthly table ─────────────────────────────────────────────────────────────

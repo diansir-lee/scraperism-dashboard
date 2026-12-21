@@ -220,15 +220,14 @@ function sfmRenderTable() {
   // 交易值不放總成交值：四欄在 360～390px 寬放不下
   const yi = v => mtYi(v == null ? null : v * 10)   // 原始單位十億元 → 整數億
   const cols = {
-    val: [['融資', 'sfm-uc1', 'margin_purchasing', yi],
-          ['融券', 'sfm-uc3', 'short_selling', yi], ['資券相抵', 'sfm-uc2', SFM_DO, yi]],
-    pct: [['融資', 'sfm-uc1', 'margin_purchasing_ratio', sfmFmtPct, 'dt-share'], ['融券', 'sfm-uc3', 'short_selling_ratio', sfmFmtPct, 'dt-share'],
-          ['資券相抵', 'sfm-uc2', SFM_DO + '_ratio', sfmFmtPct, 'dt-share']],
-    bal: [['融資', 'sfm-uc1', 'balance_of_margin_purchasing', yi], ['融券', 'sfm-uc3', 'balance_of_short_selling', sfmCellN]],
+    val: [['融資', 'margin_purchasing', yi], ['融券', 'short_selling', yi], ['資券相抵', SFM_DO, yi]],
+    pct: [['融資', 'margin_purchasing_ratio', sfmFmtPct, 'dt-share'], ['融券', 'short_selling_ratio', sfmFmtPct, 'dt-share'],
+          ['資券相抵', SFM_DO + '_ratio', sfmFmtPct, 'dt-share']],
+    bal: [['融資', 'balance_of_margin_purchasing', yi], ['融券', 'balance_of_short_selling', sfmCellN]],
   }[_sfmMSlice]
   const mrows = []
-  for (let i = n - 1; i >= start; i--) mrows.push([labels[i], ...cols.map(([, , key, fmt, cls]) => ({ v: fmt(mkt[key]?.[i]), cls }))])
-  mtRender('sfm-mtable', ['月份', ...cols.map(([v, cls]) => ({ v, cls }))], mrows)
+  for (let i = n - 1; i >= start; i--) mrows.push([labels[i], ...cols.map(([, key, fmt, cls]) => ({ v: fmt(mkt[key]?.[i]), cls }))])
+  mtRender('sfm-mtable', ['月份', ...cols.map(([v]) => v)], mrows)
 }
 let _sfmMSlice = 'val'   // 手機表格「顯示」：val 交易值／pct 佔比／bal 餘額
 

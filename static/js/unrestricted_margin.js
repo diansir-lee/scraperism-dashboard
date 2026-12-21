@@ -377,7 +377,8 @@ function umRenderSummary() {
   const { labels, data, ghost } = umCurrentSeries()
   const shown = labels.map((label, i) => ({ label, v: data[i] })).slice(ghost).filter(r => r.v != null)
   const isPt = m.unit === '%'
-  box.innerHTML = tsLevelSummaryHtml({ p: 'um', daily, shown, unit: m.unit, digits: m.digits,
+  document.getElementById('um-summary-meta').textContent = tsSummaryMeta(daily.at(-1)?.label)
+  box.innerHTML = tsLevelSummaryHtml({ p: 'um', name: m.label, daily, shown, unit: m.unit, digits: m.digits,
     rangeDigits: isPt ? m.digits : 0, maName: isPt ? '均值' : '均餘額' })
 }
 

@@ -85,24 +85,50 @@ function tsMovingAvg(data, n = TS_MA_DAYS) {
   return out
 }
 
-// 餘額型走勢圖右邊的摘要卡內容：日資料（margin_balance、unrestricted_margin）、
-// 月資料（securities_deposits，period:'month'）。版面比照 market_amount 的摘要
-// （.<p>-stats／.<p>-stat，各面板自己的 token）：
-//   最新一日（寬）：較前日、較前 20 日均值；月資料是「最新一期」：較上月，不算均值
-//   區間最高／最低／平均：跟著走勢圖目前的區間，去年灰色對照柱不算
-//   今年以來：最新一期跟去年最後一期比；沒有去年資料時跟資料第一期比
+// ── 摘要卡（走勢圖右邊）─────────────────────────────────────────────────────
+// 卡片固定三列（使用者定案）：最新一期（整排）／區間（整排的區間條）／兩格。
+// 卡片標題「摘要」右邊寫「最新一日 日期」或「最新一期 月份」（tsSummaryMeta()），
+// 第一格寫指標名稱，不再寫「最新一期（月份）」。
+
+// 卡片標題右邊那行字：daily 的最後一期 → 「最新一日 2026/12/18」／「最新一期 2026/11」
+function tsSummaryMeta(label, period = 'day') {
+  return label ? `${period === 'month' ? '最新一期' : '最新一日'} ${label}` : ''
+}
+
+// 區間條：區間最高／最低／平均合成一格整排（使用者在設計稿選定）。最低在左、最高在右，
+// 刻度是平均（沒有平均就不畫，借券），圓點是最新一期。字級沿用面板的 -stat-k／-stat-n。
+//   p       面板 class 前綴；upCls／dnCls 最高、最低數字的漲跌色 class（預設 <p>-up／<p>-down）
+//   lo, hi  { v, label }；avg 數值或 null；latest 最新一期的值（圓點位置）
+//   fmt     數字格式（區間的小數位）；unit '億'｜'萬張'｜'%'…，% 不寫在標題、由 fmt 帶
+//   span    起訖「2025/12 – 2026/11」；color 圓點顏色（跟圖上的序列同色）
+function tsRangeStatHtml({ p, lo, hi, avg = null, latest, fmt, unit = '', span, color = tsSeriesColor(), upCls, dnCls }) {
+  const pos = x => Math.max(0, Math.min(100, (x - lo.v) / ((hi.v - lo.v) || 1) * 100))
+  const pa = avg == null ? null : pos(avg)
+  const avgHtml = avg == null ? ''
+    : `<i class="ts-rb-avg" style="left:${pa}%"></i><span class="ts-rb-avg-l" style="left:${Math.max(10, Math.min(90, pa))}%">平均 ${fmt(avg)}</span>`
+  return `<div class="${p}-stat wide ts-rb">
+    <div class="${p}-stat-k ts-rb-k"><span>區間${unit && unit !== '%' ? `（${unit}）` : ''}<span class="ts-rb-span">${span}</span></span><span class="ts-rb-lg"><i style="border-color:${color}"></i>最新</span></div>
+    <div class="${p}-stat-n ts-rb-bar${avg == null ? ' ts-rb-noavg' : ''}"><i class="ts-rb-track"></i>${avgHtml}<i class="ts-rb-dot" style="left:${latest == null ? 0 : pos(latest)}%;border-color:${color}"></i></div>
+    <div class="${p}-stat-n ts-rb-ends"><div>最低 <b class="${dnCls || `${p}-down`}">${fmt(lo.v)}</b><span class="ts-rb-d">${lo.label}</span></div><div>最高 <b class="${upCls || `${p}-up`}">${fmt(hi.v)}</b><span class="ts-rb-d">${hi.label}</span></div></div>
+  </div>`
+}
+
+// 餘額型走勢圖的摘要卡內容：日資料（margin_balance、unrestricted_margin）、
+// 月資料（securities_deposits，period:'month'）：
+//   第一列（整排）：指標名稱＋最新值，較前日、較前 20 日均值；月資料較上月、不算均值
+//   第二列（整排）：區間條，跟著走勢圖目前的區間，去年灰色對照柱不算
+//   第三列：「YYYY 年以來」增減（較 YYYY 年底）｜「YYYY 年底」的值；沒有去年資料時跟資料第一期比
+//          （「<第一期> 以來」｜「首日」）
 // 餘額用增減百分比；單位是 % 的比率（維持率、佔市值比重）用「百分點」差，比率的百分比變化沒意義。
-//   p      面板 class 前綴（'mb'）
+//   p      面板 class 前綴（'mb'）；name 第一格的指標名稱（跟圖上的序列同名）；color 區間條圓點色
 //   daily  全部有值的期別 [{ label:'YYYY/MM/DD'（月資料 'YYYY/MM'）, v }]，遞增
 //   shown  走勢圖目前區間內、不含去年對照的期別 [{ label, v }]
 //   unit   '億'｜'%'；digits 最新一日的小數位；rangeDigits 區間數字的小數位
 //   maName 均值的名稱（'均餘額'），maDays 預設 TS_MA_DAYS（月資料不算均值）
-//   period 'day'（預設）｜'month'：決定「最新一日／前日／個交易日／首日」這些詞
-function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0, maName = '均值', maDays = TS_MA_DAYS, period = 'day' }) {
+//   period 'day'（預設）｜'month'：決定「前日／首日」這些詞
+function tsLevelSummaryHtml({ p, name, color, daily, shown, unit, digits = 2, rangeDigits = 0, maName = '均值', maDays = TS_MA_DAYS, period = 'day' }) {
   if (!daily.length || !shown.length) return ''
-  const W = period === 'month'
-    ? { latest: '最新一期', prev: '上月', count: '個月', first: '首月' }
-    : { latest: '最新一日', prev: '前日', count: '個交易日', first: '首日' }
+  const W = period === 'month' ? { prev: '上月', first: '首月' } : { prev: '前日', first: '首日' }
   if (period === 'month') maDays = 0
   const isPt = unit === '%'
   const num = (v, d) => `${tsFmtNum(v, d)}${isPt ? '%' : ` ${unit}`}`
@@ -129,16 +155,14 @@ function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0
   const ma = maDays > 0 && win.length === maDays ? win.reduce((s, r) => s + r.v, 0) / maDays : null
   const note = `較${W.prev} ${chg(last.v, prev?.v)}`
     + (ma != null ? `<br>較前 ${maDays} 日${maName} ${chg(last.v, ma)}（${maName} ${num(ma, isPt ? digits : 0)}）` : '')
-  const head = stat(`${W.latest}（${last.label}）`, ...big(last.v, digits), note, '', true)
+  const head = stat(name, ...big(last.v, digits), note, '', true)
 
   const hi = shown.reduce((a, b) => b.v > a.v ? b : a)
   const lo = shown.reduce((a, b) => b.v < a.v ? b : a)
   const avg = shown.reduce((s, r) => s + r.v, 0) / shown.length
-  const span = `<span class="${p}-nowrap">${shown[0].label} –</span> <span class="${p}-nowrap">${shown[shown.length - 1].label}</span>`
-    + `<br>${shown.length} ${W.count}`
-  const range = stat('區間最高', ...big(hi.v, rangeDigits), hi.label, `${p}-up`)
-              + stat('區間最低', ...big(lo.v, rangeDigits), lo.label, `${p}-down`)
-              + stat('區間平均', ...big(avg, rangeDigits), span)
+  const range = tsRangeStatHtml({ p, lo, hi, avg, latest: last.v, unit, color,
+    fmt: v => isPt ? `${tsFmtNum(v, rangeDigits)}%` : tsFmtNum(v, rangeDigits),
+    span: `${shown[0].label} – ${shown[shown.length - 1].label}` })
 
   const year = last.label.slice(0, 4)
   const base = daily.filter(r => r.label.slice(0, 4) < year).pop()
@@ -148,11 +172,11 @@ function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0
   const dcls = diff > 0 ? `${p}-up` : diff < 0 ? `${p}-down` : ''
   // 寫明西元年（「2025 年底」），不寫「去年底」；數字開頭，「較」後面空一格
   const fromName = base ? `${base.label.slice(0, 4)} 年底` : W.first
-  const ytdNote = (isPt ? '' : `較${base ? ' ' : ''}${fromName} ${chg(last.v, from.v)}<br>`)
-    + `${fromName} ${num(from.v, isPt ? digits : rangeDigits)}`
   const ytd = stat(base ? `${year} 年以來` : `${from.label} 以來`,
-    sign + tsFmtNum(Math.abs(diff), isPt ? digits : rangeDigits), isPt ? '百分點' : unit, ytdNote, dcls)
-  return head + range + ytd
+    sign + tsFmtNum(Math.abs(diff), isPt ? digits : rangeDigits), isPt ? '百分點' : unit,
+    isPt ? '' : `較${base ? ' ' : ''}${fromName} ${chg(last.v, from.v)}`, dcls)
+  const baseStat = stat(fromName, ...big(from.v, isPt ? digits : rangeDigits), from.label)
+  return head + range + ytd + baseStat
 }
 
 // 比較圖（可勾選多個對象）的配色。顏色定義在 chart-timeseries.css 的 --ts-cmp-1..10

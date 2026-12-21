@@ -31,11 +31,6 @@
   --sfm-cat-1: #2a78d6;   /* 融資買進 */
   --sfm-cat-2: #008300;   /* 資券相抵 */
   --sfm-cat-3: #e87ba4;   /* 融券賣出 */
-  /* 表頭分類文字用的加深版——亮版序列色疊在有色表頭底色上過不了 WCAG AA，
-     見 panel-ui-system.md「顏色決策要算出來」 */
-  --sfm-cat-1-ink: #1d4ed8;
-  --sfm-cat-2-ink: #046b04;
-  --sfm-cat-3-ink: #a83258;
 
   background:var(--sfm-bg); color:var(--sfm-text-primary);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
@@ -64,9 +59,6 @@
     --sfm-cat-1: #3987e5;
     --sfm-cat-2: #008300;
     --sfm-cat-3: #d55181;
-    --sfm-cat-1-ink: #7dade8;
-    --sfm-cat-2-ink: #4ac96a;
-    --sfm-cat-3-ink: #e893b5;
   }
 }
 html[data-theme="dark"] #panel-sfb_margin{
@@ -90,9 +82,6 @@ html[data-theme="dark"] #panel-sfb_margin{
   --sfm-cat-1: #3987e5;
   --sfm-cat-2: #008300;
   --sfm-cat-3: #d55181;
-  --sfm-cat-1-ink: #7dade8;
-  --sfm-cat-2-ink: #4ac96a;
-  --sfm-cat-3-ink: #e893b5;
 }
 
 #panel-sfb_margin *{box-sizing:border-box}
@@ -165,10 +154,6 @@ html[data-theme="dark"] #panel-sfb_margin{
 #panel-sfb_margin .sfm-export-btn svg{width:13px; height:13px; flex-shrink:0}
 #panel-sfb_margin .sfm-table-scroll{overflow-x:auto}
 #panel-sfb_margin .sfm-table{min-width:988px; table-layout:fixed}
-/* 手機表格（mobile-table.js）的欄名沿用類別色；電腦版表頭的組名是中性色（data-table.css） */
-#panel-sfb_margin .mt-table .sfm-uc1{color:var(--sfm-cat-1-ink)}
-#panel-sfb_margin .mt-table .sfm-uc2{color:var(--sfm-cat-2-ink)}
-#panel-sfb_margin .mt-table .sfm-uc3{color:var(--sfm-cat-3-ink)}
 
 /* ── Loading / empty states ── */
 #panel-sfb_margin .sfm-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sfm-text-muted); font-size:13px}

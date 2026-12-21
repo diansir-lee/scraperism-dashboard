@@ -63,7 +63,7 @@
 table.dt{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; color:var(--tx1)}
 table.dt thead{border-bottom:1px solid var(--dt-rule)}
 table.dt th{
-  font-size:11.5px; font-weight:600; color:var(--tx3); text-align:right; padding:12px 12px 9px;
+  font-size:11.5px; font-weight:600; color:var(--tx3); text-align:right; padding:12px var(--dt-px, 12px) 9px;
   white-space:nowrap; vertical-align:bottom; letter-spacing:.02em; line-height:1.35; background:none;
 }
 /* 分組表頭（多列表頭裡、沒有跨列的格；只管一欄的組也算）：組名置中、下面一段只橫跨該組的短線（兩端各內縮 12px），不畫直線 */
@@ -75,7 +75,7 @@ table.dt thead tr:not(:last-child) th:not([rowspan]){
 table.dt thead tr:not(:last-child) th[class*="grp-sep"]:not([rowspan]){background-position:right 12px bottom; background-size:calc(100% - 38px) 1px}
 /* 合計的分組表頭：短線＋淡底（上面的 background 簡寫會把底色清掉） */
 table.dt thead tr:not(:last-child) th.dt-tot:not([rowspan]){background-color:var(--dt-tot)}
-table.dt td{text-align:right; padding:9px 12px; border-bottom:1px solid var(--dt-hair); white-space:nowrap; font-weight:500}
+table.dt td{text-align:right; padding:9px var(--dt-px, 12px); border-bottom:1px solid var(--dt-hair); white-space:nowrap; font-weight:500}
 table.dt tbody tr:last-child td{border-bottom:0}
 table.dt tbody tr:hover td{background:var(--dt-hover)}
 /* 第一欄＝鍵（日期／月份／年份）：靠左、次要字色 */
@@ -84,7 +84,7 @@ table.dt tbody td:first-child{text-align:left; color:var(--tx2); font-weight:600
 /* 排行表：第一欄是名次，淡灰小字（第 3 節「排名數字」） */
 table.dt.dt-ranked tbody td:first-child{color:var(--tx3); font-size:12px; font-weight:700}
 /* 分組的第一欄：多留左邊空白代替直線 */
-table.dt [class*="grp-sep"]{padding-left:26px; border-left:0}
+table.dt [class*="grp-sep"]{padding-left:var(--dt-sep, 26px); border-left:0}
 /* 小計／合計欄：淡底，掃一眼就找到總數 */
 table.dt .dt-tot{background:var(--dt-tot)}
 table.dt th.dt-tot{color:var(--tx2)}
@@ -96,6 +96,7 @@ table.dt tbody tr:hover td.dt-tot{background:color-mix(in srgb, var(--blue) 6%, 
 :is(table.dt, .mt-table) .dt-share-2{color:var(--share-2)}
 /* 單位（億、百萬股…）只調淡色，字級字重跟數字一樣（data-table.js 自動包） */
 table.dt .dt-u{color:var(--tx3)}
-/* 9 欄以上自動收窄左右留白 */
-table.dt:is(.dt-dense, :has(> tbody > tr:first-child > :nth-child(9))) :is(th, td){padding-left:8px; padding-right:8px}
-table.dt:is(.dt-dense, :has(> tbody > tr:first-child > :nth-child(9))) [class*="grp-sep"]{padding-left:18px}
+/* 9 欄以上自動收窄左右留白：:has() 只掛在 table 本身（一張表算一次），格子讀變數（上面 th／td／grp-sep 的
+   var(--dt-px)、var(--dt-sep)）。不要寫成「table.dt:has(…) td」：那樣每一格都要重掃整個 tbody，
+   格數平方的計算量，349 列的 ETF 排行表每次切進面板都卡 1.7 秒 */
+table.dt:is(.dt-dense, :has(> tbody > tr:first-child > :nth-child(9))){--dt-px:8px; --dt-sep:18px}

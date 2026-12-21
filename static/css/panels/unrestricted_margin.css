@@ -133,7 +133,6 @@ html[data-theme="dark"] #panel-unrestricted_margin{
 #panel-unrestricted_margin .um-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--um-text-primary)}
 #panel-unrestricted_margin .um-stat-v small{font-size:12px; font-weight:600; color:var(--um-text-secondary); margin-left:3px}
 #panel-unrestricted_margin .um-stat-n{font-size:11.5px; color:var(--um-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
-#panel-unrestricted_margin .um-nowrap{white-space:nowrap}
 #panel-unrestricted_margin .um-up{color:var(--um-up)}
 #panel-unrestricted_margin .um-down{color:var(--um-down)}
 @media (max-width: 1100px){

@@ -26,6 +26,7 @@
   --sbk-status-good:  #0ca30c;
   --sbk-up:   #c62f2e;   /* 排名上升／金額增加（台股紅漲慣例） */
   --sbk-dn:   #007a00;
+  --sbk-sum-dn: #1d5fb8;  /* 元大摘要的跌用藍（使用者定案：摘要卡全站藍跌），排行表照舊綠 */
   --sbk-me:   #E8F4FB;   /* 元大那一列的底色 */
   --sbk-bar:  #9CC3DB;   /* 市佔率長條；元大用主色 */
 
@@ -54,6 +55,7 @@
     --sbk-status-good:  #16c95f;
     --sbk-up:   #e66767;
     --sbk-dn:   #3fb87f;
+    --sbk-sum-dn: #5a9cee;
     --sbk-me:   #14283A;
     --sbk-bar:  #2F6384;
   }
@@ -77,6 +79,7 @@ html[data-theme="dark"] #panel-sbk_trading{
   --sbk-status-good:  #16c95f;
   --sbk-up:   #e66767;
   --sbk-dn:   #3fb87f;
+  --sbk-sum-dn: #5a9cee;
   --sbk-me:   #14283A;
   --sbk-bar:  #2F6384;
 }
@@ -91,6 +94,8 @@ html[data-theme="dark"] #panel-sbk_trading{
 #panel-sbk_trading .sbk-sm{display:none}   /* .sbk-lg 只在大版、.sbk-sm 只在小版，切換寫在檔尾 */
 #panel-sbk_trading .sbk-up{color:var(--sbk-up)}
 #panel-sbk_trading .sbk-dn{color:var(--sbk-dn)}
+#panel-sbk_trading .sbk-focus-sum .sbk-dn{color:var(--sbk-sum-dn)}
+#panel-sbk_trading .sbk-sum-meta{float:right}
 #panel-sbk_trading .sbk-nc{color:var(--sbk-text-muted)}
 
 /* ── View toggle + filters ── */

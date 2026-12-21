@@ -50,6 +50,15 @@ function sbkChgPt(v) {
   return r === 0 ? '<span class="sbk-nc">–</span>'
     : `<span class="${r > 0 ? 'sbk-up' : 'sbk-dn'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)} 百分點</span>`
 }
+// 摘要卡的金額增減：箭頭寫在金額前面（▲ 99.92 億），跟在後面括號裡的百分比不再帶箭頭
+// （arrow:false），一個增減只出現一次方向。表格照舊用 sbkChg 的 +／−。
+function sbkChgSum(v, unit, arrow = true) {
+  if (v == null || !isFinite(v)) return '<span class="sbk-nc">-</span>'
+  const r = Number(v.toFixed(2))
+  const n = Math.abs(r).toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (r === 0) return `<span class="sbk-nc">${arrow ? '–' : n + unit}</span>`
+  return `<span class="${r > 0 ? 'sbk-up' : 'sbk-dn'}">${arrow ? (r > 0 ? '▲ ' : '▼ ') : ''}${n}${unit}</span>`
+}
 // 升降（照台股定期定額）：沒有變動、或沒有上個月可比（資料第一期）就不顯示
 function sbkMove(b) {
   if (b.rank_chg == null) return _sbkTableData.prev_period ? { text: 'NEW', cls: 'nw' } : null
@@ -240,8 +249,8 @@ function sbkRenderSummary() {
   const { cur, prev, yago } = sbkFocusIdx()
   const share = sbkFocusShare(cur), me = d.brokers.find(b => b.code === f.code)
   const chgPt = i => sbkChgPt(sbkSub(share, sbkFocusShare(i)))
-  const chgYi = (a, i) => sbkChg(a[i] == null ? null : (a[cur] - a[i]) / 1e8, ' 億')
-  const mkt = i => chgYi(f.market, i) + (f.market[i] ? `（${sbkChg((f.market[cur] / f.market[i] - 1) * 100, '%')}）` : '')
+  const chgYi = (a, i) => sbkChgSum(a[i] == null ? null : (a[cur] - a[i]) / 1e8, ' 億')
+  const mkt = i => chgYi(f.market, i) + (f.market[i] ? `（${sbkChgSum((f.market[cur] / f.market[i] - 1) * 100, '%', false)}）` : '')
   const val = s => { const m = /^(.*) (億)$/.exec(s); return m ? `${m[1]} <small>${m[2]}</small>` : s }
 
   // 近 12 個月（到最新一期為止）市佔率最高的那個月
@@ -252,16 +261,16 @@ function sbkRenderSummary() {
   const stat = (k, v, n) => `<div class="sbk-stat"><div class="sbk-stat-k">${k}</div><div class="sbk-stat-v">${v}</div><div class="sbk-stat-n">${n}</div></div>`
   const fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`
   el.innerHTML = `
-    <div class="sbk-card-title sbk-lg">元大摘要</div>
+    <div class="sbk-card-title sbk-lg">元大摘要<span class="ts-meta sbk-sum-meta">最新一期 ${sbkFmtPeriod(d.period)}</span></div>
     <div class="sbk-hero">
-      <div class="sbk-stat-k"><span class="sbk-sm">元大</span>最新一期（${sbkFmtPeriod(d.period)}）</div>
+      <div class="sbk-stat-k"><span class="sbk-sm">元大</span>市佔率<span class="sbk-sm"> · 最新一期 ${sbkFmtPeriod(d.period)}</span></div>
       <div class="sbk-hero-v">${sbkPct(share)}${f.rank[cur] ? `<span class="sbk-hero-rank">第 ${f.rank[cur]} 名</span>` : ''}</div>
       <div class="sbk-hero-n sbk-lg"><span>較上月 ${chgPt(prev)}</span><span>較去年同月 ${chgPt(yago)}</span></div>
     </div>
     <div class="sbk-stats sbk-lg">
       ${stat('元大成交', val(sbkFmtBil(f.amount[cur])), `較上月 ${chgYi(f.amount, prev)}<br>較去年同月 ${chgYi(f.amount, yago)}`)}
       ${stat('市場成交', val(sbkFmtBil(d.total)), `較上月 ${mkt(prev)}<br>較去年同月 ${mkt(yago)}`)}
-      ${stat('今年以來市佔率', sbkPct(me ? me.ytd_share : null), me ? `第 ${ytdRank} 名` : '-')}
+      ${stat(`${d.period.slice(0, 4)} 年市佔率`, sbkPct(me ? me.ytd_share : null), me ? `第 ${ytdRank} 名` : '-')}
       ${stat(`近 ${win.length} 個月最高市佔率`, sbkPct(best < 0 ? null : sbkFocusShare(best)), best < 0 ? '-' : `${f.labels[best]} · 第 ${f.rank[best]} 名`)}
     </div>
     <dl class="sbk-facts sbk-sm">

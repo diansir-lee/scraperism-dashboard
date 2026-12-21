@@ -33,12 +33,6 @@
   --sbl-other: #94a3b8;   /* 借券餘額的其他用途（中性灰） */
   --sbl-trade-fill: rgba(42,120,214,.14);
   --sbl-short-fill: rgba(232,123,164,.16);
-  /* 表頭分類文字用的加深版——亮版疊在表頭底色 --sbl-border(#dbeafe) 上
-     過不了 WCAG AA（見 panel-ui-system.md「顏色決策要算出來」）。這組對
-     #dbeafe 算過 ≥5:1；深色版對 #262b3a 算過 ≥5.8:1。 */
-  --sbl-trade-ink: #1d4ed8;
-  --sbl-short-ink: #a83258;
-  --sbl-bal-ink:   #42665a;
   --sbl-up:   #c62f2e;
   --sbl-down: #1d5fb8;
 
@@ -72,9 +66,6 @@
     --sbl-other: #5b6b82;
     --sbl-trade-fill: rgba(57,135,229,.18);
     --sbl-short-fill: rgba(213,81,129,.20);
-    --sbl-trade-ink: #7dade8;
-    --sbl-short-ink: #e893b5;
-    --sbl-bal-ink:   #84c9a5;
     --sbl-up:   #e66767;
     --sbl-down: #5a9cee;
   }
@@ -103,9 +94,6 @@ html[data-theme="dark"] #panel-sfb_sbl{
   --sbl-other: #5b6b82;
   --sbl-trade-fill: rgba(57,135,229,.18);
   --sbl-short-fill: rgba(213,81,129,.20);
-  --sbl-trade-ink: #7dade8;
-  --sbl-short-ink: #e893b5;
-  --sbl-bal-ink:   #84c9a5;
   --sbl-up:   #e66767;
   --sbl-down: #5a9cee;
 }
@@ -208,10 +196,6 @@ html[data-theme="dark"] #panel-sfb_sbl{
 /* table-layout:fixed + colgroup 寬度——沒有這個的話 auto 版面會依「當下顯示
    的列」重算欄寬，切換筆數（12↔24）時欄寬會跳動。 */
 #panel-sfb_sbl .sbl-table{min-width:1150px; table-layout:fixed}
-/* 手機表格（mobile-table.js）的欄名沿用序列色；電腦版表頭的組名是中性色（data-table.css） */
-#panel-sfb_sbl .mt-table .sbl-uc-trade{color:var(--sbl-trade-ink)}
-#panel-sfb_sbl .mt-table .sbl-uc-short{color:var(--sbl-short-ink)}
-#panel-sfb_sbl .mt-table .sbl-uc-bal{color:var(--sbl-bal-ink)}
 
 /* ── Loading / empty states ── */
 #panel-sfb_sbl .sbl-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sbl-text-muted); font-size:13px}

@@ -68,7 +68,7 @@ function iaoRenderSummary(){
     <div class="iao-stat-k">${k}</div>
     <div class="iao-stat-v">${v}<small>人</small></div>
     <div class="iao-stat-n">${note}</div></div>`
-  document.getElementById('iao-summary-period').textContent = iaoFmtPeriod(L.period)
+  document.getElementById('iao-summary-period').textContent = `最新一期 ${iaoFmtPeriod(L.period)}`
   document.getElementById('iao-summary').innerHTML =
       stat('新開戶人數', iaoFmt(L.opened),
            `<span>較上月 ${iaoChg(L.opened, P?.opened)}</span><span>較去年同月 ${iaoChg(L.opened, Y?.opened)}</span>`, true)

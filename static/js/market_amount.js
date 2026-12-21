@@ -335,8 +335,9 @@ function maDailyRows() {
 }
 
 // ── 摘要卡（放在走勢圖右邊）──────────────────────────────────────────────
-// 最新一日（較前日、近 20 日均量）跟年日均是固定的；區間最高／最低／平均跟著
-// 走勢圖目前的區間（近三月／近一年／今年以來）走，跟圖上看到的峰谷對得起來。
+// 三列（使用者定案）：成交金額（最新一日，較前日、較前 20 日均量）／區間條（跟著走勢圖
+// 目前的區間：近三月／近一年／今年以來，跟圖上看到的峰谷對得起來）／年日均｜年累計。
+// 卡片標題右邊寫「最新一日 日期」。區間條的畫法共用 chart-timeseries.js 的 tsRangeStatHtml()。
 
 function maMonthStats() {
   // { 'YYYY/MM': { total(億), days } }，只算有資料的交易日
@@ -370,36 +371,33 @@ function maRenderSummary() {
   if (!box || !_maTrendData) return
   const daily = maDailyRows().filter(r => r.amount != null)
   const { labels, data, ghost } = maCurrentSeries()
-  // 灰色的去年對照柱不算進區間最高／最低／平均（不然「今年以來最高」會是去年的數字）
+  // 灰色的去年對照柱不算進區間（不然「今年以來最高」會是去年的數字）
   const shown = labels.map((label, i) => ({ label, amount: data[i] })).slice(ghost).filter(r => r.amount != null)
   if (!daily.length || !shown.length) { box.innerHTML = ''; return }
 
   const last = daily[daily.length - 1], prev = daily[daily.length - 2]
+  document.getElementById('ma-summary-meta').textContent = tsSummaryMeta(last.label)
   const chg = prev ? (last.amount / prev.amount - 1) * 100 : null
   const win = daily.slice(-21, -1)
   const ma20 = win.length === 20 ? win.reduce((s, r) => s + r.amount, 0) / 20 : null
-  // 跟均量比改用百分比、跟「較前日」同一種寫法：原本寫「今日為 1.45 倍」，
-  // 使用者看不出是誰跟誰比。均量是今天以前的 20 個交易日（不含今天），
+  // 跟均量比用百分比、跟「較前日」同一種寫法。均量是今天以前的 20 個交易日（不含今天），
   // 所以寫「前 20 日」不寫「近 20 日」。
   const note = `較前日 ${maFmtChg(chg)}`
     + (ma20 ? `<br>較前 20 日均量 ${maFmtChg((last.amount / ma20 - 1) * 100)}（均量 ${maFmtNum(ma20, 0)} 億）` : '')
-  const head = maStatHtml(`最新一日（${last.label}）`, maFmtNum(last.amount, 2), '億', note, '', true)
+  const head = maStatHtml('成交金額', maFmtNum(last.amount, 2), '億', note, '', true)
 
+  const pt = r => ({ v: r.amount, label: r.label })
   const hi = shown.reduce((a, b) => b.amount > a.amount ? b : a)
   const lo = shown.reduce((a, b) => b.amount < a.amount ? b : a)
   const avg = shown.reduce((s, r) => s + r.amount, 0) / shown.length
-  // 區間平均註明是哪段時間（使用者 2026-12-19：要看得出區間，起訖都帶西元年）；
-  // 卡片窄時在「–」後面換行，不在日期中間斷開
-  const span = `<span class="ma-nowrap">${shown[0].label} –</span> <span class="ma-nowrap">${shown[shown.length - 1].label}</span>`
-    + `<br>${shown.length} 個交易日`
-  const range = maStatHtml('區間最高', maFmtNum(hi.amount, 0), '億', hi.label, 'ma-up')
-              + maStatHtml('區間最低', maFmtNum(lo.amount, 0), '億', lo.label, 'ma-down')
-              + maStatHtml('區間平均', maFmtNum(avg, 0), '億', span)
+  const range = tsRangeStatHtml({ p: 'ma', lo: pt(lo), hi: pt(hi), avg, latest: last.amount, unit: '億',
+    fmt: v => maFmtNum(v, 0), span: `${shown[0].label} – ${shown[shown.length - 1].label}` })
 
   const year = last.label.slice(0, 4)
   const ytd = daily.filter(r => r.label.startsWith(year))
   const ytdSum = ytd.reduce((s, r) => s + r.amount, 0)
-  const ytdStat = maStatHtml(`${year} 年日均`, maFmtNum(ytdSum / ytd.length, 0), '億', `累計 ${maFmtNum(ytdSum / 1e4, 2)} 兆`)
+  const ytdStat = maStatHtml(`${year} 年日均`, maFmtNum(ytdSum / ytd.length, 0), '億', `${ytd.length} 個交易日`)
+                + maStatHtml(`${year} 年累計`, maFmtNum(ytdSum / 1e4, 2), '兆')
 
   box.innerHTML = head + range + ytdStat
 }

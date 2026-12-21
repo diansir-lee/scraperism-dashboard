@@ -310,7 +310,7 @@ function sisRenderTable() {
     })])
   }
   mtRender('sis-mtable', [_sisPeriodType === 'month' ? '月份' : '年份',
-    ...SIS_CATS.map(cat => ({ v: cat.label, cls: `sis-uc${cat.n}` }))], mrows)
+    ...SIS_CATS.map(cat => cat.label)], mrows)
 }
 let _sisMSlice = 'pct'   // 手機表格「顯示」：pct 佔比／amt 金額
 

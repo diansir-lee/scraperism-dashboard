@@ -328,6 +328,9 @@ function btRenderMarketChart() {
   requestAnimationFrame(() => _btMktChart && _btMktChart.resize())
 }
 
+// 元大摘要（使用者在設計稿選定）：三列，以元大為主角——市佔率（含自營）＋名次（整排）／
+// 元大買賣合計｜全市場買賣合計／今年市佔率｜近 12 個月最高市佔率。上市、上櫃的金額只留在
+// 走勢圖的 tooltip。今年市佔率用來源的年累計（API 的 ytd_share，跟分點分析同一個數）。
 function btRenderMarketSummary() {
   const box = document.getElementById('bt-mkt-stats')
   if (!box) return
@@ -335,23 +338,29 @@ function btRenderMarketSummary() {
   const byPeriod = Object.fromEntries(_btMkt.map(r => [r.period, r]))
   const prev = byPeriod[_prevPeriod(cur.period)]
   const lastYear = byPeriod[(+cur.period.slice(0, 4) - 1) + cur.period.slice(4)]
-  const me = cur.focus, meP = prev && prev.focus
-  const pct = v => (v * 100).toFixed(2) + '%'
+  const me = cur.focus, meP = prev?.focus, meY = lastYear?.focus
+  const pct = v => v == null ? '-' : (v * 100).toFixed(2) + '%'
+  const chg = (a, b) => a != null && b ? (a / b - 1) * 100 : null
+  const pt = (a, b) => a != null && b != null ? (a - b) * 100 : null
+  const both = (a, b, u) => `<span>較上月 ${btDelta(a, u)}</span><span>較去年同月 ${btDelta(b, u)}</span>`
   const stat = (k, v, u, note, wide) =>
     `<div class="bt-stat${wide ? ' wide' : ''}"><div class="bt-stat-k">${k}</div>` +
     `<div class="bt-stat-v">${v}${u ? `<small>${u}</small>` : ''}</div><div class="bt-stat-n">${note}</div></div>`
-  document.getElementById('bt-mkt-period').textContent = btFmtPeriod(cur.period)
+  // 近 12 個月（含最新一期，只算兩個市場都公布的月份）市佔率最高的一期
+  const recent = _btMkt.slice(-12).filter(r => r.focus)
+  const best = recent.reduce((a, r) => !a || r.focus.share > a.focus.share ? r : a, null)
+  document.getElementById('bt-mkt-period').textContent = `最新一期 ${btFmtPeriod(cur.period)}`
   box.innerHTML =
-    stat('全市場買賣合計', btFmtZhao(cur.total), '兆',
-      `<span>較上月 ${btDelta(prev ? (cur.total / prev.total - 1) * 100 : null, '%')}</span>` +
-      `<span>較去年同月 ${btDelta(lastYear ? (cur.total / lastYear.total - 1) * 100 : null, '%')}</span>`, true) +
-    stat('上市', btFmtZhao(cur.twse), '兆', `<span>佔 ${pct(cur.twse / cur.total)}</span>`) +
-    stat('上櫃', btFmtZhao(cur.tpex), '兆', `<span>佔 ${pct(cur.tpex / cur.total)}</span>`) +
-    stat(`${_btMktFocus}市佔率（含自營）`, me ? (me.share * 100).toFixed(2) : '-', me ? '%' : '',
-      `<span>${me ? `第 ${me.rank} 名` : '-'}</span>` +
-      `<span>較上月 ${btDelta(me && meP ? (me.share - meP.share) * 100 : null, ' 百分點')}</span>`) +
+    stat('市佔率（含自營）', `${pct(me?.share)}${me ? `<span class="bt-rank-tag">第 ${me.rank} 名</span>` : ''}`, '',
+      both(pt(me?.share, meP?.share), pt(me?.share, meY?.share), ' 百分點'), true) +
     stat(`${_btMktFocus}買賣合計`, me ? btFmtZhao(me.total) : '-', me ? '兆' : '',
-      `<span>較上月 ${btDelta(me && meP ? (me.total / meP.total - 1) * 100 : null, '%')}</span>`)
+      both(chg(me?.total, meP?.total), chg(me?.total, meY?.total), '%')) +
+    stat('全市場買賣合計', btFmtZhao(cur.total), '兆',
+      both(chg(cur.total, prev?.total), chg(cur.total, lastYear?.total), '%')) +
+    stat(`${cur.period.slice(0, 4)} 年市佔率`, pct(me?.ytd_share), '',
+      `<span>${me?.ytd_rank ? `第 ${me.ytd_rank} 名` : '-'}</span>`) +
+    stat(`近 ${recent.length} 個月最高市佔率`, pct(best?.focus.share), '',
+      `<span>${best ? `${btFmtPeriod(best.period)} · 第 ${best.focus.rank} 名` : '-'}</span>`)
 }
 
 function _prevPeriod(p) {

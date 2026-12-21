@@ -32,15 +32,6 @@
   --sis-cat-2: #eb6834;   /* 僑外法人 */
   --sis-cat-3: #1baf7a;   /* 本國自然人 */
   --sis-cat-4: #eda100;   /* 外國自然人 */
-  /* 表頭分類文字用的加深版——亮色系列色（--sis-cat-*）直接當文字疊在表頭
-     底色 --sis-border(#dbeafe) 上，四色最高只有 3.62:1、最低 1.77:1，全部
-     不過 WCAG AA 4.5:1（見 panel-ui-system.md「顏色決策要算出來」）。這組
-     是對 #dbeafe 算過 ≥5.4:1 的加深版，只用在表頭文字；圖表／KPI 的色塊
-     疊在白色卡面上，仍用亮版 --sis-cat-*。 */
-  --sis-cat-1-ink: #1d4ed8;
-  --sis-cat-2-ink: #9a3412;
-  --sis-cat-3-ink: #065f46;
-  --sis-cat-4-ink: #854d0e;
   --sis-up:   #c62f2e;    /* 佔比上升（台股紅漲慣例） */
   --sis-down: #1d5fb8;    /* 佔比下降 */
 
@@ -71,12 +62,6 @@
     --sis-cat-2: #d95926;
     --sis-cat-3: #199e70;
     --sis-cat-4: #c98500;
-    /* 深色表頭底色 --sis-border(#262b3a)：亮版四色只有 3.6–4.6:1，這組是
-       對 #262b3a 算過 ≥6:1 的提亮版 */
-    --sis-cat-1-ink: #7dade8;
-    --sis-cat-2-ink: #ef9c6e;
-    --sis-cat-3-ink: #5fd0a0;
-    --sis-cat-4-ink: #e8bd6a;
     --sis-up:   #e66767;
     --sis-down: #5a9cee;
   }
@@ -102,10 +87,6 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
   --sis-cat-2: #d95926;
   --sis-cat-3: #199e70;
   --sis-cat-4: #c98500;
-  --sis-cat-1-ink: #7dade8;
-  --sis-cat-2-ink: #ef9c6e;
-  --sis-cat-3-ink: #5fd0a0;
-  --sis-cat-4-ink: #e8bd6a;
   --sis-up:   #e66767;
   --sis-down: #5a9cee;
 }
@@ -201,11 +182,6 @@ html[data-theme="dark"] #panel-sfb_investor_structure{
 /* table-layout:fixed + colgroup 寬度——auto 版面會依當下顯示的列重算欄寬，
    切換筆數（12↔24）時欄寬會跳動。 */
 #panel-sfb_investor_structure .sis-table{min-width:888px; table-layout:fixed}
-/* 手機表格（mobile-table.js）的類別名稱沿用類別色；電腦版表頭的組名是中性色（data-table.css） */
-#panel-sfb_investor_structure .mt-table .sis-uc1{color:var(--sis-cat-1-ink)}
-#panel-sfb_investor_structure .mt-table .sis-uc2{color:var(--sis-cat-2-ink)}
-#panel-sfb_investor_structure .mt-table .sis-uc3{color:var(--sis-cat-3-ink)}
-#panel-sfb_investor_structure .mt-table .sis-uc4{color:var(--sis-cat-4-ink)}
 
 /* ── Loading / empty states ── */
 #panel-sfb_investor_structure .sis-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sis-text-muted); font-size:13px}

@@ -159,3 +159,22 @@ html[data-theme="dark"]{
   .ts-cmp-side{display:none}
   .ts-cmp-item{padding:10px 12px}
 }
+
+/* ── 摘要卡（走勢圖右邊）：標題右邊的資料時間、區間條 ─────────────────────────
+   tsSummaryMeta()／tsRangeStatHtml()（chart-timeseries.js）。字級沿用面板的 -stat-k／-stat-n，
+   這裡只管區間條本身的位置；顏色用 currentColor，跟著面板的次要字色走。 */
+.ts-meta{font-size:12px; font-weight:600; color:var(--tx3); font-variant-numeric:tabular-nums; white-space:nowrap}
+.ts-rb-k{display:flex; justify-content:space-between; align-items:baseline; gap:6px}
+.ts-rb-span{margin-left:8px; font-weight:500; white-space:nowrap}
+.ts-rb-lg{display:inline-flex; align-items:center; gap:4px; white-space:nowrap}
+.ts-rb-lg i{width:9px; height:9px; border-radius:50%; border:2px solid; box-sizing:border-box}
+.ts-rb-bar{position:relative; height:30px; margin-top:2px}
+.ts-rb-bar.ts-rb-noavg{height:18px}
+.ts-rb-track{position:absolute; left:0; right:0; bottom:6px; height:4px; border-radius:2px; background:currentColor; opacity:.28}
+.ts-rb-avg{position:absolute; bottom:2px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:currentColor}
+.ts-rb-avg-l{position:absolute; bottom:15px; transform:translateX(-50%); font-size:11px; white-space:nowrap}
+.ts-rb-dot{position:absolute; bottom:2px; width:12px; height:12px; margin-left:-6px; border-radius:50%; border:2.5px solid; box-sizing:border-box; background:var(--card)}
+.ts-rb-ends{display:flex; justify-content:space-between; gap:8px; margin-top:2px}
+.ts-rb-ends > div{white-space:nowrap}
+.ts-rb-ends b{font-size:14px; font-weight:700}
+.ts-rb-d{margin-left:6px}
