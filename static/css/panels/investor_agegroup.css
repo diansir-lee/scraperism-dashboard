@@ -201,7 +201,6 @@ html[data-theme="dark"] #panel-investor_agegroup{
 #panel-investor_agegroup .iag-c-p.iag-c-corp{width:76px}
 #panel-investor_agegroup .iag-c-tot{width:102px}
 /* 手機表格放不下、保留左右滑時的提示（只在手機顯示） */
-#panel-investor_agegroup .iag-mt-hint{display:none; margin:8px 2px 0; font-size:11.5px; color:var(--iag-text-muted)}
 #panel-investor_agegroup .iag-up{color:var(--iag-up)}
 #panel-investor_agegroup .iag-dn{color:var(--iag-dn)}
 #panel-investor_agegroup .iag-nc{color:var(--iag-text-muted)}
@@ -231,7 +230,6 @@ html[data-theme="dark"] #panel-investor_agegroup{
   #panel-investor_agegroup .iag-table thead tr:first-child th:first-child{position:sticky; left:0; z-index:2; background:var(--iag-border)}
   #panel-investor_agegroup .iag-table tbody td:first-child{position:sticky; left:0; z-index:1; background:var(--iag-surface); box-shadow:1px 0 0 var(--iag-border)}
   #panel-investor_agegroup .iag-table tbody tr:hover td:first-child{background:var(--iag-surface-2)}
-  #panel-investor_agegroup .iag-mt-hint{display:block}
 }
 
 /* 手機篩選列：幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */

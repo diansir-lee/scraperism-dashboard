@@ -252,17 +252,16 @@ function sblRenderTable() {
   // 張數用整數萬張（電腦版「16,530,836 張」四欄放不下）。交易量跟餘額拆成兩個切面（使用者 2026-12-18 決定）：
   // 原本一個切面四欄要寫成「1,653萬張」（不留空格）才塞得下
   const wan = v => v == null ? '-' : Math.round(v / 1e4).toLocaleString('en-US') + ' 萬張'
-  const T = 'sbl-uc-trade', S = 'sbl-uc-short', B = 'sbl-uc-bal'
   const cols = {
-    amt: [['借券交易', T, 'sbl_trade_value', yi], ['借券賣出', S, 'sbl_short_value', yi], ['借券餘額', B, 'sbl_balance_value', yi]],
-    vol: [['借券交易', T, 'sbl_trading_volume', wan], ['借券賣出', S, 'sbl_short_volume', wan]],
-    bal: [['借券餘額', B, 'sbl_balance_shares', wan], ['賣出餘額', S, 'sbl_short_balance_shares', wan]],
-    pct: [['交易值比', T, 'sbl_trade_pct', sblFmtPct, 'dt-share'], ['交易量比', T, 'sbl_trading_volume_pct', sblFmtPct, 'dt-share-2'],
-          ['賣出值比', S, 'sbl_short_pct', sblFmtPct, 'dt-share'], ['賣出量比', S, 'sbl_short_volume_pct', sblFmtPct, 'dt-share-2']],
+    amt: [['借券交易', 'sbl_trade_value', yi], ['借券賣出', 'sbl_short_value', yi], ['借券餘額', 'sbl_balance_value', yi]],
+    vol: [['借券交易', 'sbl_trading_volume', wan], ['借券賣出', 'sbl_short_volume', wan]],
+    bal: [['借券餘額', 'sbl_balance_shares', wan], ['賣出餘額', 'sbl_short_balance_shares', wan]],
+    pct: [['交易值比', 'sbl_trade_pct', sblFmtPct, 'dt-share'], ['交易量比', 'sbl_trading_volume_pct', sblFmtPct, 'dt-share-2'],
+          ['賣出值比', 'sbl_short_pct', sblFmtPct, 'dt-share'], ['賣出量比', 'sbl_short_volume_pct', sblFmtPct, 'dt-share-2']],
   }[_sblMSlice]
   const mrows = []
-  for (let i = n - 1; i >= start; i--) mrows.push([d.labels[i], ...cols.map(([, , key, fmt, cls]) => ({ v: fmt(d[key]?.[i]), cls }))])
-  mtRender('sbl-mtable', ['月份', ...cols.map(([v, cls]) => ({ v, cls }))], mrows)
+  for (let i = n - 1; i >= start; i--) mrows.push([d.labels[i], ...cols.map(([, key, fmt, cls]) => ({ v: fmt(d[key]?.[i]), cls }))])
+  mtRender('sbl-mtable', ['月份', ...cols.map(([v]) => v)], mrows)
 }
 let _sblMSlice = 'amt'   // 手機表格「顯示」：amt 金額／vol 張數／bal 餘額（張數）／pct 佔比
 

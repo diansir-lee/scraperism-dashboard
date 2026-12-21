@@ -50,8 +50,7 @@ function sbkChgPt(v) {
   return r === 0 ? '<span class="sbk-nc">–</span>'
     : `<span class="${r > 0 ? 'sbk-up' : 'sbk-dn'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)} 百分點</span>`
 }
-// 摘要卡的金額增減：箭頭寫在金額前面（▲ 99.92 億），跟在後面括號裡的百分比不再帶箭頭
-// （arrow:false），一個增減只出現一次方向。表格照舊用 sbkChg 的 +／−。
+// 摘要卡的增減：▲▼＋數字（▲ 6.08%）；表格照舊用 sbkChg 的 +／−。
 function sbkChgSum(v, unit, arrow = true) {
   if (v == null || !isFinite(v)) return '<span class="sbk-nc">-</span>'
   const r = Number(v.toFixed(2))
@@ -249,35 +248,27 @@ function sbkRenderSummary() {
   const { cur, prev, yago } = sbkFocusIdx()
   const share = sbkFocusShare(cur), me = d.brokers.find(b => b.code === f.code)
   const chgPt = i => sbkChgPt(sbkSub(share, sbkFocusShare(i)))
-  const chgYi = (a, i) => sbkChgSum(a[i] == null ? null : (a[cur] - a[i]) / 1e8, ' 億')
-  const mkt = i => chgYi(f.market, i) + (f.market[i] ? `（${sbkChgSum((f.market[cur] / f.market[i] - 1) * 100, '%', false)}）` : '')
-  const val = s => { const m = /^(.*) (億)$/.exec(s); return m ? `${m[1]} <small>${m[2]}</small>` : s }
+  // 成交的增減寫百分比（跟全站摘要卡一樣），箭頭表示方向
+  const chg = (a, i) => sbkChgSum(a[i] ? (a[cur] / a[i] - 1) * 100 : null, '%')
+  const val = s => { const m = /^(.*) (億)$/.exec(s); return m ? `${m[1]}<small>${m[2]}</small>` : s }
+  const both = (a, b) => `<span>較上月 ${a}</span><span>較去年同月 ${b}</span>`
 
   // 近 12 個月（到最新一期為止）市佔率最高的那個月
   const win = f.labels.map((_, i) => i).slice(Math.max(0, cur - 11), cur + 1).filter(i => f.amount[i] != null)
   const best = win.length ? win.reduce((a, b) => sbkFocusShare(b) > sbkFocusShare(a) ? b : a) : -1
   const ytdRank = me && 1 + d.brokers.filter(b => b.ytd_amount > me.ytd_amount).length
 
-  const stat = (k, v, n) => `<div class="sbk-stat"><div class="sbk-stat-k">${k}</div><div class="sbk-stat-v">${v}</div><div class="sbk-stat-n">${n}</div></div>`
-  const fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`
+  // 全站標準摘要卡（跟券商成交量的元大摘要同一套，使用者在設計稿選定方案 B）：三列，大小版同一份
+  const stat = (k, v, n, wide = false) => `<div class="sbk-stat${wide ? ' wide' : ''}"><div class="sbk-stat-k">${k}</div><div class="sbk-stat-v">${v}</div><div class="sbk-stat-n">${n}</div></div>`
   el.innerHTML = `
-    <div class="sbk-card-title sbk-lg">元大摘要<span class="ts-meta sbk-sum-meta">最新一期 ${sbkFmtPeriod(d.period)}</span></div>
-    <div class="sbk-hero">
-      <div class="sbk-stat-k"><span class="sbk-sm">元大</span>市佔率<span class="sbk-sm"> · 最新一期 ${sbkFmtPeriod(d.period)}</span></div>
-      <div class="sbk-hero-v">${sbkPct(share)}${f.rank[cur] ? `<span class="sbk-hero-rank">第 ${f.rank[cur]} 名</span>` : ''}</div>
-      <div class="sbk-hero-n sbk-lg"><span>較上月 ${chgPt(prev)}</span><span>較去年同月 ${chgPt(yago)}</span></div>
-    </div>
-    <div class="sbk-stats sbk-lg">
-      ${stat('元大成交', val(sbkFmtBil(f.amount[cur])), `較上月 ${chgYi(f.amount, prev)}<br>較去年同月 ${chgYi(f.amount, yago)}`)}
-      ${stat('市場成交', val(sbkFmtBil(d.total)), `較上月 ${mkt(prev)}<br>較去年同月 ${mkt(yago)}`)}
-      ${stat(`${d.period.slice(0, 4)} 年市佔率`, sbkPct(me ? me.ytd_share : null), me ? `第 ${ytdRank} 名` : '-')}
-      ${stat(`近 ${win.length} 個月最高市佔率`, sbkPct(best < 0 ? null : sbkFocusShare(best)), best < 0 ? '-' : `${f.labels[best]} · 第 ${f.rank[best]} 名`)}
-    </div>
-    <dl class="sbk-facts sbk-sm">
-      ${fact('較上月', chgPt(prev))}${fact('較去年同月', chgPt(yago))}
-      ${fact('元大成交', f.amount[cur] == null ? '-' : mtYi(f.amount[cur] / 1e8))}${fact('市場成交', mtYi(d.total / 1e8))}
-      ${fact('市場較上月', mkt(prev))}${fact('市場較去年同月', mkt(yago))}
-    </dl>`
+    <div class="sbk-card-head"><span class="sbk-card-title">元大摘要</span><span class="ts-meta">最新一期 ${sbkFmtPeriod(d.period)}</span></div>
+    <div class="sbk-stats">
+      ${stat('市佔率', `${sbkPct(share)}${f.rank[cur] ? `<span class="sbk-rank-tag">第 ${f.rank[cur]} 名</span>` : ''}`, both(chgPt(prev), chgPt(yago)), true)}
+      ${stat('元大成交', val(sbkFmtBil(f.amount[cur])), both(chg(f.amount, prev), chg(f.amount, yago)))}
+      ${stat('市場成交', val(sbkFmtBil(d.total)), both(chg(f.market, prev), chg(f.market, yago)))}
+      ${stat(`${d.period.slice(0, 4)} 年市佔率`, sbkPct(me ? me.ytd_share : null), `<span>${me ? `第 ${ytdRank} 名` : '-'}</span>`)}
+      ${stat(`近 ${win.length} 個月最高市佔率`, sbkPct(best < 0 ? null : sbkFocusShare(best)), `<span>${best < 0 ? '-' : `${f.labels[best]} · 第 ${f.rank[best]} 名`}</span>`)}
+    </div>`
 }
 
 // 走勢圖跟匯出共用：到最新一期為止的近 N 個月
