@@ -249,7 +249,7 @@ function itFillLimit() {
   const opts = _IT_N_OPTS[_itSt.period]
   _itSt.n = opts[0]
   document.getElementById('it-table-limit').innerHTML =
-    opts.map(n => `<option value="${n}">近 ${n} 筆</option>`).join('') + '<option value="0">全部</option>'
+    opts.map(n => `<option value="${n}">近 ${n} 筆</option>`).join('')   // 不給「全部」（使用者定案）
 }
 
 // 欄寬固定（table-layout:fixed），切換筆數時不會跳動；表頭不換行
