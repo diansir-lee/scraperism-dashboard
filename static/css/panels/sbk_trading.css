@@ -28,7 +28,6 @@
   --sbk-dn:   #007a00;
   --sbk-sum-dn: #1d5fb8;  /* 元大摘要的跌用藍（使用者定案：摘要卡全站藍跌），排行表照舊綠 */
   --sbk-me:   #E8F4FB;   /* 元大那一列的底色 */
-  --sbk-bar:  #9CC3DB;   /* 市佔率長條；元大用主色 */
 
   background:var(--sbk-bg); color:var(--sbk-text-primary);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
@@ -57,7 +56,6 @@
     --sbk-dn:   #3fb87f;
     --sbk-sum-dn: #5a9cee;
     --sbk-me:   #14283A;
-    --sbk-bar:  #2F6384;
   }
 }
 html[data-theme="dark"] #panel-sbk_trading{
@@ -81,7 +79,6 @@ html[data-theme="dark"] #panel-sbk_trading{
   --sbk-dn:   #3fb87f;
   --sbk-sum-dn: #5a9cee;
   --sbk-me:   #14283A;
-  --sbk-bar:  #2F6384;
 }
 
 #panel-sbk_trading *{box-sizing:border-box}
@@ -167,7 +164,7 @@ html[data-theme="dark"] #panel-sbk_trading{
 #panel-sbk_trading .sbk-export-btn:hover{background:color-mix(in srgb, var(--sbk-primary) 10%, var(--sbk-surface)); border-color:var(--sbk-primary)}
 #panel-sbk_trading .sbk-export-btn svg{width:13px; height:13px; flex-shrink:0}
 #panel-sbk_trading .sbk-table-scroll{overflow-x:auto}
-#panel-sbk_trading .sbk-table{min-width:936px; table-layout:fixed}
+#panel-sbk_trading .sbk-table{min-width:840px; table-layout:fixed}   /* 欄寬都固定，多出來的寬度各欄照比例分 */
 #panel-sbk_trading .sbk-table col.c-no{width:82px}   /* 名次＋旁邊的升降，NEW 最寬 */
 #panel-sbk_trading .sbk-table col.c-code{width:66px}
 #panel-sbk_trading .sbk-table col.c-name{width:136px}
@@ -179,11 +176,9 @@ html[data-theme="dark"] #panel-sbk_trading{
 #panel-sbk_trading .sbk-table thead th.th-l, #panel-sbk_trading .sbk-table tbody td.td-l{text-align:left}
 #panel-sbk_trading .sbk-rk{display:inline-flex; align-items:center; gap:7px}
 #panel-sbk_trading .sbk-rk-n{min-width:15px}
-#panel-sbk_trading .sbk-bar{height:8px; border-radius:2px; background:var(--sbk-bar)}
-#panel-sbk_trading .sbk-me .sbk-bar{background:var(--sbk-primary)}
 #panel-sbk_trading .sbk-me > *{background:var(--sbk-me)}
 #panel-sbk_trading .sbk-me .td-name-val, #panel-sbk_trading .sbk-me .mt-name-main{font-weight:700}
-/* 面板窄（1024 寬、側欄開著）：長條跟小折線只是輔助，先收掉、欄寬收緊，數字欄不用左右捲 */
+/* 面板窄（1024 寬、側欄開著）：投資人類型表的小折線只是輔助，先收掉；兩張表欄寬收緊，數字欄不用左右捲 */
 @container sbk-wrap (max-width:930px){
   #panel-sbk_trading .sbk-type-table{min-width:740px}
   #panel-sbk_trading .sbk-type-table col.c-amt{width:116px}
@@ -196,7 +191,6 @@ html[data-theme="dark"] #panel-sbk_trading{
   #panel-sbk_trading .sbk-table col.c-chg{width:88px}
   #panel-sbk_trading .sbk-table col.c-amt{width:112px}
   #panel-sbk_trading .sbk-table col.c-ytd{width:120px}
-  #panel-sbk_trading .sbk-table col.c-bar, #panel-sbk_trading .sbk-table .sbk-bar-cell{display:none}
 }
 #panel-sbk_trading .dlt-badge{display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; line-height:1; gap:3px}
 #panel-sbk_trading .dlt-badge.up{color:var(--sbk-up)}

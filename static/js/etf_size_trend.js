@@ -202,8 +202,12 @@ async function estLoadChart() {
   document.querySelector('#panel-etf_size_trend .ts-cmp-body').style.display = empty ? 'none' : ''
   document.getElementById('est-chart-empty').style.display = empty ? 'flex' : 'none'
   if (empty) { estRenderChips(); return }
-  const d = await estFetchTrend(_estRangeM)
-  if (d) estRenderChart(d.labels, d.etfs)
+  // 不另外打 API：estLoadTrend 已經拿了全部月份（_estTrendCache），區間只是取最後 N 個月。
+  // 跟後端 months=N 的結果一樣（後端也是 labels[-N:]、各檔 sizes 對齊同一組 labels）
+  const d = _estTrendCache
+  if (!d) return
+  const n = _estRangeM
+  estRenderChart(d.labels.slice(-n), d.etfs.map(e => ({ code: e.code, sizes: e.sizes.slice(-n) })))
 }
 
 function estRenderChart(labels, etfs) {

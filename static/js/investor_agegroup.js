@@ -8,7 +8,7 @@
 // 2026-12-18 改版（使用者定案，設計稿「年齡分布改版示意（定案）」）：
 //   - 結構趨勢：每月、每年都是 100% 堆疊柱（tsDrawChart kind:'stackbar'），柱上不寫比例、hover 看；
 //     每月 12M／24M／36M、預設 12M；每年最多最近 10 年，同一年齡層用淡虛線連到下一年
-//   - 最新結構：甜甜圈改成橫條＋人數＋增減（每月比上月、每年比去年底）
+//   - 最新結構：甜甜圈改成橫條＋人數＋增減（每月較上月、每年較前一年底）
 //   - 年齡層有順序 → 一個藍色由淺到深（--iag-cat-1..6），法人灰
 // ══════════════════════════════════════════════════════════════════════════════
 
@@ -269,9 +269,10 @@ function iaRenderStruct() {
   const i = d.labels.length - 1, j = i - 1
   const periodEl = document.getElementById('ia-struct-period')
   if (periodEl) periodEl.textContent = d.labels[i]
-  // 每月比上月；每年比去年底（每年最後一根沒過完時是「今年以來」）
+  // 每月較上月；每年較前一年底（每年最後一根沒過完時是「今年以來」）。用詞跟全站摘要卡一致：
+  // 「較上月」「較 YYYY 年底」（寫西元年，不寫「去年底」）
   const word = !yr ? '本月' : iaPartialYearNote(d.labels[i]) ? '今年' : `${d.labels[i]} 年`
-  const vs = yr ? '比去年底' : '比上月'
+  const vs = yr ? (j >= 0 ? `較 ${String(d.labels[j]).slice(0, 4)} 年底` : '較前一年底') : '較上月'
   const rows = cats.map(c => {
     const now = c.total[i], prev = j >= 0 ? c.total[j] : null
     const dN = prev != null && now != null ? now - prev : null
@@ -292,7 +293,7 @@ function iaRenderStruct() {
   const max = Math.max(...rows.map(r => r.pct || 0)) || 1
   el.innerHTML = (find ? `<div class="iag-struct-find">${find}</div>` : '')
     + (jan ? `<div class="iag-struct-note">1 月含年齡重新分組（每年 1 月依出生年重新歸組），增減會比較大</div>` : '')
-    + `<div class="iag-struct-cap"><span>人數 · ${vs}</span><span>佔比${vs}</span></div>`
+    + `<div class="iag-struct-cap"><span>人數 · ${vs}</span><span>佔比 · ${vs}</span></div>`
     + `<div class="iag-struct-bars">${rows.map(r => `
       <div class="iag-struct-row">
         <div class="iag-struct-top">

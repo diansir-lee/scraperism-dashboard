@@ -360,7 +360,7 @@ function sbkCurrentTableRows() {
 function sbkRenderTable() {
   const tbody = document.getElementById('sbk-tbody')
   if (!tbody) return
-  const rows = sbkCurrentTableRows(), top = rows[0]?.trade_amount || 1
+  const rows = sbkCurrentTableRows()
   const me = b => b.code === _sbkFocus?.code
   tbody.innerHTML = rows.map(b => {
     const mv = sbkMove(b)
@@ -369,7 +369,6 @@ function sbkRenderTable() {
       <td><span class="sbk-rk"><span class="sbk-rk-n">${b.rank}</span>${mv ? `<span class="dlt-badge ${mv.cls}">${mv.text}</span>` : ''}</span></td>
       <td class="td-l"><span class="td-code-val">${b.code}</span></td>
       <td class="td-l"><span class="td-name-val" title="${b.name}">${b.name}</span></td>
-      <td class="sbk-bar-cell"><div class="sbk-bar" style="width:${(b.trade_amount / top * 100).toFixed(2)}%"></div></td>
       <td class="dt-share">${b.market_share.toFixed(2)}%</td>
       <td>${sbkChg(b.share_chg, ' 百分點')}</td>
       <td>${sbkFmtBil(b.trade_amount)}</td>

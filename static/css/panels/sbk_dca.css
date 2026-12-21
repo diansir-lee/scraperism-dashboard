@@ -27,6 +27,7 @@
   --sdca-status-good:  #0ca30c;
   --sdca-up:   #c62f2e;
   --sdca-dn:   #007a00;
+  --sdca-sum-dn: #1d5fb8;  /* 摘要卡的跌用藍（使用者定案：摘要卡全站藍跌），表格照舊綠 */
   --sdca-cat-1: #2a78d6;   /* 定期定額 */
   --sdca-cat-2: #eb6834;   /* 定期定股 */
   --sdca-cat-3: #e87ba4;   /* 定期定額（投顧合作） */
@@ -56,6 +57,7 @@
     --sdca-status-good:  #16c95f;
     --sdca-up:   #e66767;
     --sdca-dn:   #3fb87f;
+    --sdca-sum-dn: #5a9cee;
     --sdca-cat-1: #3987e5;
     --sdca-cat-2: #d95926;
     --sdca-cat-3: #d55181;
@@ -80,6 +82,7 @@ html[data-theme="dark"] #panel-sbk_dca{
   --sdca-status-good:  #16c95f;
   --sdca-up:   #e66767;
   --sdca-dn:   #3fb87f;
+  --sdca-sum-dn: #5a9cee;
   --sdca-cat-1: #3987e5;
   --sdca-cat-2: #d95926;
   --sdca-cat-3: #d55181;
@@ -93,49 +96,30 @@ html[data-theme="dark"] #panel-sbk_dca{
 #panel-sbk_dca .sdca-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
 #panel-sbk_dca .sdca-badges{display:flex; gap:8px; flex-wrap:wrap}
 
-/* ── KPI row ── */
-#panel-sbk_dca .sdca-kpi-row{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:10px}  /* 下面緊接一行投顧合作的說明 */
-#panel-sbk_dca .sdca-kpi{
-  background:var(--sdca-surface); border:1.5px solid var(--sdca-card-border); border-radius:10px;
-  padding:14px 16px; box-shadow:var(--sdca-shadow); display:flex; flex-direction:column; gap:7px;
-  transition:transform .15s, box-shadow .15s, border-color .15s; position:relative;
+/* ── 走勢圖＋摘要卡（panel-ui-system「走勢圖＋摘要卡」，同 .sis-top／.iao-top）：右欄 408px、1100px 以下上下排 ── */
+#panel-sbk_dca .sdca-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-sbk_dca .sdca-top > .sdca-card{margin-bottom:0}
+@media (max-width:1100px){
+  #panel-sbk_dca .sdca-top{grid-template-columns:minmax(0,1fr)}
 }
-/* z-index 不分裝置：點／滑過 KPI 卡時 sparkline 提示框要浮在隔壁卡上 */
-#panel-sbk_dca .sdca-kpi:hover{z-index:10}
-@media (hover:hover){
-  #panel-sbk_dca .sdca-kpi:hover{
-    border-color:var(--sdca-card-border-hover); box-shadow:var(--sdca-shadow-hover);
-    transform:translateY(-1px);
-  }
-}
-#panel-sbk_dca .sdca-kpi-label{font-size:12px; color:var(--sdca-text-secondary); font-weight:600}
-#panel-sbk_dca .sdca-kpi-value-row{display:flex; align-items:baseline; gap:2px 10px; flex-wrap:wrap}
-#panel-sbk_dca .sdca-kpi-value{white-space:nowrap; font-size:22px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
-#panel-sbk_dca .sdca-kpi-value small{font-size:12px; font-weight:600; color:var(--sdca-text-muted); letter-spacing:0}
-#panel-sbk_dca .sdca-kpi-delta{white-space:nowrap; font-size:12px; font-weight:600; color:var(--sdca-text-muted); font-variant-numeric:tabular-nums}
+/* 摘要卡：2 欄小卡、三列，第一格（總成交金額）佔整排；兩類的格子左上角是類別色塊 */
+#panel-sbk_dca .sdca-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-sbk_dca .sdca-stat{background:var(--sdca-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-sbk_dca .sdca-stat.wide{grid-column:1/-1}
+#panel-sbk_dca .sdca-stat-k{font-size:11.5px; font-weight:600; color:var(--sdca-text-muted); display:flex; align-items:center; gap:6px}
+#panel-sbk_dca .sdca-stat-k i{width:9px; height:9px; border-radius:2px; flex:none}
+#panel-sbk_dca .sdca-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--sdca-text-primary)}
+#panel-sbk_dca .sdca-stat-v small{font-size:12px; font-weight:600; color:var(--sdca-text-secondary); margin-left:3px}
+#panel-sbk_dca .sdca-stat-n{font-size:11.5px; color:var(--sdca-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-sbk_dca .sdca-stat-n span + span{margin-left:12px}
 #panel-sbk_dca .sdca-up{color:var(--sdca-up)}
 #panel-sbk_dca .sdca-dn{color:var(--sdca-dn)}
+#panel-sbk_dca .sdca-sdn{color:var(--sdca-sum-dn)}
+#panel-sbk_dca .sdca-sum-card .sdca-up, #panel-sbk_dca .sdca-sdn{white-space:nowrap}
 #panel-sbk_dca .sdca-nc{color:var(--sdca-text-muted)}
 #panel-sbk_dca .sdca-strong{font-weight:700}
-#panel-sbk_dca .sdca-note{margin:0 0 32px; font-size:12px; line-height:18px; color:var(--sdca-text-muted); font-variant-numeric:tabular-nums}
-#panel-sbk_dca .sdca-kpi-spark-wrap{position:relative; margin-top:1px}
-#panel-sbk_dca .sdca-kpi-spark{width:100%; height:30px; display:block; cursor:crosshair}
-#panel-sbk_dca .sdca-kpi-spark path.sdca-line{fill:none; stroke-width:1.5; vector-effect:non-scaling-stroke}
-#panel-sbk_dca .sdca-kpi-spark path.sdca-fill{stroke:none}
-#panel-sbk_dca .sdca-kpi-dot-el{
-  position:absolute; width:6px; height:6px; border-radius:50%; opacity:0; pointer-events:none;
-  transform:translate(-50%,-50%); box-shadow:0 0 0 1.5px var(--sdca-surface);
-}
-#panel-sbk_dca .sdca-kpi-dot-end{opacity:1}
-#panel-sbk_dca .sdca-kpi-foot{font-size:12px; color:var(--sdca-text-muted); display:flex; justify-content:space-between; align-items:baseline; font-variant-numeric:tabular-nums; gap:6px}
-#panel-sbk_dca .sdca-kpi-tooltip{
-  position:absolute; pointer-events:none; background:var(--sdca-surface); border:1px solid var(--sdca-border-hair);
-  border-radius:7px; padding:5px 8px; font-size:11px; box-shadow:var(--sdca-shadow); opacity:0;
-  transition:opacity .1s; z-index:5; white-space:nowrap; top:-6px; transform:translate(-50%,-100%);
-}
-#panel-sbk_dca .sdca-kpi-tooltip.show{opacity:1}
-#panel-sbk_dca .sdca-kpi-tooltip .tt-m{color:var(--sdca-text-secondary); margin-right:5px}
-#panel-sbk_dca .sdca-kpi-tooltip .tt-v{font-weight:700; font-variant-numeric:tabular-nums; color:var(--sdca-text-primary)}
+/* 投顧合作：摘要卡最下面一行 */
+#panel-sbk_dca .sdca-note{margin:12px 0 0; font-size:12px; line-height:18px; color:var(--sdca-text-muted); font-variant-numeric:tabular-nums}
 
 /* ── Chart card ── */
 #panel-sbk_dca .sdca-card{
@@ -210,24 +194,8 @@ html[data-theme="dark"] #panel-sbk_dca{
   #panel-sbk_dca .sdca-header{flex-wrap:wrap}
   #panel-sbk_dca .sdca-filters{gap:10px 12px}
   #panel-sbk_dca .sdca-lg{display:none}
-  #panel-sbk_dca .sdca-kpi-cmp{display:none}
-}
-/* <600：三項併成一張卡，一項一列，小折線在右邊 */
-@media (max-width:599px){
-  #panel-sbk_dca .sdca-kpi-row{
-    grid-template-columns:minmax(0,1fr); gap:0; padding:2px 16px;
-    background:var(--sdca-surface); border:1.5px solid var(--sdca-card-border); border-radius:12px; box-shadow:var(--sdca-shadow);
-  }
-  #panel-sbk_dca .sdca-kpi{
-    display:grid; grid-template-columns:minmax(0,1fr) 84px; column-gap:12px; row-gap:2px; padding:13px 0;
-    border:0; border-radius:0; background:none; box-shadow:none; transform:none;
-  }
-  #panel-sbk_dca .sdca-kpi + .sdca-kpi{border-top:1px solid var(--sdca-border-hair)}
-  #panel-sbk_dca .sdca-kpi > *{grid-column:1}
-  #panel-sbk_dca .sdca-kpi-spark-wrap{grid-column:2; grid-row:1 / span 3; align-self:center}
-  #panel-sbk_dca .sdca-kpi-spark{height:40px}
-  #panel-sbk_dca .sdca-kpi-tooltip{transform:translate(-100%,-100%)}
-  #panel-sbk_dca .sdca-kpi-foot{flex-direction:column; align-items:flex-start; gap:0; line-height:18px}
+  #panel-sbk_dca .sdca-top{gap:12px}
+  #panel-sbk_dca .sdca-card{padding:16px}
 }
 /* 窄版標題列（走勢＋區間＋匯出）維持同一列，跟 bt、sbk 同一套 */
 @media (max-width:389px){

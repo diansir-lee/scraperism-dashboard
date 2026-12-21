@@ -259,7 +259,7 @@ function drRenderStrip() {
   document.getElementById('dr-strip').innerHTML =
     cell(`集中市場金額 ${drFmt(p)}`, v == null ? '-' : drFmtYi(v) + ' 億')
     + (v == null ? `<span class="dr-strip-note">${note}</span>`
-      : cell('較上月', drPct(v, a[drBack(p, 1)])) + cell('較去年', drPct(v, a[drBack(p, 12)])))
+      : cell('較上月', drPct(v, a[drBack(p, 1)])) + cell('較去年同月', drPct(v, a[drBack(p, 12)])))
 }
 
 function drRenderAmount() {
@@ -295,7 +295,7 @@ function drRenderAmount() {
   document.getElementById('dr-summary-meta').textContent = `最新一期 ${drFmt(last)}`
   document.getElementById('dr-summary').innerHTML =
     stat('投資金額', drFmtYi(v),
-      `較上月 ${drPct(v, a[drBack(last, 1)])}<br>較去年同月 ${drPct(v, a[y0])}${a[y0] == null ? '' : `（${drFmt(y0)} ${drFmtYi(a[y0])} 億）`}`
+      `較上月 ${drPct(v, a[drBack(last, 1)])}<br>較去年同月 ${drPct(v, a[y0])}`
       + (latestRank > last ? `<br>${drFmt(latestRank)} 尚未公布，通常比排行晚 1～2 天` : ''), '', ' wide')
     + tsRangeStatHtml({ p: 'dr', lo: { v: a[lo], label: drFmt(lo) }, hi: { v: a[hi], label: drFmt(hi) }, avg, latest: v,
         unit: '億', fmt: int, span: `${drFmt(shown[0])} – ${drFmt(last)}`, upCls: 'up', dnCls: 'dn',
