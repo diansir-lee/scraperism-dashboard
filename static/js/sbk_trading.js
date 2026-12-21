@@ -43,6 +43,13 @@ function sbkChg(v, unit, d = 2) {
   return `<span class="${r > 0 ? 'sbk-up' : r < 0 ? 'sbk-dn' : 'sbk-nc'}">${r > 0 ? '+' : r < 0 ? '−' : ''}${
     Math.abs(r).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d })}${unit}</span>`
 }
+// 比率增減寫在摘要時用箭頭（▲ 0.26 百分點），持平寫「–」；表格用 sbkChg(v, ' 百分點')
+function sbkChgPt(v) {
+  if (v == null || !isFinite(v)) return '<span class="sbk-nc">-</span>'
+  const r = Number(v.toFixed(2))
+  return r === 0 ? '<span class="sbk-nc">–</span>'
+    : `<span class="${r > 0 ? 'sbk-up' : 'sbk-dn'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)} 百分點</span>`
+}
 // 升降（照台股定期定額）：沒有變動、或沒有上個月可比（資料第一期）就不顯示
 function sbkMove(b) {
   if (b.rank_chg == null) return _sbkTableData.prev_period ? { text: 'NEW', cls: 'nw' } : null
@@ -232,7 +239,7 @@ function sbkRenderSummary() {
   const el = document.getElementById('sbk-focus-sum'), d = _sbkLatest, f = _sbkFocus
   const { cur, prev, yago } = sbkFocusIdx()
   const share = sbkFocusShare(cur), me = d.brokers.find(b => b.code === f.code)
-  const chgPt = i => sbkChg(sbkSub(share, sbkFocusShare(i)), ' 百分點')
+  const chgPt = i => sbkChgPt(sbkSub(share, sbkFocusShare(i)))
   const chgYi = (a, i) => sbkChg(a[i] == null ? null : (a[cur] - a[i]) / 1e8, ' 億')
   const mkt = i => chgYi(f.market, i) + (f.market[i] ? `（${sbkChg((f.market[cur] / f.market[i] - 1) * 100, '%')}）` : '')
   const val = s => { const m = /^(.*) (億)$/.exec(s); return m ? `${m[1]} <small>${m[2]}</small>` : s }
@@ -321,7 +328,7 @@ function sbkRenderTypes() {
   document.getElementById('sbk-type-spark-th').textContent = `元大近 ${rows[0]?.trend.length ?? 12} 個月`
   document.getElementById('sbk-type-tbody').innerHTML = rows.map(r => `<tr>
       <td>${r.label}</td><td>${sbkFmtBil(r.market)}</td><td class="dt-share-2">${sbkPct(r.ofMarket)}</td><td>${sbkFmtBil(r.amount)}</td>
-      <td class="dt-share">${sbkPct(r.share)}</td><td>${sbkChg(r.mom, ' 點')}</td><td>${sbkChg(r.yoy, ' 點')}</td>
+      <td class="dt-share">${sbkPct(r.share)}</td><td>${sbkChg(r.mom, ' 百分點')}</td><td>${sbkChg(r.yoy, ' 百分點')}</td>
       <td>${sbkSpark(r.trend)}</td></tr>`).join('')
 
   // 小版：兩行一格，四類各一列
@@ -330,7 +337,7 @@ function sbkRenderTypes() {
   mtRender('sbk-type-mtable', ['類型', two('元大市佔率', '成交'), two('較上月', '較去年同月')], rows.map(r => [
     { name: r.label, sub: `市場 ${yi(r.market)} · ${sbkPct(r.ofMarket, 1)}` },
     two(`<span class="dt-share">${sbkPct(r.share)}</span>`, yi(r.amount)),
-    two(sbkChg(r.mom, ' 點'), sbkChg(r.yoy, ' 點')),
+    two(sbkChg(r.mom, ' 百分點'), sbkChg(r.yoy, ' 百分點')),
   ]))
 }
 
@@ -355,7 +362,7 @@ function sbkRenderTable() {
       <td class="td-l"><span class="td-name-val" title="${b.name}">${b.name}</span></td>
       <td class="sbk-bar-cell"><div class="sbk-bar" style="width:${(b.trade_amount / top * 100).toFixed(2)}%"></div></td>
       <td class="dt-share">${b.market_share.toFixed(2)}%</td>
-      <td>${sbkChg(b.share_chg, ' 點')}</td>
+      <td>${sbkChg(b.share_chg, ' 百分點')}</td>
       <td>${sbkFmtBil(b.trade_amount)}</td>
       <td>${sbkFmtBil(b.ytd_amount)}</td>
       <td class="dt-share">${b.ytd_share.toFixed(2)}%</td>
@@ -372,7 +379,7 @@ function sbkRenderTable() {
       ...(mv ? { move: mv.text, moveCls: mv.cls === 'nw' ? 'mt-new' : 'dlt-badge ' + mv.cls } : {}),
     }
     return ytd ? [name, yi(b.ytd_amount), { v: b.ytd_share.toFixed(2) + '%', cls: 'dt-share' }]
-      : [name, { v: b.market_share.toFixed(2) + '%', cls: 'dt-share' }, { html: sbkChg(b.share_chg, ' 點') }]
+      : [name, { v: b.market_share.toFixed(2) + '%', cls: 'dt-share' }, { html: sbkChg(b.share_chg, ' 百分點') }]
   }), { rank: true })
   const at = rows.findIndex(me)
   if (at >= 0) document.querySelectorAll('#sbk-mtable tbody tr')[at].classList.add('sbk-me')

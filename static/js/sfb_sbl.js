@@ -36,10 +36,10 @@ function sblFmtPct(v) {
   if (v == null) return '-'
   return (v * 100).toFixed(2) + '%'
 }
-// 佔比的期間增減（實際是百分點，顯示成 % 依使用者要求）
+// 佔比的期間增減：兩期佔比相減，寫「百分點」（全站比率增減規則）；方向由呼叫端的 ▲▼ 表示
 function sblFmtPP(d) {
   if (d == null) return '-'
-  return (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(2) + '%'
+  return Math.abs(d * 100).toFixed(2) + ' 百分點'
 }
 function sblFmtYiDelta(d) {
   if (d == null) return '-'
@@ -157,13 +157,15 @@ function sblRenderKPI() {
     const s = c.series || []
     const v = s[i], prev = i >= 1 ? s[i - 1] : null
     const dlt = (v != null && prev != null) ? v - prev : null
-    const cls = dlt == null ? 'flat' : dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'flat'
+    // 佔比捨入到兩位是 0 就算持平，只寫「–」
+    const flatPt = c.kind === 'pct' && dlt != null && Number((dlt * 100).toFixed(2)) === 0
+    const cls = dlt == null || flatPt ? 'flat' : dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'flat'
     const arrow = cls === 'up' ? '▲' : cls === 'down' ? '▼' : '–'
     const color = c.cls === 'sbl-kpi-trade' ? _sblVar('--sbl-trade') : _sblVar('--sbl-short')
     const spark = s.slice(-24)
     const sparkLabels = d.labels.slice(-24)
     const valStr = c.kind === 'yi' ? `${sblFmtYi(v)} 億` : sblFmtPct(v)
-    const dltStr = dlt == null ? '-' : c.kind === 'yi' ? sblFmtYiDelta(dlt) : sblFmtPP(dlt)
+    const dltStr = dlt == null ? '-' : c.kind === 'yi' ? sblFmtYiDelta(dlt) : flatPt ? '' : sblFmtPP(dlt)
 
     const div = document.createElement('div')
     div.className = `sbl-kpi ${c.cls}`

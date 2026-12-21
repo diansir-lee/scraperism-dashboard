@@ -111,6 +111,7 @@ function tsLevelSummaryHtml({ p, daily, shown, unit, digits = 2, rangeDigits = 0
     // 百分點跟數值本身同樣小數位（佔市值比重是 0.3xx%，兩位小數會變成 0.00）
     const dd = isPt ? digits : 2
     const d = Number((isPt ? a - b : (a / b - 1) * 100).toFixed(dd))
+    if (isPt && d === 0) return '–'   // 比率持平：摘要只寫「–」（全站比率增減規則）
     const cls = d > 0 ? `${p}-up` : d < 0 ? `${p}-down` : ''
     const arrow = d > 0 ? '▲ ' : d < 0 ? '▼ ' : ''
     return `<span class="${cls}">${arrow}${tsFmtNum(Math.abs(d), dd)}${isPt ? ' 百分點' : '%'}</span>`

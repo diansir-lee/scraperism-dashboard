@@ -257,6 +257,9 @@ function iaDrawTrendChart() {
 
 const _iaWan = v => (v / 1e4).toFixed(1)
 const _iaSign = (v, dp) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(dp)
+// 佔比增減（全站比率增減規則：卡片寫 ▲ 0.26 百分點、上漲跌色，持平寫「–」）
+const _iaChgPt = v => { const r = Number(v.toFixed(2))
+  return r === 0 ? '–' : `<span class="${r > 0 ? 'iag-up' : 'iag-dn'}">${r > 0 ? '▲' : '▼'} ${Math.abs(r).toFixed(2)} 百分點</span>` }
 
 function iaRenderStruct() {
   const d = _iaCurData(), el = document.getElementById('ia-struct')
@@ -299,7 +302,7 @@ function iaRenderStruct() {
         </div>
         <div class="iag-struct-dl">
           <span>${r.now != null ? _iaWan(r.now) + ' 萬人' : '-'}${r.dN != null ? ` · ${word} <em>${_iaSign(r.dN / 1e4, 1)} 萬</em>` : ''}</span>
-          <span>${r.dP != null ? _iaSign(r.dP, 2) + ' 點' : ''}</span>
+          <span>${r.dP != null ? _iaChgPt(r.dP) : ''}</span>
         </div>
       </div>`).join('')}</div>`
 }
