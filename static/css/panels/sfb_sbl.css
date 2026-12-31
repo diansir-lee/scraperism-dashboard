@@ -1,0 +1,218 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   借券交易統計 (sfb_sbl)
+
+   全站設計系統（每個 panel 獨立 token）。比照
+   investor_account_openings / securities_deposits / sfb_investor_structure
+   的儀表板視覺語言，token 前綴 --sbl-*，數值對應 --iao-* 那組。
+   詳見 panel-ui-system「共同樣式規範」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-sfb_sbl{
+  color-scheme: light;
+  --sbl-bg: #F5F7FA;
+  --sbl-surface:       #FFFFFF;
+  --sbl-surface-2: #F8FAFC;
+  --sbl-text-primary: #0F172A;
+  --sbl-text-secondary:#334155;
+  --sbl-text-muted: #556275;
+  --sbl-axis-x: #111521;   /* 軸文字規格見 static/js/chart-axis.js */
+  --sbl-axis-y: #4A5263;
+  --sbl-border: #E2E8F0;
+  --sbl-border-hair: #EDF1F5;
+  --sbl-primary: #0369A1;
+  --sbl-primary-ink:   #FFFFFF;
+  --sbl-grid: #E9EEF4;
+  --sbl-card-border: #E2E8F0;
+  --sbl-card-border-hover: #0369A1;
+  --sbl-shadow: 0 4px 16px rgba(15,23,42,.05);
+  --sbl-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
+  --sbl-status-good:  #0ca30c;
+  /* 圖表／KPI 用的亮版序列色（疊在白色卡面上） */
+  --sbl-trade: #2a78d6;   /* 借券交易 */
+  --sbl-short: #e87ba4;   /* 借券賣出 */
+  --sbl-other: #94a3b8;   /* 借券餘額的其他用途（中性灰） */
+  --sbl-trade-fill: rgba(42,120,214,.14);
+  --sbl-short-fill: rgba(232,123,164,.16);
+  --sbl-up:   #c62f2e;
+  --sbl-down: #1d5fb8;
+
+  background:var(--sbl-bg); color:var(--sbl-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-sfb_sbl{
+    color-scheme: dark;
+    --sbl-bg:            #0B1120;
+    --sbl-surface:       #111827;
+    --sbl-surface-2:     #1A2234;
+    --sbl-text-primary:  #F8FAFC;
+    --sbl-text-secondary:#CBD5E1;
+    --sbl-text-muted:    #94A3B8;
+    --sbl-axis-x:        #e6e9ef;
+    --sbl-axis-y:        #b9c0cc;
+    --sbl-border:        #253041;
+    --sbl-border-hair:   #1F2837;
+    --sbl-primary:       #38BDF8;
+    --sbl-primary-ink:   #0B1120;
+    --sbl-grid:          #212A3A;
+    --sbl-card-border:       #232C3D;
+    --sbl-card-border-hover: #38BDF8;
+    --sbl-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --sbl-status-good:  #16c95f;
+    --sbl-trade: #3987e5;
+    --sbl-short: #d55181;
+    --sbl-other: #5b6b82;
+    --sbl-trade-fill: rgba(57,135,229,.18);
+    --sbl-short-fill: rgba(213,81,129,.20);
+    --sbl-up:   #e66767;
+    --sbl-down: #5a9cee;
+  }
+}
+html[data-theme="dark"] #panel-sfb_sbl{
+  color-scheme: dark;
+  --sbl-bg:            #0B1120;
+  --sbl-surface:       #111827;
+  --sbl-surface-2:     #1A2234;
+  --sbl-text-primary:  #F8FAFC;
+  --sbl-text-secondary:#CBD5E1;
+  --sbl-text-muted:    #94A3B8;
+  --sbl-axis-x:        #e6e9ef;
+  --sbl-axis-y:        #b9c0cc;
+  --sbl-border:        #253041;
+  --sbl-border-hair:   #1F2837;
+  --sbl-primary:       #38BDF8;
+  --sbl-primary-ink:   #0B1120;
+  --sbl-grid:          #212A3A;
+  --sbl-card-border:       #232C3D;
+  --sbl-card-border-hover: #38BDF8;
+  --sbl-shadow: 0 1px 2px rgba(0,0,0,.25);
+  --sbl-status-good:  #16c95f;
+  --sbl-trade: #3987e5;
+  --sbl-short: #d55181;
+  --sbl-other: #5b6b82;
+  --sbl-trade-fill: rgba(57,135,229,.18);
+  --sbl-short-fill: rgba(213,81,129,.20);
+  --sbl-up:   #e66767;
+  --sbl-down: #5a9cee;
+}
+
+#panel-sfb_sbl *{box-sizing:border-box}
+#panel-sfb_sbl .sbl-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-sfb_sbl .sbl-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-sfb_sbl .sbl-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Filter row ── */
+#panel-sfb_sbl .sbl-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-fgroup{display:flex; align-items:center; gap:9px}
+#panel-sfb_sbl .sbl-flabel{font-size:12px; color:var(--sbl-text-muted); font-weight:600}
+#panel-sfb_sbl .sbl-chip-row{display:inline-flex; border:1px solid var(--sbl-border); border-radius:8px; overflow:hidden}
+#panel-sfb_sbl .sbl-chip{
+  appearance:none; border:0; background:var(--sbl-surface); color:var(--sbl-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--sbl-border); transition:background .15s, color .15s;
+}
+#panel-sfb_sbl .sbl-chip:last-child{border-right:0}
+#panel-sfb_sbl .sbl-chip:hover:not(.active){background:var(--sbl-surface-2)}
+#panel-sfb_sbl .sbl-chip.active{background:var(--sbl-primary); color:var(--sbl-primary-ink)}
+#panel-sfb_sbl .sbl-chip:focus-visible{outline:2px solid var(--sbl-primary); outline-offset:-2px}
+
+/* ── 卡片 ── */
+#panel-sfb_sbl .sbl-wrap{container:sbl-wrap / inline-size}
+#panel-sfb_sbl .sbl-card{
+  background:var(--sbl-surface); border:1.5px solid var(--sbl-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--sbl-shadow); position:relative; min-width:0;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+@media (hover:hover){
+  #panel-sfb_sbl .sbl-card:hover{
+    border-color:var(--sbl-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+  }
+}
+#panel-sfb_sbl .sbl-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px}
+#panel-sfb_sbl .sbl-card-title{font-size:13.5px; font-weight:700}
+/* 區間（12M／24M／36M）：卡片標題列、沒標籤的篩選樣式 */
+#panel-sfb_sbl .sbl-toggle-group{display:flex; gap:2px; background:var(--sbl-surface-2); border:1px solid var(--sbl-border); border-radius:8px; padding:2px}
+#panel-sfb_sbl .sbl-toggle-btn{
+  appearance:none; border:0; background:transparent; color:var(--sbl-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-sfb_sbl .sbl-toggle-btn:hover:not(.active){color:var(--sbl-text-primary)}
+#panel-sfb_sbl .sbl-toggle-btn.active{background:var(--sbl-surface); color:var(--sbl-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+/* 線、軸、tooltip、圖例在 static/js/chart-timeseries.js／.css */
+#panel-sfb_sbl .sbl-chart-canvas{position:relative; flex:1 1 auto; min-height:240px; overflow:hidden}
+#panel-sfb_sbl .sbl-up{color:var(--sbl-up)}
+#panel-sfb_sbl .sbl-down{color:var(--sbl-down)}
+#panel-sfb_sbl .sbl-nc{color:var(--sbl-text-muted)}
+
+/* ── 借券餘額＋摘要（比照 securities_deposits 的走勢圖＋摘要卡：右欄 408px、間距 16px、等高） ── */
+#panel-sfb_sbl .sbl-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-sfb_sbl .sbl-top .sbl-chart-canvas{min-height:290px}
+#panel-sfb_sbl .sbl-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-sfb_sbl .sbl-stat{background:var(--sbl-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-sfb_sbl .sbl-stat.wide{grid-column:1/-1}
+#panel-sfb_sbl .sbl-stat-k{font-size:11.5px; font-weight:600; color:var(--sbl-text-muted)}
+#panel-sfb_sbl .sbl-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--sbl-text-primary)}
+#panel-sfb_sbl .sbl-stat-v small{font-size:12px; font-weight:600; color:var(--sbl-text-secondary); margin-left:3px}
+#panel-sfb_sbl .sbl-stat-v.sbl-up, #panel-sfb_sbl .sbl-stat-v.sbl-up small{color:var(--sbl-up)}
+#panel-sfb_sbl .sbl-stat-v.sbl-down, #panel-sfb_sbl .sbl-stat-v.sbl-down small{color:var(--sbl-down)}
+#panel-sfb_sbl .sbl-stat-n{font-size:11.5px; color:var(--sbl-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+
+/* ── 當月交易：區段標題 → 指標（18px）→ 兩張圖並排 ── */
+#panel-sfb_sbl .sbl-sec{font-size:13.5px; font-weight:700; margin:0 0 18px}
+#panel-sfb_sbl .sbl-two{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; margin-bottom:32px}
+#panel-sfb_sbl .sbl-two .sbl-card-head{margin-bottom:6px}
+#panel-sfb_sbl .sbl-fig{display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 10px; margin:0 0 14px; font-variant-numeric:tabular-nums}
+#panel-sfb_sbl .sbl-fig-k{flex-basis:100%; font-size:11.5px; font-weight:600; color:var(--sbl-text-muted)}
+#panel-sfb_sbl .sbl-fig strong{font-size:22px; font-weight:700; letter-spacing:-.01em; white-space:nowrap}
+#panel-sfb_sbl .sbl-fig strong small{font-size:12px; font-weight:600; color:var(--sbl-text-muted); letter-spacing:0}
+#panel-sfb_sbl .sbl-fig-d{font-size:12px; font-weight:600; color:var(--sbl-text-muted); white-space:nowrap}
+/* 依面板寬切欄（container query）：摘要卡 408px 放不下時上下排；兩張圖在窄面板上下排 */
+@container sbl-wrap (max-width:880px){
+  #panel-sfb_sbl .sbl-top{grid-template-columns:minmax(0,1fr)}
+}
+@container sbl-wrap (max-width:700px){
+  #panel-sfb_sbl .sbl-two{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+/* 篩選列：「顯示」只有手機出現（mt-slice），電腦版整列藏起來；間距由 .dt-head／.dt-bar 給 */
+#panel-sfb_sbl .sbl-table-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+#panel-sfb_sbl .sbl-export-btn{
+  appearance:none; border:1px solid var(--sbl-border); border-radius:7px; background:var(--sbl-surface);
+  color:var(--sbl-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-sfb_sbl .sbl-export-btn:hover{background:color-mix(in srgb, var(--sbl-primary) 10%, var(--sbl-surface)); border-color:var(--sbl-primary)}
+#panel-sfb_sbl .sbl-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-sfb_sbl .sbl-table-scroll{overflow-x:auto}
+/* table-layout:fixed + colgroup 寬度——沒有這個的話 auto 版面會依「當下顯示
+   的列」重算欄寬，切換筆數（12↔24）時欄寬會跳動。 */
+#panel-sfb_sbl .sbl-table{min-width:1150px; table-layout:fixed}
+
+/* ── Loading / empty states ── */
+#panel-sfb_sbl .sbl-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sbl-text-muted); font-size:13px}
+#panel-sfb_sbl .sbl-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sbl-primary) 30%, transparent);
+  border-top-color:var(--sbl-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-sfb_sbl *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-sfb_sbl .sbl-header{flex-wrap:wrap}
+  /* 篩選列幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */
+  #panel-sfb_sbl .sbl-filters, #panel-sfb_sbl .sbl-table-filters{gap:10px 12px}
+  #panel-sfb_sbl .sbl-top, #panel-sfb_sbl .sbl-two{gap:12px}
+}

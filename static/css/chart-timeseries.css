@@ -1,0 +1,180 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   全站時序圖模板的 tooltip／圖例（static/js/chart-timeseries.js 產生的 .ts-*）
+
+   外觀照 market_amount 的 .ma-html-tooltip／.ma-legend。所有面板的 surface、
+   border-hair、text-* token 值都一樣，所以這裡直接寫三種主題狀態的值，
+   不再每個面板各抄一份。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root{
+  --ts-surface: #FFFFFF;
+  --ts-border:  #E2E8F0;
+  --ts-text-1:  #0F172A;
+  --ts-text-2:  #334155;
+  --ts-shadow:  0 8px 24px rgba(15,23,42,.10);
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]){
+    --ts-surface: #1E293B;
+    --ts-border:  #334155;
+    --ts-text-1:  #F8FAFC;
+    --ts-text-2:  #CBD5E1;
+    --ts-shadow:  0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+  }
+}
+html[data-theme="dark"]{
+  --ts-surface: #1E293B;
+  --ts-border:  #334155;
+  --ts-text-1:  #F8FAFC;
+  --ts-text-2:  #CBD5E1;
+  --ts-shadow:  0 1px 2px rgba(0,0,0,.3), 0 4px 20px rgba(0,0,0,.35);
+}
+
+.ts-tt{
+  position:absolute; top:0; left:0; pointer-events:none; opacity:0; transition:opacity .08s ease-out;
+  background:var(--ts-surface); border:1px solid var(--ts-border); border-radius:8px;
+  box-shadow:var(--ts-shadow); padding:8px 12px; font-size:12px; white-space:nowrap; z-index:5;
+  font-family:system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+}
+.ts-tt.show{opacity:1}
+.ts-tt-title{font-weight:700; font-size:12px; color:var(--ts-text-1); margin-bottom:6px}
+.ts-tt-row{display:flex; align-items:center; gap:6px; line-height:1.7; color:var(--ts-text-2)}
+.ts-tt-line{width:14px; height:2px; border-radius:1px; flex-shrink:0}
+.ts-tt-sq{width:9px; height:9px; border-radius:2px; flex-shrink:0}
+.ts-tt-val{font-weight:700; color:var(--ts-text-1); font-variant-numeric:tabular-nums}
+
+.ts-legend{display:flex; gap:16px; font-size:11.5px; color:var(--ts-text-2); flex-wrap:wrap; margin-top:10px}
+.ts-lg{display:flex; align-items:center; gap:6px}
+.ts-lg-line{width:18px; height:2px; border-radius:1px; flex-shrink:0}
+.ts-lg-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
+.ts-lg-sq{width:10px; height:10px; border-radius:2px; flex-shrink:0}
+
+/* ── 比較圖（可勾選多個對象：券商、ETF、投信、複委託券商）的 10 色 ─────────
+   前 8 色＝dataviz 已驗證色盤（跟 investor_agegroup 等分類色同一組、同順序），
+   第 9、10 色是 2026/10 為了「最多比較 10 個」加的（紫、橄欖綠），一律實線
+   （使用者不要虛線）。淺色對 #FFFFFF、深色對 #14161f 都過 dataviz 驗證
+   （相鄰色盲 ΔE 9.1／8.4、一般視力 19.6／18.3）。第 9、10 色跟不相鄰的
+   第 7 色／第 4、6 色有點像（ΔE 約 11），只有 9 個以上同時比較才會碰到。
+   顏色跟著對象走：加入時拿最前面沒人用的色號，移除別人不會改到自己
+   （chart-timeseries.js 的 tsCompareFreeSlot）。 */
+:root{
+  --ts-cmp-1: #2a78d6;
+  --ts-cmp-2: #eb6834;
+  --ts-cmp-3: #1baf7a;
+  --ts-cmp-4: #eda100;
+  --ts-cmp-5: #e87ba4;
+  --ts-cmp-6: #008300;
+  --ts-cmp-7: #6250d6;
+  --ts-cmp-8: #e34948;
+  --ts-cmp-9: #8e35a1;
+  --ts-cmp-10: #848f02;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]){
+    --ts-cmp-1: #3987e5;
+    --ts-cmp-2: #d95926;
+    --ts-cmp-3: #199e70;
+    --ts-cmp-4: #c98500;
+    --ts-cmp-5: #d55181;
+    --ts-cmp-6: #008300;
+    --ts-cmp-7: #9085e9;
+    --ts-cmp-8: #e66767;
+    --ts-cmp-9: #b45bc8;
+    --ts-cmp-10: #848f02;
+  }
+}
+html[data-theme="dark"]{
+  --ts-cmp-1: #3987e5;
+  --ts-cmp-2: #d95926;
+  --ts-cmp-3: #199e70;
+  --ts-cmp-4: #c98500;
+  --ts-cmp-5: #d55181;
+  --ts-cmp-6: #008300;
+  --ts-cmp-7: #9085e9;
+  --ts-cmp-8: #e66767;
+  --ts-cmp-9: #b45bc8;
+  --ts-cmp-10: #848f02;
+}
+/* 標籤裡的色線：標籤文字一律用一般文字色（黃、粉在白底上字會看不清楚），顏色只放在這條線上 */
+.ts-cmp-sw{display:inline-block;width:12px;height:3px;border-radius:2px;flex-shrink:0;vertical-align:middle;margin-right:6px}
+
+/* ── 比較圖的選取標籤列（chart-timeseries.js 的 tsComparePicker）──────────────
+   放在圖上方、就是圖例：標籤＝色線＋名稱＋×，最後一顆虛線框「＋ 新增」，
+   點了從整列左緣往下展開搜尋框＋清單。顏色用全站變數（各面板的 surface／border／
+   text／primary token 值跟它一樣）。最新值在圖右側的清單（.ts-cmp-side），只有大版有。 */
+.ts-cmp-legend{position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 14px}
+.ts-cmp-chips{display:contents}
+.ts-cmp-chip{
+  display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; line-height:1.4;
+  padding:4px 7px 4px 10px; border-radius:999px; border:1px solid; white-space:nowrap; color:var(--tx1); transition:opacity .15s;
+}
+.ts-cmp-chip.dim, .ts-cmp-side tr.dim{opacity:.4}
+.ts-cmp-remove{appearance:none; border:0; background:transparent; color:var(--tx2); font:inherit; font-size:13px; line-height:1; cursor:pointer; padding:0 2px}
+.ts-cmp-remove:hover{color:var(--tx1)}
+.ts-cmp-add-wrap{display:contents}
+.ts-cmp-add{
+  appearance:none; display:inline-flex; align-items:center; gap:4px; font:inherit; font-size:12px; font-weight:600; line-height:1.4;
+  padding:4px 11px 4px 9px; border-radius:999px; border:1px dashed color-mix(in srgb, var(--tx3) 70%, transparent);
+  background:transparent; color:var(--tx2); cursor:pointer; transition:border-color .15s, color .15s;
+}
+.ts-cmp-add:hover, .ts-cmp-add[aria-expanded="true"]{border-color:var(--blue); color:var(--blue)}
+.ts-cmp-add svg{width:12px; height:12px}
+.ts-cmp-pop{
+  position:absolute; left:0; top:calc(100% + 6px); width:min(280px, 100%); z-index:30; box-sizing:border-box;
+  background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--ts-shadow); padding:8px;
+}
+.ts-cmp-pop[hidden]{display:none}
+.ts-cmp-search{position:relative}
+.ts-cmp-search svg{position:absolute; left:10px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--tx3); pointer-events:none}
+.ts-cmp-search input{
+  width:100%; height:34px; box-sizing:border-box; appearance:none; border:1px solid var(--line); border-radius:7px; background:var(--card);
+  color:var(--tx1); font:inherit; font-size:13px; padding:0 10px 0 30px;
+}
+.ts-cmp-search input:focus{outline:none; border-color:var(--blue)}
+.ts-cmp-list{margin-top:6px; max-height:240px; overflow-y:auto}
+.ts-cmp-item{
+  appearance:none; border:0; background:transparent; width:100%; text-align:left; font:inherit;
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; border-radius:6px;
+  font-size:12.5px; cursor:pointer; color:var(--tx1);
+}
+.ts-cmp-item:hover{background:var(--line2)}
+.ts-cmp-item.added{opacity:.4; cursor:default}
+.ts-cmp-item.added:hover{background:transparent}
+.ts-cmp-sub{color:var(--tx3); font-size:11px; font-variant-numeric:tabular-nums}
+.ts-cmp-none{padding:10px 12px; font-size:12.5px; color:var(--tx3)}
+/* 圖＋右側最新值清單：<div class="ts-cmp-body"><div class="…-canvas"><canvas></div><div class="ts-cmp-side"></div></div>
+   看容器寬度決定放不放清單：窄於 680px 時圖會被擠到看不清楚，清單收掉 */
+.ts-cmp-body{container:ts-cmp / inline-size; display:flex; flex:1 1 auto; gap:20px; min-width:0}
+.ts-cmp-body > :has(> canvas){min-width:0}
+.ts-cmp-side{flex:none; align-self:center; font-size:12px; font-variant-numeric:tabular-nums}
+.ts-cmp-side-h{margin-bottom:6px; font-size:11.5px; font-weight:600; color:var(--tx3)}
+.ts-cmp-side table{border-collapse:collapse}
+.ts-cmp-side tr{transition:opacity .15s}
+.ts-cmp-side td{padding:5px 0; border-top:1px solid var(--line2); white-space:nowrap; line-height:1.4}
+.ts-cmp-side td:first-child{padding-right:18px; font-weight:600; color:var(--tx2)}
+.ts-cmp-side td:last-child{text-align:right; font-weight:700; color:var(--tx1)}
+@container ts-cmp (max-width:680px){.ts-cmp-side{display:none}}
+@media (max-width:768px){
+  .ts-cmp-body{display:block}
+  .ts-cmp-side{display:none}
+  .ts-cmp-item{padding:10px 12px}
+}
+
+/* ── 摘要卡（走勢圖右邊）：標題右邊的資料時間、區間條 ─────────────────────────
+   tsSummaryMeta()／tsRangeStatHtml()（chart-timeseries.js）。字級沿用面板的 -stat-k／-stat-n，
+   這裡只管區間條本身的位置；顏色用 currentColor，跟著面板的次要字色走。 */
+.ts-meta{font-size:12px; font-weight:600; color:var(--tx3); font-variant-numeric:tabular-nums; white-space:nowrap}
+.ts-rb-k{display:flex; justify-content:space-between; align-items:baseline; gap:6px}
+.ts-rb-span{margin-left:8px; font-weight:500; white-space:nowrap}
+.ts-rb-lg{display:inline-flex; align-items:center; gap:4px; white-space:nowrap}
+.ts-rb-lg i{width:9px; height:9px; border-radius:50%; border:2px solid; box-sizing:border-box}
+.ts-rb-bar{position:relative; height:30px; margin-top:2px}
+.ts-rb-bar.ts-rb-noavg{height:18px}
+.ts-rb-track{position:absolute; left:0; right:0; bottom:6px; height:4px; border-radius:2px; background:currentColor; opacity:.28}
+.ts-rb-avg{position:absolute; bottom:2px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:currentColor}
+.ts-rb-avg-l{position:absolute; bottom:15px; transform:translateX(-50%); font-size:11px; white-space:nowrap}
+.ts-rb-dot{position:absolute; bottom:2px; width:12px; height:12px; margin-left:-6px; border-radius:50%; border:2.5px solid; box-sizing:border-box; background:var(--card)}
+.ts-rb-ends{display:flex; justify-content:space-between; gap:8px; margin-top:2px}
+.ts-rb-ends > div{white-space:nowrap}
+.ts-rb-ends b{font-size:14px; font-weight:700}
+.ts-rb-d{margin-left:6px}

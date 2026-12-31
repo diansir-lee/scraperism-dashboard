@@ -1,0 +1,205 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   定額定股外國有價證券 (sbk_dca)
+
+   全站設計系統（每個 panel 獨立 token）。比照
+   investor_account_openings / securities_deposits / sfb_investor_structure /
+   sfb_sbl / investor_agegroup 的儀表板視覺語言，token 前綴 --sdca-*，
+   數值對應 --iao- 那組。詳見 panel-ui-system「共同樣式規範」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-sbk_dca{
+  color-scheme: light;
+  --sdca-bg: #F5F7FA;
+  --sdca-surface:       #FFFFFF;
+  --sdca-surface-2: #F8FAFC;
+  --sdca-text-primary: #0F172A;
+  --sdca-text-secondary:#334155;
+  --sdca-text-muted: #556275;
+  --sdca-border: #E2E8F0;
+  --sdca-border-hair: #EDF1F5;
+  --sdca-primary: #0369A1;
+  --sdca-primary-ink:   #FFFFFF;
+  --sdca-grid: #E9EEF4;
+  --sdca-card-border: #E2E8F0;
+  --sdca-card-border-hover: #0369A1;
+  --sdca-shadow: 0 4px 16px rgba(15,23,42,.05);
+  --sdca-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
+  --sdca-status-good:  #0ca30c;
+  --sdca-up:   #c62f2e;
+  --sdca-dn:   #007a00;
+  --sdca-sum-dn: #1d5fb8;  /* 摘要卡的跌用藍（使用者定案：摘要卡全站藍跌），表格照舊綠 */
+  --sdca-cat-1: #2a78d6;   /* 定期定額 */
+  --sdca-cat-2: #eb6834;   /* 定期定股 */
+  --sdca-cat-3: #e87ba4;   /* 定期定額（投顧合作） */
+
+  background:var(--sdca-bg); color:var(--sdca-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-sbk_dca{
+    color-scheme: dark;
+    --sdca-bg:            #0B1120;
+    --sdca-surface:       #111827;
+    --sdca-surface-2:     #1A2234;
+    --sdca-text-primary:  #F8FAFC;
+    --sdca-text-secondary:#CBD5E1;
+    --sdca-text-muted:    #94A3B8;
+    --sdca-border:        #253041;
+    --sdca-border-hair:   #1F2837;
+    --sdca-primary:       #38BDF8;
+    --sdca-primary-ink:   #0B1120;
+    --sdca-grid:          #212A3A;
+    --sdca-card-border:       #232C3D;
+    --sdca-card-border-hover: #38BDF8;
+    --sdca-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --sdca-status-good:  #16c95f;
+    --sdca-up:   #e66767;
+    --sdca-dn:   #3fb87f;
+    --sdca-sum-dn: #5a9cee;
+    --sdca-cat-1: #3987e5;
+    --sdca-cat-2: #d95926;
+    --sdca-cat-3: #d55181;
+  }
+}
+html[data-theme="dark"] #panel-sbk_dca{
+  color-scheme: dark;
+  --sdca-bg:            #0B1120;
+  --sdca-surface:       #111827;
+  --sdca-surface-2:     #1A2234;
+  --sdca-text-primary:  #F8FAFC;
+  --sdca-text-secondary:#CBD5E1;
+  --sdca-text-muted:    #94A3B8;
+  --sdca-border:        #253041;
+  --sdca-border-hair:   #1F2837;
+  --sdca-primary:       #38BDF8;
+  --sdca-primary-ink:   #0B1120;
+  --sdca-grid:          #212A3A;
+  --sdca-card-border:       #232C3D;
+  --sdca-card-border-hover: #38BDF8;
+  --sdca-shadow: 0 1px 2px rgba(0,0,0,.25);
+  --sdca-status-good:  #16c95f;
+  --sdca-up:   #e66767;
+  --sdca-dn:   #3fb87f;
+  --sdca-sum-dn: #5a9cee;
+  --sdca-cat-1: #3987e5;
+  --sdca-cat-2: #d95926;
+  --sdca-cat-3: #d55181;
+}
+
+#panel-sbk_dca *{box-sizing:border-box}
+#panel-sbk_dca .sdca-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-sbk_dca .sdca-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-sbk_dca .sdca-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-sbk_dca .sdca-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── 走勢圖＋摘要卡（panel-ui-system「走勢圖＋摘要卡」，同 .sis-top／.iao-top）：右欄 408px、1100px 以下上下排 ── */
+#panel-sbk_dca .sdca-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-sbk_dca .sdca-top > .sdca-card{margin-bottom:0}
+@media (max-width:1100px){
+  #panel-sbk_dca .sdca-top{grid-template-columns:minmax(0,1fr)}
+}
+/* 摘要卡：2 欄小卡、三列，第一格（總成交金額）佔整排；兩類的格子左上角是類別色塊 */
+#panel-sbk_dca .sdca-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-sbk_dca .sdca-stat{background:var(--sdca-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-sbk_dca .sdca-stat.wide{grid-column:1/-1}
+#panel-sbk_dca .sdca-stat-k{font-size:11.5px; font-weight:600; color:var(--sdca-text-muted); display:flex; align-items:center; gap:6px}
+#panel-sbk_dca .sdca-stat-k i{width:9px; height:9px; border-radius:2px; flex:none}
+#panel-sbk_dca .sdca-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--sdca-text-primary)}
+#panel-sbk_dca .sdca-stat-v small{font-size:12px; font-weight:600; color:var(--sdca-text-secondary); margin-left:3px}
+#panel-sbk_dca .sdca-stat-n{font-size:11.5px; color:var(--sdca-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-sbk_dca .sdca-stat-n span + span{margin-left:12px}
+#panel-sbk_dca .sdca-up{color:var(--sdca-up)}
+#panel-sbk_dca .sdca-dn{color:var(--sdca-dn)}
+#panel-sbk_dca .sdca-sdn{color:var(--sdca-sum-dn)}
+#panel-sbk_dca .sdca-sum-card .sdca-up, #panel-sbk_dca .sdca-sdn{white-space:nowrap}
+#panel-sbk_dca .sdca-nc{color:var(--sdca-text-muted)}
+#panel-sbk_dca .sdca-strong{font-weight:700}
+/* 摘要卡最下面一行：總成交含投顧合作多少 */
+#panel-sbk_dca .sdca-note{margin:12px 0 0; font-size:12px; line-height:18px; color:var(--sdca-text-muted); font-variant-numeric:tabular-nums}
+
+/* ── Chart card ── */
+#panel-sbk_dca .sdca-card{
+  background:var(--sdca-surface); border:1.5px solid var(--sdca-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--sdca-shadow); position:relative; margin-bottom:32px;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+@media (hover:hover){
+  #panel-sbk_dca .sdca-card:hover{
+    border-color:var(--sdca-card-border-hover); box-shadow:var(--sdca-shadow-hover); transform:translateY(-1px);
+  }
+}
+#panel-sbk_dca .sdca-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
+#panel-sbk_dca .sdca-card-title{font-size:13.5px; font-weight:700}
+/* 指標：範圍版 chip，放卡片外面 */
+#panel-sbk_dca .sdca-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-sbk_dca .sdca-chip-row{display:inline-flex; border:1px solid var(--sdca-border); border-radius:8px; overflow:hidden}
+#panel-sbk_dca .sdca-chip{
+  appearance:none; border:0; background:var(--sdca-surface); color:var(--sdca-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--sdca-border); transition:background .15s, color .15s;
+}
+#panel-sbk_dca .sdca-chip:last-child{border-right:0}
+#panel-sbk_dca .sdca-chip:hover:not(.active){background:var(--sdca-surface-2)}
+#panel-sbk_dca .sdca-chip.active{background:var(--sdca-primary); color:var(--sdca-primary-ink)}
+#panel-sbk_dca .sdca-chip:focus-visible{outline:2px solid var(--sdca-primary); outline-offset:-2px}
+#panel-sbk_dca .sdca-fgroup{display:flex; align-items:center; gap:9px}
+#panel-sbk_dca .sdca-flabel{font-size:12px; color:var(--sdca-text-muted); font-weight:600; white-space:nowrap}
+#panel-sbk_dca .sdca-ctrl-row{display:flex; gap:8px; align-items:center}
+#panel-sbk_dca .sdca-toggle-group{display:flex; gap:2px; background:var(--sdca-surface-2); border:1px solid var(--sdca-border); border-radius:8px; padding:2px}
+#panel-sbk_dca .sdca-toggle-btn{
+  appearance:none; border:0; background:transparent; color:var(--sdca-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-sbk_dca .sdca-toggle-btn:hover:not(.active){color:var(--sdca-text-primary)}
+#panel-sbk_dca .sdca-toggle-btn.active{background:var(--sdca-surface); color:var(--sdca-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+#panel-sbk_dca .sdca-chart-canvas{position:relative; flex:1 1 auto; min-height:290px; overflow:hidden}
+
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+/* 電腦版篩選列只剩筆數選單（「顯示」只在手機出現）：margin-left:auto 讓它靠右 */
+#panel-sbk_dca .sdca-table-controls-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-left:auto}
+#panel-sbk_dca .sdca-export-btn{
+  appearance:none; border:1px solid var(--sdca-border); border-radius:7px; background:var(--sdca-surface);
+  color:var(--sdca-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-sbk_dca .sdca-export-btn:hover{background:color-mix(in srgb, var(--sdca-primary) 10%, var(--sdca-surface)); border-color:var(--sdca-primary)}
+#panel-sbk_dca .sdca-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-sbk_dca .sdca-table-scroll{overflow-x:auto}
+#panel-sbk_dca .sdca-table{min-width:934px; table-layout:fixed}
+#panel-sbk_dca .sdca-table col.c-month{width:74px}
+#panel-sbk_dca .sdca-table col.c-sum{width:84px}
+#panel-sbk_dca .sdca-table col.c-pct{width:104px}
+#panel-sbk_dca .sdca-table col.c-first{width:96px}   /* 每組第一欄多 10px 左留白 */
+
+/* ── Loading / empty states ── */
+#panel-sbk_dca .sdca-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sdca-text-muted); font-size:13px}
+#panel-sbk_dca .sdca-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sdca-primary) 30%, transparent);
+  border-top-color:var(--sdca-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-sbk_dca *{transition:none !important; animation:none !important}
+}
+
+/* 小版（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-sbk_dca .sdca-header{flex-wrap:wrap}
+  #panel-sbk_dca .sdca-filters{gap:10px 12px}
+  #panel-sbk_dca .sdca-lg{display:none}
+  #panel-sbk_dca .sdca-top{gap:12px}
+  #panel-sbk_dca .sdca-card{padding:16px}
+}
+/* 窄版標題列（走勢＋區間＋匯出）維持同一列，跟 bt、sbk 同一套 */
+@media (max-width:389px){
+  #panel-sbk_dca .sdca-card-head{gap:6px}
+  #panel-sbk_dca .sdca-card-head .sdca-toggle-btn{padding:4px 7px}
+  #panel-sbk_dca .sdca-card-head .sdca-export-btn{padding:6px 10px}
+}

@@ -1,0 +1,176 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   信用交易統計 (sfb_margin)
+
+   全站設計系統（每個 panel 獨立 token）。比照 investor_account_openings /
+   securities_deposits / sfb_investor_structure / sfb_sbl /
+   investor_agegroup / sbk_dca 的儀表板視覺語言，token 前綴 --sfm-*，數值
+   對應 --iao- 那組。詳見 panel-ui-system「共同樣式規範」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-sfb_margin{
+  color-scheme: light;
+  --sfm-bg: #F5F7FA;
+  --sfm-surface:       #FFFFFF;
+  --sfm-surface-2: #F8FAFC;
+  --sfm-text-primary: #0F172A;
+  --sfm-text-secondary:#334155;
+  --sfm-text-muted: #556275;
+  --sfm-border: #E2E8F0;
+  --sfm-border-hair: #EDF1F5;
+  --sfm-primary: #0369A1;
+  --sfm-primary-ink:   #FFFFFF;
+  --sfm-grid: #E9EEF4;
+  --sfm-card-border: #E2E8F0;
+  --sfm-card-border-hover: #0369A1;
+  --sfm-shadow: 0 4px 16px rgba(15,23,42,.05);
+  --sfm-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
+  --sfm-up:   #c62f2e;
+  --sfm-dn:   #007a00;
+  /* 三類的亮版序列色（圖表／KPI／圖例，疊在白色卡面上）——融資／融券沿用
+     這個模組原本就在用的藍／粉紅，資券相抵是第三類，用綠 */
+  --sfm-cat-1: #2a78d6;   /* 融資買進 */
+  --sfm-cat-2: #008300;   /* 資券相抵 */
+  --sfm-cat-3: #e87ba4;   /* 融券賣出 */
+
+  background:var(--sfm-bg); color:var(--sfm-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-sfb_margin{
+    color-scheme: dark;
+    --sfm-bg:            #0B1120;
+    --sfm-surface:       #111827;
+    --sfm-surface-2:     #1A2234;
+    --sfm-text-primary:  #F8FAFC;
+    --sfm-text-secondary:#CBD5E1;
+    --sfm-text-muted:    #94A3B8;
+    --sfm-border:        #253041;
+    --sfm-border-hair:   #1F2837;
+    --sfm-primary:       #38BDF8;
+    --sfm-primary-ink:   #0B1120;
+    --sfm-grid:          #212A3A;
+    --sfm-card-border:       #232C3D;
+    --sfm-card-border-hover: #38BDF8;
+    --sfm-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --sfm-up:   #e66767;
+    --sfm-dn:   #3fb87f;
+    --sfm-cat-1: #3987e5;
+    --sfm-cat-2: #008300;
+    --sfm-cat-3: #d55181;
+  }
+}
+html[data-theme="dark"] #panel-sfb_margin{
+  color-scheme: dark;
+  --sfm-bg:            #0B1120;
+  --sfm-surface:       #111827;
+  --sfm-surface-2:     #1A2234;
+  --sfm-text-primary:  #F8FAFC;
+  --sfm-text-secondary:#CBD5E1;
+  --sfm-text-muted:    #94A3B8;
+  --sfm-border:        #253041;
+  --sfm-border-hair:   #1F2837;
+  --sfm-primary:       #38BDF8;
+  --sfm-primary-ink:   #0B1120;
+  --sfm-grid:          #212A3A;
+  --sfm-card-border:       #232C3D;
+  --sfm-card-border-hover: #38BDF8;
+  --sfm-shadow: 0 1px 2px rgba(0,0,0,.25);
+  --sfm-up:   #e66767;
+  --sfm-dn:   #3fb87f;
+  --sfm-cat-1: #3987e5;
+  --sfm-cat-2: #008300;
+  --sfm-cat-3: #d55181;
+}
+
+#panel-sfb_margin *{box-sizing:border-box}
+#panel-sfb_margin .sfm-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-sfb_margin .sfm-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-sfb_margin .sfm-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-sfb_margin .sfm-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── 篩選列（卡片外）：市場／指標／區間，三組都是範圍版膠囊 ── */
+#panel-sfb_margin .sfm-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:0 0 18px}  /* 篩選列 → 卡片 18px */
+#panel-sfb_margin .sfm-scope{display:inline-flex; border:1px solid var(--sfm-border); border-radius:8px; overflow:hidden}
+#panel-sfb_margin .sfm-scope button{
+  appearance:none; border:0; border-right:1px solid var(--sfm-border); background:var(--sfm-surface);
+  color:var(--sfm-text-secondary); font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px;
+  cursor:pointer; white-space:nowrap; transition:background .12s, color .12s;
+}
+#panel-sfb_margin .sfm-scope button:last-child{border-right:0}
+#panel-sfb_margin .sfm-scope button:hover:not(.active){background:var(--sfm-surface-2)}
+#panel-sfb_margin .sfm-scope button.active{background:var(--sfm-primary); color:var(--sfm-primary-ink)}
+#panel-sfb_margin .sfm-scope button:focus-visible{outline:2px solid var(--sfm-primary); outline-offset:-2px}
+
+/* ── 融資、融券兩張圖並排（依面板寬切欄：container query，見 panel-ui-system「並排卡片」） ── */
+#panel-sfb_margin .sfm-wrap{container:sfm-wrap / inline-size}
+#panel-sfb_margin .sfm-two{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; margin-bottom:10px}  /* 圖 → 資券相抵那一行 10px */
+#panel-sfb_margin .sfm-card{
+  background:var(--sfm-surface); border:1.5px solid var(--sfm-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--sfm-shadow); position:relative; min-width:0;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+@media (hover:hover){
+  #panel-sfb_margin .sfm-card:hover{
+    border-color:var(--sfm-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+  }
+}
+#panel-sfb_margin .sfm-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:10px}
+#panel-sfb_margin .sfm-card-title{font-size:13.5px; font-weight:700}
+/* 圖卡裡的最新一期：指標名 → 大數字＋較上月，到圖 14px */
+#panel-sfb_margin .sfm-fig{display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 10px; margin:0 0 14px; font-variant-numeric:tabular-nums}
+#panel-sfb_margin .sfm-fig-k{flex-basis:100%; font-size:11.5px; font-weight:600; color:var(--sfm-text-muted)}
+#panel-sfb_margin .sfm-fig strong{font-size:22px; font-weight:700; letter-spacing:-.01em; white-space:nowrap}
+#panel-sfb_margin .sfm-fig strong small{font-size:12px; font-weight:600; color:var(--sfm-text-muted); letter-spacing:0}
+#panel-sfb_margin .sfm-fig-d{font-size:12px; font-weight:600; color:var(--sfm-text-muted); white-space:nowrap}
+#panel-sfb_margin .sfm-up{color:var(--sfm-up)}
+#panel-sfb_margin .sfm-dn{color:var(--sfm-dn)}
+#panel-sfb_margin .sfm-nc{color:var(--sfm-text-muted)}
+#panel-sfb_margin .sfm-chart-canvas{position:relative; flex:1 1 auto; min-height:240px; overflow:hidden}
+/* 資券相抵：金額小，不另開一張圖，寫在圖下面一行（逐期數字在表格） */
+#panel-sfb_margin .sfm-note{margin:0 0 32px; font-size:12px; line-height:18px; color:var(--sfm-text-muted); font-variant-numeric:tabular-nums}
+#panel-sfb_margin .sfm-note b{color:var(--sfm-text-primary); font-weight:600}
+@container sfm-wrap (max-width:700px){
+  #panel-sfb_margin .sfm-two{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+/* 篩選列：只有小版的「顯示」（mt-slice），大版整列藏起來；間距由 .dt-head／.dt-bar 給 */
+#panel-sfb_margin .sfm-table-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+/* 標籤 → 控制項 9px */
+#panel-sfb_margin .sfm-fgroup{display:flex; align-items:center; gap:9px}
+#panel-sfb_margin .sfm-flabel{font-size:12px; color:var(--sfm-text-muted); font-weight:600; white-space:nowrap}
+#panel-sfb_margin .sfm-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+#panel-sfb_margin .sfm-export-btn{
+  appearance:none; border:1px solid var(--sfm-border); border-radius:7px; background:var(--sfm-surface);
+  color:var(--sfm-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-sfb_margin .sfm-export-btn:hover{background:color-mix(in srgb, var(--sfm-primary) 10%, var(--sfm-surface)); border-color:var(--sfm-primary)}
+#panel-sfb_margin .sfm-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-sfb_margin .sfm-table-scroll{overflow-x:auto}
+#panel-sfb_margin .sfm-table{min-width:988px; table-layout:fixed}
+
+/* ── Loading / empty states ── */
+#panel-sfb_margin .sfm-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sfm-text-muted); font-size:13px}
+#panel-sfb_margin .sfm-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sfm-primary) 30%, transparent);
+  border-top-color:var(--sfm-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-sfb_margin *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-sfb_margin .sfm-header{flex-wrap:wrap}
+  /* 篩選列幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */
+  #panel-sfb_margin .sfm-filters, #panel-sfb_margin .sfm-table-filters{gap:10px 12px}
+  #panel-sfb_margin .sfm-two{gap:12px}
+}

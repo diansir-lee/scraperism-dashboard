@@ -1,0 +1,244 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   證券劃撥存款 (securities_deposits)
+
+   跟其他共用系統模組不同：這個 panel 比照 investor_account_openings 的做法，
+   採用獨立的視覺語言（使用者明確授權），不重用 components.css 的 .card/
+   .rank-table 等共用元件。所有規則限定在 #panel-securities_deposits 底下，
+   token 前綴 --sd-*，數值直接對應 --iao-* 那組（同一套設計語言的第二個
+   實例），細節見 panel-ui-system「設計系統」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-securities_deposits{
+  color-scheme: light;
+  --sd-bg: #F5F7FA;
+  --sd-surface:       #FFFFFF;
+  --sd-surface-2: #F8FAFC;
+  --sd-up:        #c62f2e;   /* 漲跌色跟 market_amount、margin_balance 同一組 */
+  --sd-down:      #1d5fb8;
+  --sd-text-primary: #0F172A;
+  --sd-text-secondary:#334155;
+  --sd-text-muted: #556275;
+  --sd-border: #E2E8F0;
+  --sd-border-hair: #EDF1F5;
+  --sd-primary: #0369A1;
+  --sd-accent:        #d97706;
+  --sd-series-a:      #0369A1;   /* 月底餘額 */
+  --sd-series-a-fill: rgba(3,105,161,.10);
+  /* 分類色對比度是算過的：對照新表頭底色 --sd-border(#dbeafe)，
+     淺色 4.5:1 門檻下 #2a78d6 只有 3.62:1 不合格，改用跟 --sd-primary
+     同值；#4a6650 是 5.20:1 已經合格 */
+  --sd-cat-1:         #1e40af;   /* 證券劃撥存款分類 */
+  --sd-cat-2:         #4a6650;   /* 股票市場分類 */
+  --sd-status-good:   #0ca30c;
+  --sd-grid: #E9EEF4;
+  --sd-card-border: #E2E8F0;
+  --sd-card-border-hover: #0369A1;
+  --sd-shadow: 0 4px 16px rgba(15,23,42,.05);
+}
+
+/* 底色／字體：這個 panel 只有一個儀表板畫面（沒有「管理」分頁了），整區
+   直接套獨立色板。#sd-tab-stats 這層保留是為了負邊界出血 --sd-bg。 */
+#panel-securities_deposits #sd-tab-stats{
+  background:var(--sd-bg); color:var(--sd-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  /* 上緣 8px padding − 4px 負邊界 = 內容比 .main-area padding 再多 4px，
+     跟 investor_account_openings 的 .iao-wrap{padding-top:4px} 對齊，
+     兩個 panel 的標題垂直位置才一致。 */
+  margin:-4px -4px 0; padding:8px 4px 1px; border-radius:12px;
+}
+/* 側邊欄收合時 .main-area 會變寬，這裡限制內容寬度上限＋置中，讓收合時是
+   「重新置中、兩側留白變多」而不是「內容跟著等比放大」——跟
+   investor_account_openings 的 .iao-wrap 同一個數值、同一個做法。標題現在
+   也在 .sd-wrap 裡面，跟資料主區同一個左緣。 */
+#panel-securities_deposits .sd-wrap{max-width:var(--content-max); margin:0 auto; padding-bottom:40px}
+
+/* ── Header ── */
+#panel-securities_deposits .sd-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-securities_deposits .sd-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-securities_deposits .sd-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Loading / empty / error states ── */
+#panel-securities_deposits .sd-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sd-text-muted); font-size:13px}
+#panel-securities_deposits .sd-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sd-primary) 30%, transparent);
+  border-top-color:var(--sd-primary); animation:statusSpin .7s linear infinite;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-securities_deposits{
+    color-scheme: dark;
+    --sd-bg:            #0B1120;
+    --sd-surface:       #111827;
+    --sd-surface-2:     #1A2234;
+    --sd-up:        #e66767;
+    --sd-down:      #5a9cee;
+    --sd-text-primary:  #F8FAFC;
+    --sd-text-secondary:#CBD5E1;
+    --sd-text-muted:    #94A3B8;
+    --sd-border:        #253041;
+    --sd-border-hair:   #1F2837;
+    --sd-primary:       #38BDF8;
+    --sd-accent:        #f0a531;
+    --sd-series-a:      #38BDF8;
+    --sd-series-a-fill: rgba(56,189,248,.16);
+    --sd-cat-1:         #5a9cee;
+    --sd-cat-2:         #8aab90;
+    --sd-status-good:   #16c95f;
+    --sd-grid:          #212A3A;
+    --sd-card-border:        #232C3D;
+    --sd-card-border-hover:  #38BDF8;
+    --sd-shadow: 0 1px 2px rgba(0,0,0,.25);
+  }
+}
+html[data-theme="dark"] #panel-securities_deposits{
+  color-scheme: dark;
+  --sd-bg:            #0B1120;
+  --sd-surface:       #111827;
+  --sd-surface-2:     #1A2234;
+  --sd-up:        #e66767;
+  --sd-down:      #5a9cee;
+  --sd-text-primary:  #F8FAFC;
+  --sd-text-secondary:#CBD5E1;
+  --sd-text-muted:    #94A3B8;
+  --sd-border:        #253041;
+  --sd-border-hair:   #1F2837;
+  --sd-primary:       #38BDF8;
+  --sd-accent:        #f0a531;
+  --sd-series-a:      #38BDF8;
+  --sd-series-a-fill: rgba(56,189,248,.16);
+  --sd-cat-1:         #5a9cee;
+  --sd-cat-2:         #8aab90;
+  --sd-status-good:   #16c95f;
+  --sd-grid:          #212A3A;
+  --sd-card-border:        #232C3D;
+  --sd-card-border-hover:  #38BDF8;
+  --sd-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+
+#panel-securities_deposits *{box-sizing:border-box}
+
+/* ── Chart section ── */
+.sd-chart-section {
+  border: 1.5px solid var(--sd-card-border);
+  border-radius: 12px;
+  padding: 18px 18px 14px;
+  margin-bottom: 32px;  /* 區段間距，見 panel-ui-system「間距標準」 */
+  background: var(--sd-surface);
+  box-shadow: var(--sd-shadow);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+@media (hover:hover){
+  .sd-chart-section:hover {
+    border-color: var(--sd-card-border-hover);
+    box-shadow: 0 8px 24px rgba(12,35,85,.16);
+    transform: translateY(-1px);
+  }
+}
+
+.sd-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sd-chart-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--sd-text-primary);
+}
+
+.sd-toggle-group {
+  display: flex;
+  gap: 2px;
+  background: var(--sd-surface-2);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.sd-toggle-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--sd-text-secondary);
+  font-family: inherit;
+  transition: background .12s, color .12s;
+  white-space: nowrap;
+}
+.sd-toggle-btn.active {
+  background: var(--sd-surface);
+  color: var(--sd-text-primary);
+  box-shadow: 0 1px 3px rgba(12,35,85,.12);
+}
+.sd-toggle-btn:hover:not(.active) { color: var(--sd-text-primary); }
+
+.sd-chart-canvas {
+  position: relative;
+  height: 290px;   /* 跟 sfb_margin／sfb_sbl 的月資料走勢圖同高；手機由 components.css 統一 220px */
+  overflow: hidden;
+}
+
+/* ── 走勢圖＋摘要卡並排（比照 margin_balance）──
+   兩張卡等高（grid stretch）；走勢圖卡是 flex 直欄，canvas 吃掉剩下的高度，
+   右邊摘要卡比較高時圖表跟著長高，不會在卡片底部留空白 */
+#panel-securities_deposits .sd-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-securities_deposits .sd-top .sd-chart-section{margin-bottom:0}
+#panel-securities_deposits .sd-chart-card{display:flex; flex-direction:column; min-width:0}
+#panel-securities_deposits .sd-chart-card .sd-chart-canvas{flex:1 1 auto; height:auto; min-height:290px}
+#panel-securities_deposits .sd-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-securities_deposits .sd-stat{background:var(--sd-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-securities_deposits .sd-stat.wide{grid-column:1/-1}
+#panel-securities_deposits .sd-stat-k{font-size:11.5px; font-weight:600; color:var(--sd-text-muted)}
+#panel-securities_deposits .sd-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--sd-text-primary)}
+#panel-securities_deposits .sd-stat-v small{font-size:12px; font-weight:600; color:var(--sd-text-secondary); margin-left:3px}
+#panel-securities_deposits .sd-stat-n{font-size:11.5px; color:var(--sd-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-securities_deposits .sd-up{color:var(--sd-up)}
+#panel-securities_deposits .sd-down{color:var(--sd-down)}
+@media (max-width: 1100px){
+  #panel-securities_deposits .sd-top{grid-template-columns:minmax(0,1fr)}
+}
+
+/* tooltip、圖例在 static/css/chart-timeseries.css（.ts-*） */
+
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+.sd-table-title{font-size:13.5px; font-weight:700; color:var(--sd-text-primary)}
+/* 手機表格的「顯示」群組（只在手機出現，按鈕群組由 initPanelFilters 換成下拉） */
+#panel-securities_deposits .sd-fgroup{align-items:center; gap:9px}
+#panel-securities_deposits .sd-flabel{font-size:12px; color:var(--sd-text-muted); font-weight:600; white-space:nowrap}
+
+/* 電腦版篩選列只剩筆數選單（「顯示」只在手機出現）：margin-left:auto 讓它靠右 */
+.sd-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-left:auto}
+.sd-export-btn{
+  appearance:none; border:1px solid var(--sd-border); border-radius:7px; background:var(--sd-surface);
+  color:var(--sd-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+.sd-export-btn:hover{background:color-mix(in srgb, var(--sd-primary) 10%, var(--sd-surface)); border-color:var(--sd-primary)}
+.sd-export-btn:disabled{opacity:.5; cursor:default; pointer-events:none}
+.sd-export-btn svg{width:13px; height:13px; flex-shrink:0}
+
+.sd-table-wrap { overflow-x: auto; }
+
+table.sd-table {
+  /* table-layout:fixed + colgroup 寬度——auto 版面會依當下顯示的列重算欄寬，
+     切換筆數（12↔24）時欄寬會跳動。 */
+  min-width: 820px;
+  table-layout: fixed;
+}
+
+/* 表格增減：漲色在上面的 .sd-up，跌色跟摘要卡同一個 token */
+.sd-dn { color: var(--sd-down); }
+.sd-nc { color: var(--sd-text-muted); }
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-securities_deposits .sd-header{flex-wrap:wrap}
+}

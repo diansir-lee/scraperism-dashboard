@@ -1,0 +1,197 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   投資人開戶異動 (investor_account_openings)
+
+   版面：走勢圖＋摘要卡（.iao-top，跟劃撥存款的 .sd-top 同一套）→ 逐期資料。
+   所有規則限定在 #panel-investor_account_openings 底下、class 一律 iao- 前綴。
+   表格外觀在 static/css/data-table.css，圖表在 chart-timeseries.css。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-investor_account_openings{
+  color-scheme: light;
+  --iao-bg: #F5F7FA;
+  --iao-surface:       #FFFFFF;
+  --iao-surface-2: #F8FAFC;
+  --iao-text-primary: #0F172A;
+  --iao-text-secondary:#334155;
+  --iao-text-muted: #556275;
+  --iao-border: #E2E8F0;
+  --iao-border-hair: #EDF1F5;
+  --iao-primary: #0369A1;
+  --iao-primary-ink:   #FFFFFF;
+  --iao-series-open:   #0369A1;   /* 新開戶＝主色 */
+  --iao-series-close:  #eb6834;   /* 銷戶＝8 色盤第 2 色 */
+  --iao-up-ink:        #c62f2e;   /* 增減字色：紅漲、藍跌 */
+  --iao-down-ink:      #1d5fb8;
+  --iao-shadow: 0 4px 16px rgba(15,23,42,.05);
+  --iao-card-border: #E2E8F0;
+  --iao-card-border-hover: #0369A1;
+
+  background:var(--iao-bg); color:var(--iao-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-investor_account_openings{
+    color-scheme: dark;
+    --iao-bg:            #0B1120;
+    --iao-surface:       #111827;
+    --iao-surface-2:     #1A2234;
+    --iao-text-primary:  #F8FAFC;
+    --iao-text-secondary:#CBD5E1;
+    --iao-text-muted:    #94A3B8;
+    --iao-border:        #253041;
+    --iao-border-hair:   #1F2837;
+    --iao-primary:       #38BDF8;
+    --iao-primary-ink:   #0B1120;
+    --iao-series-open:   #38BDF8;
+    --iao-series-close:  #d95926;
+    --iao-up-ink:        #e66767;
+    --iao-down-ink:      #5a9cee;
+    --iao-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --iao-card-border:        #232C3D;
+    --iao-card-border-hover:  #38BDF8;
+  }
+}
+html[data-theme="dark"] #panel-investor_account_openings{
+  color-scheme: dark;
+  --iao-bg:            #0B1120;
+  --iao-surface:       #111827;
+  --iao-surface-2:     #1A2234;
+  --iao-text-primary:  #F8FAFC;
+  --iao-text-secondary:#CBD5E1;
+  --iao-text-muted:    #94A3B8;
+  --iao-border:        #253041;
+  --iao-border-hair:   #1F2837;
+  --iao-primary:       #38BDF8;
+  --iao-primary-ink:   #0B1120;
+  --iao-series-open:   #38BDF8;
+  --iao-series-close:  #d95926;
+  --iao-up-ink:        #e66767;
+  --iao-down-ink:      #5a9cee;
+  --iao-shadow: 0 1px 2px rgba(0,0,0,.25);
+  --iao-card-border:        #232C3D;
+  --iao-card-border-hover:  #38BDF8;
+}
+
+#panel-investor_account_openings *{box-sizing:border-box}
+#panel-investor_account_openings .iao-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-investor_account_openings .iao-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-investor_account_openings .iao-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-investor_account_openings .iao-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── 卡片 ── */
+#panel-investor_account_openings .iao-card{
+  background:var(--iao-surface); border:1.5px solid var(--iao-card-border); border-radius:12px;
+  padding:18px; box-shadow:var(--iao-shadow); position:relative; min-width:0;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+@media (hover:hover){
+  #panel-investor_account_openings .iao-card:hover{
+    border-color:var(--iao-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px);
+  }
+}
+#panel-investor_account_openings .iao-card-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px}
+#panel-investor_account_openings .iao-card-title{font-size:13.5px; font-weight:700}
+#panel-investor_account_openings .iao-card-meta{font-size:12px; font-weight:600; color:var(--iao-text-muted); font-variant-numeric:tabular-nums}
+#panel-investor_account_openings .iao-head-right{display:flex; align-items:center; gap:8px}
+
+/* ── 走勢圖＋摘要卡：右欄 408px、1100px 以下上下排（panel-ui-system「走勢圖＋摘要卡」） ── */
+#panel-investor_account_openings .iao-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-investor_account_openings .iao-chart-canvas{position:relative; flex:1 1 auto; min-height:290px}
+@media (max-width:1100px){
+  #panel-investor_account_openings .iao-top{grid-template-columns:minmax(0,1fr)}
+}
+
+/* 區間切換（12M／24M／36M）：篩選版膠囊，放在卡片標題列 */
+#panel-investor_account_openings .iao-range{display:flex; gap:2px; background:var(--iao-surface-2); border:1px solid var(--iao-border); border-radius:8px; padding:2px}
+#panel-investor_account_openings .iao-range button{
+  appearance:none; border:0; background:none; color:var(--iao-text-secondary); font:inherit;
+  font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+}
+#panel-investor_account_openings .iao-range button.active{background:var(--iao-surface); color:var(--iao-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+#panel-investor_account_openings .iao-range button:focus-visible{outline:2px solid var(--iao-primary); outline-offset:-2px}
+
+/* 摘要卡：2 欄小卡、三列，第一格（新開戶）佔整排 */
+#panel-investor_account_openings .iao-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-investor_account_openings .iao-stat{background:var(--iao-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-investor_account_openings .iao-stat.wide{grid-column:1/-1}
+#panel-investor_account_openings .iao-stat-k{font-size:11.5px; font-weight:600; color:var(--iao-text-muted)}
+#panel-investor_account_openings .iao-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--iao-text-primary)}
+#panel-investor_account_openings .iao-stat-v small{font-size:12px; font-weight:600; color:var(--iao-text-secondary); margin-left:3px}
+#panel-investor_account_openings .iao-stat-n{font-size:11.5px; color:var(--iao-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-investor_account_openings .iao-stat-n span + span{margin-left:12px}
+#panel-investor_account_openings .iao-up{color:var(--iao-up-ink)}
+#panel-investor_account_openings .iao-down{color:var(--iao-down-ink)}
+#panel-investor_account_openings .iao-stat-n .iao-up, #panel-investor_account_openings .iao-stat-n .iao-down{white-space:nowrap}   /* 箭頭跟百分比不拆兩行 */
+
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+#panel-investor_account_openings .iao-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-left:auto}
+#panel-investor_account_openings .iao-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+#panel-investor_account_openings .iao-fgroup{display:flex; align-items:center; gap:9px}
+#panel-investor_account_openings .iao-flabel{font-size:12px; color:var(--iao-text-muted); font-weight:600}
+/* 期間（每月｜每年）：範圍版膠囊 */
+#panel-investor_account_openings .iao-chip-row{display:inline-flex; border:1px solid var(--iao-border); border-radius:8px; overflow:hidden}
+#panel-investor_account_openings .iao-chip{
+  appearance:none; border:0; background:var(--iao-surface); color:var(--iao-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--iao-border); transition:background .15s, color .15s;
+}
+#panel-investor_account_openings .iao-chip:last-child{border-right:0}
+#panel-investor_account_openings .iao-chip:hover:not(.active){background:var(--iao-surface-2)}
+#panel-investor_account_openings .iao-chip.active{background:var(--iao-primary); color:var(--iao-primary-ink)}
+#panel-investor_account_openings .iao-chip:focus-visible{outline:2px solid var(--iao-primary); outline-offset:-2px}
+
+#panel-investor_account_openings .iao-export-btn{
+  appearance:none; border:1px solid var(--iao-border); border-radius:7px; background:var(--iao-surface);
+  color:var(--iao-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-investor_account_openings .iao-export-btn:hover{background:color-mix(in srgb, var(--iao-primary) 10%, var(--iao-surface)); border-color:var(--iao-primary)}
+#panel-investor_account_openings .iao-export-btn:disabled{opacity:.5; cursor:default; pointer-events:none}
+#panel-investor_account_openings .iao-export-btn svg{width:13px; height:13px; flex-shrink:0}
+
+#panel-investor_account_openings .iao-table-scroll{overflow-x:auto}
+#panel-investor_account_openings .iao-table{min-width:640px; table-layout:fixed}
+#panel-investor_account_openings .iao-table th:not(:first-child),
+#panel-investor_account_openings .iao-table td:not(:first-child){text-align:right}
+#panel-investor_account_openings .iao-period-note{color:var(--iao-text-muted); font-weight:500}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-investor_account_openings *{transition:none !important; animation:none !important}
+}
+
+/* ── Loading / empty states ── */
+#panel-investor_account_openings .iao-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--iao-text-muted); font-size:13px}
+#panel-investor_account_openings .iao-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--iao-primary) 30%, transparent);
+  border-top-color:var(--iao-primary); animation:statusSpin .7s linear infinite;
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-investor_account_openings .iao-header{flex-wrap:wrap}
+  #panel-investor_account_openings .iao-top{gap:12px}
+  #panel-investor_account_openings .iao-card{padding:16px}
+  /* 標題「新開戶與銷戶」＋區間＋匯出在 390 寬要擠在一列：標題不折行、間距與區間按鈕收一點 */
+  #panel-investor_account_openings .iao-card-head{gap:8px}
+  #panel-investor_account_openings .iao-card-title{white-space:nowrap}
+  #panel-investor_account_openings .iao-card-head .iao-range button{padding:4px 8px}
+  #panel-investor_account_openings .iao-filters{display:flex; flex-wrap:wrap; gap:10px 12px}
+}
+/* 窄手機：圖表卡片標題列（標題＋區間＋匯出）維持一列 */
+@media (max-width:389px){
+  #panel-investor_account_openings .iao-card-head{gap:6px}
+  #panel-investor_account_openings .iao-card-title{white-space:normal}   /* 放不下時標題折兩行，匯出維持在最右 */
+  #panel-investor_account_openings .iao-head-right{gap:6px}
+  #panel-investor_account_openings .iao-card-head .iao-range button{padding:4px 7px}
+  #panel-investor_account_openings .iao-card-head .iao-export-btn{padding:6px 10px}
+}
+@media (max-width:359px){
+  #panel-investor_account_openings .iao-card-head .iao-range button{padding:4px 6px}
+  #panel-investor_account_openings .iao-card-head .iao-export-btn{font-size:0; gap:0; padding:6px 8px}
+}

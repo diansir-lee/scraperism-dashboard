@@ -1,0 +1,162 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   ETF 規模走勢 (etf_size_trend)
+
+   全站設計系統（每個 panel 獨立 token），token 前綴 --est-*，數值對應
+   --wofd-*／--sbk-* 那組。單一視圖（沒有分頁切換），代號／簡稱／規模都是
+   這個模組自己逐月抓的 SITCA ETF 專區統計表，狀態標籤就是一般的「逐月
+   有沒有補齊」邏輯——見 routes/etf_size_trend.py 開頭說明。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-etf_size_trend{
+  color-scheme: light;
+  --est-bg: #F5F7FA;
+  --est-surface:       #FFFFFF;
+  --est-surface-2: #F8FAFC;
+  --est-text-primary: #0F172A;
+  --est-text-secondary:#334155;
+  --est-text-muted: #556275;
+  --est-border: #E2E8F0;
+  --est-border-hair: #EDF1F5;
+  --est-primary: #0369A1;
+  --est-primary-ink:   #FFFFFF;
+  --est-grid: #E9EEF4;
+  --est-card-border: #E2E8F0;
+  --est-card-border-hover: #0369A1;
+  --est-shadow: 0 4px 16px rgba(15,23,42,.05);
+  --est-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
+
+  background:var(--est-bg); color:var(--est-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-etf_size_trend{
+    color-scheme: dark;
+    --est-bg:            #0B1120;
+    --est-surface:       #111827;
+    --est-surface-2:     #1A2234;
+    --est-text-primary:  #F8FAFC;
+    --est-text-secondary:#CBD5E1;
+    --est-text-muted:    #94A3B8;
+    --est-border:        #253041;
+    --est-border-hair:   #1F2837;
+    --est-primary:       #38BDF8;
+    --est-primary-ink:   #0B1120;
+    --est-grid:          #212A3A;
+    --est-card-border:       #232C3D;
+    --est-card-border-hover: #38BDF8;
+    --est-shadow: 0 1px 2px rgba(0,0,0,.25);
+  }
+}
+html[data-theme="dark"] #panel-etf_size_trend{
+  color-scheme: dark;
+  --est-bg:            #0B1120;
+  --est-surface:       #111827;
+  --est-surface-2:     #1A2234;
+  --est-text-primary:  #F8FAFC;
+  --est-text-secondary:#CBD5E1;
+  --est-text-muted:    #94A3B8;
+  --est-border:        #253041;
+  --est-border-hair:   #1F2837;
+  --est-primary:       #38BDF8;
+  --est-primary-ink:   #0B1120;
+  --est-grid:          #212A3A;
+  --est-card-border:       #232C3D;
+  --est-card-border-hover: #38BDF8;
+  --est-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+
+#panel-etf_size_trend *{box-sizing:border-box}
+#panel-etf_size_trend .est-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-etf_size_trend .est-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-etf_size_trend .est-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-etf_size_trend .est-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Chart card ── */
+#panel-etf_size_trend .est-card{
+  background:var(--est-surface); border:1.5px solid var(--est-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--est-shadow); margin-bottom:32px;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+@media (hover:hover){
+  #panel-etf_size_trend .est-card:hover{border-color:var(--est-card-border-hover); box-shadow:var(--est-shadow-hover); transform:translateY(-1px)}
+}
+#panel-etf_size_trend .est-flex-card{display:flex; flex-direction:column}
+#panel-etf_size_trend .est-chart-canvas{position:relative; flex:1 1 auto; min-height:320px; overflow:hidden}
+
+#panel-etf_size_trend .est-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
+#panel-etf_size_trend .est-card-title-text{font-size:13.5px; font-weight:700}
+#panel-etf_size_trend .est-chip-row-sm{display:flex; gap:2px; background:var(--est-surface-2); border:1px solid var(--est-border); border-radius:8px; padding:2px}
+#panel-etf_size_trend .est-chip-sm{
+  appearance:none; border:0; background:transparent; color:var(--est-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-etf_size_trend .est-chip-sm:hover:not(.active){color:var(--est-text-primary)}
+#panel-etf_size_trend .est-chip-sm.active{background:var(--est-surface); color:var(--est-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+
+/* ── ETF 規模排行：月份選單＋匯出（標題列／篩選列的排版在 static/css/data-table.css） ── */
+#panel-etf_size_trend .est-fgroup{display:flex; align-items:center; gap:9px}
+#panel-etf_size_trend .est-flabel{font-size:12px; color:var(--est-text-muted); font-weight:600; white-space:nowrap}
+/* 月份選單的浮動清單——結構在 components.css 的 .dropdown-select-popup，
+   這裡只補顏色，捲軸配色比照 components.css 的 .sidebar／.main-area 慣例
+   （細軌道、thumb 用 border token、border 跟自己背景同色做內縮一圈）。 */
+#panel-etf_size_trend .dropdown-select-popup{
+  background:var(--est-surface); border:1px solid var(--est-border); box-shadow:var(--est-shadow-hover);
+  scrollbar-width:thin; scrollbar-color:var(--est-border) transparent;
+}
+#panel-etf_size_trend .dropdown-select-popup::-webkit-scrollbar{width:8px}
+#panel-etf_size_trend .dropdown-select-popup::-webkit-scrollbar-track{background:transparent}
+#panel-etf_size_trend .dropdown-select-popup::-webkit-scrollbar-thumb{background:var(--est-border); border-radius:99px; border:2px solid var(--est-surface)}
+#panel-etf_size_trend .dropdown-select-popup::-webkit-scrollbar-thumb:hover{background:var(--est-text-muted)}
+#panel-etf_size_trend .dropdown-select-item{color:var(--est-text-secondary)}
+#panel-etf_size_trend .dropdown-select-item:hover{background:var(--est-surface-2); color:var(--est-text-primary)}
+#panel-etf_size_trend .dropdown-select-item.sel{background:var(--est-primary); color:var(--est-primary-ink); font-weight:700}
+#panel-etf_size_trend .est-export-btn{
+  appearance:none; border:1px solid var(--est-border); border-radius:7px; background:var(--est-surface);
+  color:var(--est-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-etf_size_trend .est-export-btn:hover{background:color-mix(in srgb, var(--est-primary) 10%, var(--est-surface)); border-color:var(--est-primary)}
+#panel-etf_size_trend .est-export-btn svg{width:13px; height:13px; flex-shrink:0}
+
+/* ── Table（外觀在 static/css/data-table.css，這裡只留欄寬、對齊、省略） ── */
+#panel-etf_size_trend .est-table-scroll{overflow-x:auto}
+/* 欄寬是 <colgroup> 的固定 px，每欄＝max(不換行表頭, 最長的實際資料)＋padding
+   （Playwright 量過，2026/10；data-table.css 9 欄以上左右留白收成 8px，比當時的 14px 窄，欄寬沿用）；
+   min-width＝各欄合計＋名稱最少 150px，比容器寬就水平捲動，不壓縮欄寬。
+   容器比較寬時多出來的寬度全給名稱欄。改了表頭要重量。 */
+#panel-etf_size_trend .est-table{min-width:1052px; table-layout:fixed}
+#panel-etf_size_trend .est-table thead th.th-c{text-align:center}
+#panel-etf_size_trend .est-table thead th.th-l{text-align:left}
+/* 只有名稱欄需要省略（其他欄照最長資料定寬）。不要整張表每格都設 overflow：三千多格各自裁切，
+   側欄開合時每一格畫面要多花好幾倍時間 */
+#panel-etf_size_trend .est-table tbody td:has(> .td-name-val){overflow:hidden; text-overflow:ellipsis}
+#panel-etf_size_trend .est-table tbody td.td-c{text-align:center}
+#panel-etf_size_trend .est-table tbody td.td-l{text-align:left}
+#panel-etf_size_trend .td-name-val{font-weight:600}
+#panel-etf_size_trend .est-dist-val{color:var(--est-text-secondary); font-size:12px}
+#panel-etf_size_trend .est-ccy-val{color:var(--est-text-secondary); font-size:12px}
+
+/* ── Loading / empty states ── */
+#panel-etf_size_trend .est-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--est-text-muted); font-size:13px}
+#panel-etf_size_trend .est-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--est-primary) 30%, transparent);
+  border-top-color:var(--est-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-etf_size_trend *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
+@media (max-width:768px){
+  #panel-etf_size_trend .est-header{flex-wrap:wrap}
+}
+
+/* 手機表格（mobile-table.js）：長名稱（含英文）可換行，不撐寬表格 */
+#panel-etf_size_trend .mt-table .mt-name-main,#panel-etf_size_trend .mt-table .mt-sub{overflow-wrap:anywhere}

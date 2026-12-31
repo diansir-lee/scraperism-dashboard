@@ -1,0 +1,301 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   券商成交量 (broker_trading)
+
+   全站設計系統（每個 panel 獨立 token，前綴 --bt-*）。三個視圖（月份
+   排行榜／券商走勢／分點分析）用分頁切換，無管理分頁——抓資料走右上角狀態標籤（沿用既有的
+   check-latest／一鍵補齊邏輯，不是共用的 checkUpdateStatus）。詳見
+   panel-ui-system「共同樣式規範」跟 sbk_trading（兩視圖分頁切換
+   的排行類 panel）。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-broker_trading{
+  color-scheme: light;
+  --bt-bg: #F5F7FA;
+  --bt-surface:       #FFFFFF;
+  --bt-surface-2: #F8FAFC;
+  --bt-text-primary: #0F172A;
+  --bt-text-secondary:#334155;
+  --bt-text-muted: #556275;
+  --bt-border: #E2E8F0;
+  --bt-border-hair: #EDF1F5;
+  --bt-primary: #0369A1;
+  --bt-primary-ink:   #FFFFFF;
+  --bt-grid: #E9EEF4;
+  --bt-card-border: #E2E8F0;
+  --bt-card-border-hover: #0369A1;
+  --bt-shadow: 0 4px 16px rgba(15,23,42,.05);
+  --bt-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
+  --bt-up:   #c62f2e;
+  --bt-dn:   #1d5fb8;  /* 跌用藍：本模組只有摘要卡標漲跌（使用者定案：摘要卡全站藍跌） */
+  /* 上市／上櫃兩組序列色（表格分組表頭、圖表都用得到） */
+  --bt-cat-1: #2a78d6;   /* 上市 */
+  --bt-cat-2: #c2790a;   /* 上櫃 */
+  /* 表頭分類文字用的加深版——亮版序列色疊在有色表頭底色上過不了 WCAG AA，
+     見 panel-ui-system.md「顏色決策要算出來」 */
+  --bt-cat-1-ink: #1d4ed8;
+  --bt-cat-2-ink: #92590a;
+  /* 經紀市佔率數字用的強調色 */
+  /* 分點分析摘要的組成長條：最大分點／自營／其他分點 */
+  --bt-comp-1: #0369A1;
+  --bt-comp-2: #5FA8D3;
+  --bt-comp-3: #A9B5C4;
+
+  background:var(--bt-bg); color:var(--bt-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-broker_trading{
+    color-scheme: dark;
+    --bt-bg:            #0B1120;
+    --bt-surface:       #111827;
+    --bt-surface-2:     #1A2234;
+    --bt-text-primary:  #F8FAFC;
+    --bt-text-secondary:#CBD5E1;
+    --bt-text-muted:    #94A3B8;
+    --bt-border:        #253041;
+    --bt-border-hair:   #1F2837;
+    --bt-primary:       #38BDF8;
+    --bt-primary-ink:   #0B1120;
+    --bt-grid:          #212A3A;
+    --bt-card-border:       #232C3D;
+    --bt-card-border-hover: #38BDF8;
+    --bt-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --bt-up:   #e66767;
+    --bt-dn:   #5a9cee;
+    --bt-cat-1: #3987e5;
+    --bt-cat-2: #e0a94a;
+    --bt-cat-1-ink: #7dade8;
+    --bt-cat-2-ink: #e0a94a;
+    --bt-comp-1: #38BDF8;
+    --bt-comp-2: #2F7FA8;
+    --bt-comp-3: #4B5B75;
+  }
+}
+html[data-theme="dark"] #panel-broker_trading{
+  color-scheme: dark;
+  --bt-bg:            #0B1120;
+  --bt-surface:       #111827;
+  --bt-surface-2:     #1A2234;
+  --bt-text-primary:  #F8FAFC;
+  --bt-text-secondary:#CBD5E1;
+  --bt-text-muted:    #94A3B8;
+  --bt-border:        #253041;
+  --bt-border-hair:   #1F2837;
+  --bt-primary:       #38BDF8;
+  --bt-primary-ink:   #0B1120;
+  --bt-grid:          #212A3A;
+  --bt-card-border:       #232C3D;
+  --bt-card-border-hover: #38BDF8;
+  --bt-shadow: 0 1px 2px rgba(0,0,0,.25);
+  --bt-up:   #e66767;
+  --bt-dn:   #5a9cee;
+  --bt-cat-1: #3987e5;
+  --bt-cat-2: #e0a94a;
+  --bt-cat-1-ink: #7dade8;
+  --bt-cat-2-ink: #e0a94a;
+  --bt-comp-1: #38BDF8;
+  --bt-comp-2: #2F7FA8;
+  --bt-comp-3: #4B5B75;
+}
+
+#panel-broker_trading *{box-sizing:border-box}
+#panel-broker_trading .bt-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-broker_trading .bt-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-broker_trading .bt-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-broker_trading .bt-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── View toggle + filters ── */
+#panel-broker_trading .bt-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-broker_trading .bt-fgroup{display:flex; align-items:center; gap:9px}
+#panel-broker_trading .bt-flabel{font-size:12px; color:var(--bt-text-muted); font-weight:600}
+#panel-broker_trading .bt-chip-row{display:inline-flex; border:1px solid var(--bt-border); border-radius:8px; overflow:hidden}
+#panel-broker_trading .bt-chip{
+  appearance:none; border:0; background:var(--bt-surface); color:var(--bt-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--bt-border); transition:background .15s, color .15s;
+}
+#panel-broker_trading .bt-chip:last-child{border-right:0}
+#panel-broker_trading .bt-chip:hover:not(.active){background:var(--bt-surface-2)}
+#panel-broker_trading .bt-chip.active{background:var(--bt-primary); color:var(--bt-primary-ink)}
+#panel-broker_trading .bt-chip:focus-visible{outline:2px solid var(--bt-primary); outline-offset:-2px}
+/* 月份／券商 家族選單的浮動清單——結構在 components.css 的
+   .dropdown-select-popup，這裡只補顏色，捲軸配色比照 components.css 的
+   .sidebar／.main-area 慣例。bt-family-select 有 82 個選項，跟月份選單
+   同樣需要封頂高度。按鈕本身的外觀是全站共用的（components.css 的
+   「下拉選單按鈕」）。 */
+#panel-broker_trading .dropdown-select-popup{
+  background:var(--bt-surface); border:1px solid var(--bt-border); box-shadow:var(--bt-shadow-hover);
+  scrollbar-width:thin; scrollbar-color:var(--bt-border) transparent;
+}
+#panel-broker_trading .dropdown-select-popup::-webkit-scrollbar{width:8px}
+#panel-broker_trading .dropdown-select-popup::-webkit-scrollbar-track{background:transparent}
+#panel-broker_trading .dropdown-select-popup::-webkit-scrollbar-thumb{background:var(--bt-border); border-radius:99px; border:2px solid var(--bt-surface)}
+#panel-broker_trading .dropdown-select-popup::-webkit-scrollbar-thumb:hover{background:var(--bt-text-muted)}
+#panel-broker_trading .dropdown-select-item{color:var(--bt-text-secondary)}
+#panel-broker_trading .dropdown-select-item:hover{background:var(--bt-surface-2); color:var(--bt-text-primary)}
+#panel-broker_trading .dropdown-select-item.sel{background:var(--bt-primary); color:var(--bt-primary-ink); font-weight:700}
+#panel-broker_trading .bt-checkbox{display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--bt-text-secondary); cursor:pointer; user-select:none}
+#panel-broker_trading .bt-checkbox input{accent-color:var(--bt-primary); width:14px; height:14px; cursor:pointer}
+
+#panel-broker_trading .bt-view{display:none}
+#panel-broker_trading .bt-view.active{display:block}
+
+/* ── 月份排行榜上半部：走勢圖＋摘要卡（比照 securities_deposits 的 .sd-top） ──
+   兩張卡等高（grid stretch）；走勢圖卡是 flex 直欄，canvas 吃掉剩下的高度 */
+#panel-broker_trading .bt-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}
+#panel-broker_trading .bt-mkt-card, #panel-broker_trading .bt-mkt-summary{min-width:0}
+#panel-broker_trading .bt-chart-canvas.bt-mkt-canvas{min-height:240px}
+#panel-broker_trading .bt-mkt-period{font-size:12px; font-weight:600; color:var(--bt-text-muted); font-variant-numeric:tabular-nums}
+#panel-broker_trading .bt-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-broker_trading .bt-stat{background:var(--bt-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-broker_trading .bt-stat.wide{grid-column:1/-1}
+#panel-broker_trading .bt-stat-k{font-size:11.5px; font-weight:600; color:var(--bt-text-muted)}
+#panel-broker_trading .bt-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--bt-text-primary)}
+#panel-broker_trading .bt-stat-v small{font-size:12px; font-weight:600; color:var(--bt-text-secondary); margin-left:3px}
+#panel-broker_trading .bt-stat-n{display:flex; flex-wrap:wrap; gap:0 12px; font-size:11.5px; color:var(--bt-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+@media (max-width:1100px){
+  #panel-broker_trading .bt-top{grid-template-columns:minmax(0,1fr)}
+}
+/* 券商排行的篩選列（月份＋手機才有的「顯示」）：間距由 .dt-bar 給 */
+#panel-broker_trading .dt-bar .bt-filters{margin:0}
+
+/* ── 分點分析摘要卡：三個指標＋組成長條＋其他分點前五大 ──
+   外層只當 container，依卡片寬度切換：寬時橫排，760px 以下每項一列（名稱在左、數字在右） */
+#panel-broker_trading .bt-bs{container:bt-bs / inline-size}
+#panel-broker_trading .bt-bs:not(:empty){margin-bottom:32px}
+#panel-broker_trading .bt-bs-card{
+  background:var(--bt-surface); border:1.5px solid var(--bt-card-border); border-radius:12px;
+  box-shadow:var(--bt-shadow); padding:18px 20px;
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+@media (hover:hover){
+  #panel-broker_trading .bt-bs-card:hover{border-color:var(--bt-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px)}
+}
+#panel-broker_trading .bt-bs-kpis{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:24px}
+#panel-broker_trading .bt-bs-label{font-size:12.5px; line-height:18px; font-weight:600; color:var(--bt-text-muted)}
+#panel-broker_trading .bt-bs-num{margin:4px 0; font-size:22px; line-height:30px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
+#panel-broker_trading .bt-bs-u{font-size:13px; font-weight:600; color:var(--bt-text-muted)}
+#panel-broker_trading .bt-bs-note{display:flex; flex-wrap:wrap; gap:0 12px; font-size:12px; line-height:18px; color:var(--bt-text-secondary); font-variant-numeric:tabular-nums}
+#panel-broker_trading .bt-bs-note:not(:has(> span + span)){gap:0 6px}
+#panel-broker_trading .bt-bs-up{color:var(--bt-up); font-weight:600; white-space:nowrap}
+#panel-broker_trading .bt-bs-dn{color:var(--bt-dn); font-weight:600; white-space:nowrap}
+#panel-broker_trading .bt-rank-tag{font-size:13px; font-weight:700; color:var(--bt-primary); margin-left:10px}
+#panel-broker_trading .bt-bs-comp{margin-top:16px; padding-top:16px; border-top:1px solid var(--bt-border-hair)}
+#panel-broker_trading .bt-bs-bar{display:flex; gap:2px; height:12px; margin:10px 0; border-radius:6px; overflow:hidden}
+#panel-broker_trading .bt-bs-bar i{flex:1 1 0; min-width:2px}
+#panel-broker_trading .bt-bs-c1{background:var(--bt-comp-1)}
+#panel-broker_trading .bt-bs-c2{background:var(--bt-comp-2)}
+#panel-broker_trading .bt-bs-c3{background:var(--bt-comp-3)}
+#panel-broker_trading .bt-bs-dot{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:8px}
+#panel-broker_trading .bt-bs-legend{display:flex; flex-wrap:wrap; gap:6px 28px}
+#panel-broker_trading .bt-bs-item{font-size:12.5px; line-height:18px; color:var(--bt-text-secondary); font-variant-numeric:tabular-nums}
+#panel-broker_trading .bt-bs-legend .bt-bs-item{display:flex; gap:8px}
+#panel-broker_trading .bt-bs-val{display:inline-flex; gap:8px; white-space:nowrap}
+#panel-broker_trading .bt-bs-val b{color:var(--bt-text-primary); font-weight:700}
+#panel-broker_trading .bt-bs-legend + .bt-bs-label{margin-top:16px}
+#panel-broker_trading .bt-bs-five{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:16px; margin-top:8px}
+#panel-broker_trading .bt-bs-five .bt-bs-name{display:block}
+@container bt-bs (max-width:760px){
+  #panel-broker_trading .bt-bs-card{padding:16px}
+  #panel-broker_trading .bt-bs-legend, #panel-broker_trading .bt-bs-five{display:grid; grid-template-columns:minmax(0,1fr); gap:6px}
+  #panel-broker_trading .bt-bs-legend .bt-bs-item, #panel-broker_trading .bt-bs-five .bt-bs-item{display:flex; justify-content:space-between; gap:12px}
+  #panel-broker_trading .bt-bs-val{flex-direction:row-reverse}
+  #panel-broker_trading .bt-bs-val b{min-width:52px; text-align:right}
+}
+@container bt-bs (max-width:560px){
+  #panel-broker_trading .bt-bs-kpis{grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px 12px}
+  #panel-broker_trading .bt-bs-kpi:first-child{grid-column:1/-1}
+}
+@container bt-bs (max-width:320px){
+  #panel-broker_trading .bt-bs-card{padding:16px 12px}
+  #panel-broker_trading .bt-bs-legend .bt-bs-item, #panel-broker_trading .bt-bs-five .bt-bs-item, #panel-broker_trading .bt-bs-val{gap:4px}
+  #panel-broker_trading .bt-bs-val b{min-width:45px}
+  #panel-broker_trading .bt-bs-kpis{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ── 券商排行／分點明細（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+#panel-broker_trading .bt-card-title{font-size:13.5px; font-weight:700}
+/* 「顯示」那列只有手機有（.mt-slice）；電腦版藏起來時，標題列 → 表格維持沒標籤的 14px */
+#panel-broker_trading .bt-export-btn{
+  appearance:none; border:1px solid var(--bt-border); border-radius:7px; background:var(--bt-surface);
+  color:var(--bt-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-broker_trading .bt-export-btn:hover{background:color-mix(in srgb, var(--bt-primary) 10%, var(--bt-surface)); border-color:var(--bt-primary)}
+#panel-broker_trading .bt-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-broker_trading .bt-table-scroll{overflow-x:auto}
+#panel-broker_trading .bt-table{min-width:920px; table-layout:fixed}
+/* 排行表 13 欄：欄寬以像素固定（量測自不折行的實際寬度），表格總寬超過卡片時由 .bt-table-scroll 橫向捲動。
+   三個分組第一欄（上市經紀／上櫃經紀／合計金額）比當初量的多 8px：data-table.css 分組第一欄左邊多留 18px 空白代替直線 */
+/* 共用的 .td-name-val 是給 span 用的（inline-block＋省略），套在儲存格上會把欄寬壓縮，這裡還原成一般儲存格 */
+#panel-broker_trading .bt-rank-table td.td-name-val{display:table-cell; max-width:none; overflow:visible; text-overflow:clip}
+/* 代號／券商／分點／類型欄靠左（第一欄的名次由 data-table.css 處理） */
+#panel-broker_trading .bt-table thead tr:first-child th.th-l{text-align:left}
+#panel-broker_trading .bt-table tbody td.td-l{text-align:left}
+#panel-broker_trading .td-code-val{color:var(--bt-text-secondary); font-size:12px}
+#panel-broker_trading .td-name-val{font-weight:600; color:var(--bt-text-primary); display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom}
+/* 小版表格（mobile-table.js）合計加粗；佔比配色在 data-table.css 的 .dt-share */
+#panel-broker_trading .mt-table td.td-total-val{font-weight:700}
+
+/* ── 券商走勢 card ── */
+#panel-broker_trading .bt-card{
+  background:var(--bt-surface); border:1.5px solid var(--bt-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--bt-shadow); position:relative;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+@media (hover:hover){
+  #panel-broker_trading .bt-card:hover{border-color:var(--bt-card-border-hover); box-shadow:var(--bt-shadow-hover); transform:translateY(-1px)}
+}
+#panel-broker_trading .bt-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
+#panel-broker_trading .bt-ctrl-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+#panel-broker_trading .bt-chip-row-sm{display:flex; gap:2px; background:var(--bt-surface-2); border:1px solid var(--bt-border); border-radius:8px; padding:2px}
+#panel-broker_trading .bt-chip-sm{
+  appearance:none; border:0; background:transparent; color:var(--bt-text-secondary);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; cursor:pointer;
+  transition:background .12s, color .12s; white-space:nowrap;
+}
+#panel-broker_trading .bt-chip-sm:hover:not(.active){color:var(--bt-text-primary)}
+#panel-broker_trading .bt-chip-sm.active{background:var(--bt-surface); color:var(--bt-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+
+#panel-broker_trading .bt-chart-canvas{position:relative; flex:1 1 auto; min-height:320px; overflow:hidden}
+
+/* ── Loading / empty states ── */
+#panel-broker_trading .bt-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--bt-text-muted); font-size:13px}
+#panel-broker_trading .bt-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--bt-primary) 30%, transparent);
+  border-top-color:var(--bt-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-broker_trading *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」（表格換成 mobile-table.js 的手機表格） */
+@media (max-width:768px){
+  #panel-broker_trading .bt-header{flex-wrap:wrap}
+  #panel-broker_trading .bt-ctrl-row{max-width:100%}
+  #panel-broker_trading .bt-chip-row-sm{max-width:100%; min-width:0; overflow-x:auto; scrollbar-width:none}
+  #panel-broker_trading .bt-chip-row-sm::-webkit-scrollbar{display:none}
+  #panel-broker_trading .bt-chip-sm{flex-shrink:0}
+}
+
+/* 手機篩選列：幾組並排、間距 12px（panel-ui-system「手機版的篩選列」，電腦版維持 18px） */
+@media (max-width:768px){ #panel-broker_trading .bt-filters{gap:10px 12px} }
+
+/* 窄手機：標題＋12M／24M／36M＋匯出要維持同一列（使用者定案）。389 以下收窄間距跟左右留白，
+   359 以下（320 寬）再放不下「匯出」兩字，只留圖示（名稱在 title） */
+@media (max-width:389px){
+  #panel-broker_trading .bt-card-head{gap:6px}
+  #panel-broker_trading .bt-card-head .bt-chip-sm{padding:4px 7px}
+  #panel-broker_trading .bt-card-head .bt-export-btn{padding:6px 10px}
+}
+@media (max-width:359px){
+  #panel-broker_trading .bt-card-head .bt-chip-sm{padding:4px 6px}
+  #panel-broker_trading .bt-card-head .bt-export-btn{font-size:0; gap:0; padding:6px 8px}
+}

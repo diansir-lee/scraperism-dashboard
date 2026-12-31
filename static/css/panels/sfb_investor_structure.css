@@ -1,0 +1,220 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   投資人類別成交比重 (sfb_investor_structure)
+
+   全站設計系統（每個 panel 獨立 token）。比照 investor_account_openings /
+   securities_deposits 的做法，不重用 components.css 的 .card / .rank-table 等共用元件。
+   所有規則限定在 #panel-sfb_investor_structure 底下，token 前綴 --sis-*，
+   數值直接對應 --iao-* / --sd-* 那組（同一套設計語言的第三個實例）。
+   類別色（--sis-cat-1..4）沿用改版前的四色（色盲安全的相鄰配對）。
+   詳見 panel-ui-system「設計系統」。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#panel-sfb_investor_structure{
+  color-scheme: light;
+  --sis-bg: #F5F7FA;
+  --sis-surface:       #FFFFFF;
+  --sis-surface-2: #F8FAFC;
+  --sis-text-primary: #0F172A;
+  --sis-text-secondary:#334155;
+  --sis-text-muted: #556275;
+  --sis-border: #E2E8F0;
+  --sis-border-hair: #EDF1F5;
+  --sis-primary: #0369A1;
+  --sis-primary-ink:   #FFFFFF;
+  --sis-grid: #E9EEF4;
+  --sis-card-border: #E2E8F0;
+  --sis-card-border-hover: #0369A1;
+  --sis-shadow: 0 4px 16px rgba(15,23,42,.05);
+  --sis-shadow-hover: 0 8px 24px rgba(15,23,42,.09);
+  --sis-status-good:  #0ca30c;
+  /* 四類投資人分類色——沿用改版前的值，色盲安全的相鄰配對，不循環、不換位 */
+  --sis-cat-1: #2a78d6;   /* 本國法人 */
+  --sis-cat-2: #eb6834;   /* 僑外法人 */
+  --sis-cat-3: #1baf7a;   /* 本國自然人 */
+  --sis-cat-4: #eda100;   /* 外國自然人 */
+  --sis-up:   #c62f2e;    /* 佔比上升（台股紅漲慣例） */
+  --sis-down: #1d5fb8;    /* 佔比下降 */
+
+  background:var(--sis-bg); color:var(--sis-text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:block;
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) #panel-sfb_investor_structure{
+    color-scheme: dark;
+    --sis-bg:            #0B1120;
+    --sis-surface:       #111827;
+    --sis-surface-2:     #1A2234;
+    --sis-text-primary:  #F8FAFC;
+    --sis-text-secondary:#CBD5E1;
+    --sis-text-muted:    #94A3B8;
+    --sis-border:        #253041;
+    --sis-border-hair:   #1F2837;
+    --sis-primary:       #38BDF8;
+    --sis-primary-ink:   #0B1120;
+    --sis-grid:          #212A3A;
+    --sis-card-border:        #232C3D;
+    --sis-card-border-hover:  #38BDF8;
+    --sis-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --sis-status-good:  #16c95f;
+    --sis-cat-1: #3987e5;
+    --sis-cat-2: #d95926;
+    --sis-cat-3: #199e70;
+    --sis-cat-4: #c98500;
+    --sis-up:   #e66767;
+    --sis-down: #5a9cee;
+  }
+}
+html[data-theme="dark"] #panel-sfb_investor_structure{
+  color-scheme: dark;
+  --sis-bg:            #0B1120;
+  --sis-surface:       #111827;
+  --sis-surface-2:     #1A2234;
+  --sis-text-primary:  #F8FAFC;
+  --sis-text-secondary:#CBD5E1;
+  --sis-text-muted:    #94A3B8;
+  --sis-border:        #253041;
+  --sis-border-hair:   #1F2837;
+  --sis-primary:       #38BDF8;
+  --sis-primary-ink:   #0B1120;
+  --sis-grid:          #212A3A;
+  --sis-card-border:        #232C3D;
+  --sis-card-border-hover:  #38BDF8;
+  --sis-shadow: 0 1px 2px rgba(0,0,0,.25);
+  --sis-status-good:  #16c95f;
+  --sis-cat-1: #3987e5;
+  --sis-cat-2: #d95926;
+  --sis-cat-3: #199e70;
+  --sis-cat-4: #c98500;
+  --sis-up:   #e66767;
+  --sis-down: #5a9cee;
+}
+
+#panel-sfb_investor_structure *{box-sizing:border-box}
+/* 側邊欄收合時 .main-area 會變寬——限制寬度上限＋置中，跟 .iao-wrap 同一組
+   數值（padding-top:4px 讓標題垂直位置跟 investor_account_openings 一致）。 */
+#panel-sfb_investor_structure .sis-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+
+/* ── Header ── */
+#panel-sfb_investor_structure .sis-header{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  gap:16px; margin-bottom:20px; flex-wrap:wrap;
+}
+#panel-sfb_investor_structure .sis-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-sfb_investor_structure .sis-badges{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ── Filter row ── */
+#panel-sfb_investor_structure .sis-filters{display:flex; align-items:center; gap:18px; margin:0 0 18px; flex-wrap:wrap}
+#panel-sfb_investor_structure .sis-fgroup{display:flex; align-items:center; gap:9px}
+#panel-sfb_investor_structure .sis-flabel{font-size:12px; color:var(--sis-text-muted); font-weight:600}
+#panel-sfb_investor_structure .sis-chip-row{display:inline-flex; border:1px solid var(--sis-border); border-radius:8px; overflow:hidden}
+#panel-sfb_investor_structure .sis-chip{
+  appearance:none; border:0; background:var(--sis-surface); color:var(--sis-text-secondary);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7px 14px; cursor:pointer;
+  border-right:1px solid var(--sis-border); transition:background .15s, color .15s;
+}
+#panel-sfb_investor_structure .sis-chip:last-child{border-right:0}
+#panel-sfb_investor_structure .sis-chip:hover:not(.active){background:var(--sis-surface-2)}
+#panel-sfb_investor_structure .sis-chip.active{background:var(--sis-primary); color:var(--sis-primary-ink)}
+#panel-sfb_investor_structure .sis-chip:focus-visible{outline:2px solid var(--sis-primary); outline-offset:-2px}
+
+/* ── 走勢圖＋摘要卡（panel-ui-system「走勢圖＋摘要卡」，同 .sd-top／.iao-top）：右欄 408px、1100px 以下上下排 ── */
+#panel-sfb_investor_structure .sis-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; gap:16px; align-items:stretch; margin-bottom:32px}
+@media (max-width:1100px){
+  #panel-sfb_investor_structure .sis-top{grid-template-columns:minmax(0,1fr)}
+}
+#panel-sfb_investor_structure .sis-card{
+  background:var(--sis-surface); border:1.5px solid var(--sis-card-border); border-radius:12px;
+  padding:18px 18px 14px; box-shadow:var(--sis-shadow); position:relative;
+  display:flex; flex-direction:column;
+  transition:transform .15s, box-shadow .15s, border-color .15s;
+}
+@media (hover:hover){
+  #panel-sfb_investor_structure .sis-card:hover{
+    border-color:var(--sis-card-border-hover); box-shadow:var(--sis-shadow-hover); transform:translateY(-1px);
+  }
+}
+#panel-sfb_investor_structure .sis-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:12px}
+#panel-sfb_investor_structure .sis-head-right{display:flex; align-items:center; gap:8px}
+#panel-sfb_investor_structure .sis-card-title{font-size:13.5px; font-weight:700}
+#panel-sfb_investor_structure .sis-legend{display:flex; gap:14px; font-size:11.5px; color:var(--sis-text-secondary); flex-wrap:wrap; margin-top:10px}
+#panel-sfb_investor_structure .sis-chart-canvas{
+  position:relative; flex:1 1 auto; min-height:290px;
+  /* Chart.js resize 時 canvas 繪圖緩衝區會短暫落後 CSS box，clip 掉那個瞬間溢出 */
+  overflow:hidden;
+}
+
+/* 摘要卡：2 欄小卡、三列，第一格（合計成交金額）佔整排；每格左上角是類別色塊 */
+#panel-sfb_investor_structure .sis-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-sfb_investor_structure .sis-stat{background:var(--sis-surface-2); border-radius:10px; padding:11px 13px; min-width:0}
+#panel-sfb_investor_structure .sis-stat.wide{grid-column:1/-1}
+#panel-sfb_investor_structure .sis-stat-k{font-size:11.5px; font-weight:600; color:var(--sis-text-muted); display:flex; align-items:center; gap:6px}
+#panel-sfb_investor_structure .sis-stat-k i{width:9px; height:9px; border-radius:2px; flex:none}
+#panel-sfb_investor_structure .sis-stat-v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; color:var(--sis-text-primary)}
+#panel-sfb_investor_structure .sis-stat-v small{font-size:12px; font-weight:600; color:var(--sis-text-secondary); margin-left:3px}
+#panel-sfb_investor_structure .sis-stat-n{font-size:11.5px; color:var(--sis-text-secondary); margin-top:2px; font-variant-numeric:tabular-nums}
+#panel-sfb_investor_structure .sis-stat-n span + span{margin-left:12px}
+#panel-sfb_investor_structure .sis-up{color:var(--sis-up); white-space:nowrap}
+#panel-sfb_investor_structure .sis-down{color:var(--sis-down); white-space:nowrap}
+
+/* 每月區間 12M／24M／36M：篩選版 toggle（panel-ui-system「Toggle／Chip」），在卡片標題列跟匯出放一起 */
+#panel-sfb_investor_structure .sis-toggle-group{display:flex; gap:2px; background:var(--sis-surface-2); border:1px solid var(--sis-border); border-radius:8px; padding:2px}
+#panel-sfb_investor_structure .sis-toggle-btn{
+  appearance:none; border:0; background:transparent; color:var(--sis-text-muted); font:inherit; font-size:12px; font-weight:600;
+  padding:4px 10px; border-radius:6px; cursor:pointer; transition:background .15s, color .15s;
+}
+#panel-sfb_investor_structure .sis-toggle-btn:hover:not(.active){color:var(--sis-text-primary)}
+#panel-sfb_investor_structure .sis-toggle-btn.active{background:var(--sis-surface); color:var(--sis-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+
+/* ── 逐期資料（外觀在 static/css/data-table.css，這裡只留本模組的元件） ── */
+#panel-sfb_investor_structure .sis-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+#panel-sfb_investor_structure .sis-export-btn{
+  appearance:none; border:1px solid var(--sis-border); border-radius:7px; background:var(--sis-surface);
+  color:var(--sis-primary); font:inherit; font-size:12px; font-weight:700; padding:6px 12px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:background .15s, border-color .15s;
+}
+#panel-sfb_investor_structure .sis-export-btn:hover{background:color-mix(in srgb, var(--sis-primary) 10%, var(--sis-surface)); border-color:var(--sis-primary)}
+#panel-sfb_investor_structure .sis-export-btn:disabled{opacity:.5; cursor:default; pointer-events:none}
+#panel-sfb_investor_structure .sis-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-sfb_investor_structure .sis-table-scroll{overflow-x:auto}
+/* table-layout:fixed + colgroup 寬度——auto 版面會依當下顯示的列重算欄寬，
+   切換筆數（12↔24）時欄寬會跳動。 */
+#panel-sfb_investor_structure .sis-table{min-width:888px; table-layout:fixed}
+
+/* ── Loading / empty states ── */
+#panel-sfb_investor_structure .sis-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--sis-text-muted); font-size:13px}
+#panel-sfb_investor_structure .sis-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--sis-primary) 30%, transparent);
+  border-top-color:var(--sis-primary); animation:statusSpin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  #panel-sfb_investor_structure *{transition:none !important; animation:none !important}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-sfb_investor_structure .sis-header{flex-wrap:wrap}
+  /* 篩選列：按鈕群組在手機換成下拉、並排一行（共用的 initPanelFilters，panel-ui-system「篩選列」） */
+  #panel-sfb_investor_structure .sis-filters{display:flex; flex-wrap:wrap; gap:10px 12px}
+  #panel-sfb_investor_structure .sis-fgroup{display:flex; gap:9px}
+  #panel-sfb_investor_structure .sis-flabel{min-width:28px}
+  #panel-sfb_investor_structure .sis-filters .sis-chip-row, #panel-sfb_investor_structure .sis-fgroup .sis-chip-row{flex:1; display:flex}
+  #panel-sfb_investor_structure .sis-filters .sis-chip, #panel-sfb_investor_structure .sis-fgroup .sis-chip{flex:1; white-space:nowrap}
+  #panel-sfb_investor_structure .sis-top{gap:12px}
+  #panel-sfb_investor_structure .sis-card{padding:16px}
+  #panel-sfb_investor_structure .sis-card-head{gap:8px}
+  #panel-sfb_investor_structure .sis-card-title{white-space:nowrap}
+}
+/* 窄手機：圖表卡片標題列（標題＋區間＋匯出）維持一列 */
+@media (max-width:389px){
+  #panel-sfb_investor_structure .sis-card-head, #panel-sfb_investor_structure .sis-head-right{gap:6px}
+  #panel-sfb_investor_structure .sis-card-head .sis-toggle-btn{padding:4px 7px}
+  #panel-sfb_investor_structure .sis-card-head .sis-export-btn{padding:6px 10px}
+}
+@media (max-width:359px){
+  #panel-sfb_investor_structure .sis-card-head .sis-toggle-btn{padding:4px 6px}
+  #panel-sfb_investor_structure .sis-card-head .sis-export-btn{font-size:0; gap:0; padding:6px 8px}
+}

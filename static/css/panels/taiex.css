@@ -1,0 +1,159 @@
+/* 加權指數（taiex）——token 前綴 --tx-*，只有深色一組；規則見 panel-ui-system */
+#panel-taiex{
+  color-scheme:dark;
+  --tx-bg:#0B1120; --tx-surface:#111827; --tx-surface-2:#1A2234;
+  --tx-text-primary:#F8FAFC; --tx-text-secondary:#CBD5E1; --tx-text-muted:#94A3B8;
+  --tx-border:#253041; --tx-border-hair:#1F2837;
+  --tx-primary:#38BDF8; --tx-primary-ink:#0B1120;
+  --tx-card-border:#232C3D; --tx-card-border-hover:#38BDF8;
+  --tx-up:#e66767; --tx-down:#3fb87f;
+  --tx-up-bar:#e34948; --tx-down-bar:#008300;   /* K 棒、成交量柱：紅漲綠跌（使用者定案） */
+  --tx-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+#panel-taiex .tx-summary-card{--tx-down:#5a9cee; --tx-down-bar:#2a78d6}   /* 摘要卡全站藍跌 */
+
+#panel-taiex *{box-sizing:border-box}
+#panel-taiex{font-family:Inter,system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif; color:var(--tx-text-primary)}
+#panel-taiex .tx-wrap{max-width:var(--content-max); margin:0 auto; padding:4px 0 40px}
+#panel-taiex .tx-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+#panel-taiex .tx-h1{font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em}
+#panel-taiex .tx-badges{display:flex; gap:8px; flex-wrap:wrap}
+#panel-taiex .tx-state{display:flex; align-items:center; justify-content:center; gap:8px; padding:60px 0; color:var(--tx-text-muted); font-size:13px}
+#panel-taiex .tx-spin{
+  width:16px; height:16px; border-radius:50%; flex-shrink:0;
+  border:2px solid color-mix(in srgb, var(--tx-primary) 30%, transparent);
+  border-top-color:var(--tx-primary); animation:statusSpin .7s linear infinite;
+}
+#panel-taiex .tx-up{color:var(--tx-up)}
+#panel-taiex .tx-down{color:var(--tx-down)}
+#panel-taiex .tx-gap{margin-left:12px}
+
+/* ── 上半部：左欄 K 線、拉桿上下排，右欄摘要卡佔滿兩列（使用者定案） ── */
+#panel-taiex .tx-top{display:grid; grid-template-columns:minmax(0,1fr) 408px; grid-template-rows:1fr auto; gap:16px; margin-bottom:32px}
+#panel-taiex .tx-summary-card{grid-column:2; grid-row:1 / 3; display:flex; flex-direction:column}
+#panel-taiex .tx-card{
+  background:var(--tx-surface); border:1.5px solid var(--tx-card-border); border-radius:12px;
+  padding:18px 18px 14px; min-width:0; box-shadow:var(--tx-shadow);
+  transition:border-color .15s, box-shadow .15s, transform .15s;
+}
+@media (hover:hover){
+  #panel-taiex .tx-card:hover{border-color:var(--tx-card-border-hover); box-shadow:0 8px 24px rgba(12,35,85,.16); transform:translateY(-1px)}
+}
+#panel-taiex .tx-card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap}
+#panel-taiex .tx-card-title, #panel-taiex .tx-table-title{font-size:13.5px; font-weight:700; color:var(--tx-text-primary)}
+
+/* K 線 */
+#panel-taiex .tx-chart-card{display:flex; flex-direction:column}
+#panel-taiex .tx-chart-canvas{position:relative; flex:1 1 auto; min-height:340px; overflow:hidden}
+#panel-taiex .tx-legend{display:flex; gap:16px; font-size:11.5px; color:var(--tx-text-secondary); flex-wrap:wrap; margin-top:10px}
+#panel-taiex .tx-legend-item{display:flex; align-items:center; gap:6px}
+#panel-taiex .tx-legend-line{width:18px; height:2px; border-radius:1px; flex-shrink:0}
+#panel-taiex .tx-html-tooltip{
+  position:absolute; top:0; left:0; pointer-events:none; opacity:0; transition:opacity .08s ease-out;
+  background:var(--tx-surface); border:1px solid var(--tx-border-hair); border-radius:8px;
+  box-shadow:var(--tx-shadow); padding:8px 12px; font-size:12px; white-space:nowrap; z-index:5;
+}
+#panel-taiex .tx-html-tooltip.show{opacity:1}
+#panel-taiex .tx-tt-title{font-weight:700; margin-bottom:6px}
+#panel-taiex .tx-tt-row{display:flex; align-items:center; gap:6px; line-height:1.7; color:var(--tx-text-secondary)}
+#panel-taiex .tx-tt-val{font-weight:700; color:var(--tx-text-primary)}
+#panel-taiex .tx-tt-line{width:14px; height:2px; border-radius:1px; flex-shrink:0}
+
+/* 拉桿＋起訖日 */
+#panel-taiex .tx-pick{padding:14px 18px}
+#panel-taiex .tx-brush{position:relative; height:44px; margin-inline:10px; touch-action:pan-y; cursor:pointer; user-select:none; background:var(--tx-surface-2); border-radius:6px}
+#panel-taiex .tx-brush svg{position:absolute; inset:0; width:100%; height:100%; display:block; border-radius:6px}
+#panel-taiex .tx-brush polygon{fill:color-mix(in srgb, var(--tx-primary) 18%, transparent)}
+#panel-taiex .tx-brush polyline{fill:none; stroke:var(--tx-primary); stroke-width:1.5; vector-effect:non-scaling-stroke}
+#panel-taiex .tx-mask{position:absolute; top:0; bottom:0; left:0; background:rgba(11,17,32,.62); border-radius:6px 0 0 6px; pointer-events:none}
+#panel-taiex .tx-mask.r{left:auto; right:0; border-radius:0 6px 6px 0}
+#panel-taiex .tx-win{position:absolute; top:0; bottom:0; border-block:1.5px solid var(--tx-primary); cursor:grab}
+#panel-taiex .tx-win:active{cursor:grabbing}
+#panel-taiex .tx-h{position:absolute; top:-1.5px; bottom:-1.5px; left:-10px; width:10px; background:var(--tx-primary); border-radius:5px 0 0 5px; cursor:ew-resize}
+#panel-taiex .tx-h.r{left:auto; right:-10px; border-radius:0 5px 5px 0}
+#panel-taiex .tx-h::after{content:""; position:absolute; left:4px; top:14px; bottom:14px; width:2px; border-radius:1px; background:var(--tx-primary-ink)}
+#panel-taiex .tx-h::before{content:""; position:absolute; inset:0 0 0 -20px}   /* 手指好按 */
+#panel-taiex .tx-h.r::before{inset:0 -20px 0 0}
+#panel-taiex .tx-h:focus-visible{outline:2px solid var(--tx-text-primary); outline-offset:1px}
+#panel-taiex .tx-brush-years{position:relative; height:16px; margin:4px 10px 0; font-size:11px; color:var(--tx-text-muted); font-variant-numeric:tabular-nums}
+#panel-taiex .tx-brush-years span{position:absolute; top:0}
+#panel-taiex .tx-dates{display:flex; flex-wrap:wrap; gap:10px 18px; margin-top:10px}
+#panel-taiex .tx-dates label{display:flex; align-items:center; gap:9px}
+#panel-taiex .tx-dates input{
+  height:34px; border:1px solid var(--tx-border); border-radius:7px; background:var(--tx-surface); color:var(--tx-text-primary);
+  font-family:inherit; font-size:13px; font-weight:600; padding:0 8px 0 10px; font-variant-numeric:tabular-nums;
+}
+#panel-taiex .tx-dates input:is(:hover,:focus){border-color:var(--tx-primary); outline:none}
+
+/* 摘要卡 */
+#panel-taiex .tx-stats{flex:1; display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#panel-taiex .tx-stat{background:var(--tx-surface-2); border-radius:10px; padding:11px 13px; min-width:0; font-variant-numeric:tabular-nums}
+#panel-taiex .tx-stat.wide{grid-column:1/-1}
+#panel-taiex .tx-stat-k{font-size:11.5px; font-weight:600; color:var(--tx-text-muted)}
+#panel-taiex .tx-stat-v{font-size:19px; font-weight:700; margin-top:3px}
+#panel-taiex .tx-stat-n{font-size:11.5px; color:var(--tx-text-secondary); margin-top:2px}
+#panel-taiex .tx-stat-n :is(.tx-up,.tx-down){white-space:nowrap}
+#panel-taiex .tx-ohlc{display:flex; flex-wrap:wrap; gap:0 12px}
+#panel-taiex .tx-ohlc b{color:var(--tx-text-primary); font-weight:600}
+#panel-taiex .tx-perf{display:flex; justify-content:space-between; gap:4px; margin-top:7px}
+#panel-taiex .tx-perf span{display:block; font-size:11.5px; color:var(--tx-text-secondary); white-space:nowrap}
+#panel-taiex .tx-perf b{display:block; font-size:13px; font-weight:700; margin-top:3px; white-space:nowrap}
+#panel-taiex .tx-bars{display:flex; gap:3px; margin-top:8px}
+#panel-taiex .tx-bars > div{flex:1 1 0; min-width:0; text-align:center; font-size:11px; color:var(--tx-text-secondary)}
+#panel-taiex .tx-bar{position:relative; margin-bottom:3px}
+#panel-taiex .tx-bar i{position:absolute; left:50%; width:min(18px,80%); transform:translateX(-50%); border-radius:2px}
+#panel-taiex .tx-bar i.u{background:var(--tx-up-bar)}
+#panel-taiex .tx-bar i.d{background:var(--tx-down-bar)}
+
+/* ── 切換、篩選、匯出 ── */
+#panel-taiex .tx-toggle-group{display:flex; gap:2px; background:var(--tx-surface-2); border:1px solid var(--tx-border); border-radius:8px; padding:2px}
+#panel-taiex .tx-toggle-btn{
+  padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; border:none; background:transparent;
+  color:var(--tx-text-muted); font-family:inherit; transition:all .12s; white-space:nowrap;
+}
+#panel-taiex .tx-toggle-btn:hover:not(.active){color:var(--tx-text-secondary)}
+#panel-taiex .tx-toggle-group .tx-toggle-btn.active{background:var(--tx-surface); color:var(--tx-text-primary); box-shadow:0 1px 3px rgba(12,35,85,.12)}
+#panel-taiex .tx-scope{display:inline-flex; overflow:hidden; border:1px solid var(--tx-border); border-radius:8px}
+#panel-taiex .tx-scope .tx-toggle-btn{border-radius:0; font-size:12.5px; padding:7px 14px; border-right:1px solid var(--tx-border)}
+#panel-taiex .tx-scope .tx-toggle-btn:last-child{border-right:0}
+#panel-taiex .tx-scope .tx-toggle-btn:hover:not(.active){background:var(--tx-surface-2)}
+#panel-taiex .tx-scope .tx-toggle-btn.active{background:var(--tx-primary); color:var(--tx-primary-ink)}
+#panel-taiex .tx-filters{display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+#panel-taiex .tx-fgroup{display:flex; align-items:center; gap:9px}
+#panel-taiex .tx-flabel{font-size:12px; color:var(--tx-text-muted); font-weight:600; white-space:nowrap}
+#panel-taiex .tx-table-controls-row{display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap}
+#panel-taiex .tx-table-controls-row.no-limit > :is(.tbl-limit-label, .dropdown-select-wrap, select){display:none !important}   /* 每年：不放筆數選單 */
+#panel-taiex .tx-export-btn{
+  appearance:none; border:1px solid var(--tx-border); border-radius:7px; background:var(--tx-surface); color:var(--tx-primary);
+  font:inherit; font-size:12px; font-weight:700; height:34px; padding:0 12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+  transition:background .15s, border-color .15s;
+}
+#panel-taiex .tx-export-btn:hover{background:color-mix(in srgb, var(--tx-primary) 10%, var(--tx-surface)); border-color:var(--tx-primary)}
+#panel-taiex .tx-export-btn svg{width:13px; height:13px; flex-shrink:0}
+#panel-taiex .tx-table-wrap{overflow-x:auto}
+#panel-taiex table.tx-table{min-width:960px; table-layout:fixed}
+
+@media (max-width:1100px){
+  #panel-taiex .tx-top{grid-template-columns:minmax(0,1fr); grid-template-rows:none}
+  #panel-taiex .tx-summary-card{grid-column:1; grid-row:auto}
+}
+
+/* 手機（≤768px），規則見 panel-ui-system「手機版型」 */
+@media (max-width:768px){
+  #panel-taiex .tx-header{flex-wrap:wrap}
+  #panel-taiex .tx-filters{gap:10px 12px}
+  #panel-taiex .tx-chart-canvas{height:300px !important}   /* K 線＋成交量兩格疊在一起，220px 放不下 */
+  #panel-taiex .tx-dates{gap:10px 12px}
+  #panel-taiex .tx-dates label{gap:6px; flex:1 1 0; min-width:0}
+  #panel-taiex .tx-dates input{flex:1; min-width:0; width:100%; padding:0 4px 0 6px}
+  #panel-taiex .mt-table :is(th,td):not(:first-child){padding-left:4px}
+}
+@media (max-width:480px){
+  #panel-taiex .tx-perf{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 4px}
+}
+/* 五位數兩位小數，窄手機縮一級（同法人買賣超的例外） */
+@media (max-width:389px){
+  #panel-taiex .mt-table :is(th,td){font-size:12px; padding-left:4px; padding-right:4px}
+  #panel-taiex .mt-table tr > :first-child{padding-left:8px}
+  #panel-taiex .mt-table tr > :last-child{padding-right:8px}
+}
