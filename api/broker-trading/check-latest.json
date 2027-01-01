@@ -1,1 +1,1 @@
-{"error":"TPEX XLS 下載失敗：HTTPSConnectionPool(host='www.tpex.org.tw', port=443): Read timed out.","ok":false}
+{"latest":"202612","local":"202611","next":"202612","ok":true,"status":"partial","tpex_ok":true,"twse_ok":false}
